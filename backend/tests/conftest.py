@@ -9,10 +9,23 @@ import respx
 from fastapi.testclient import TestClient
 
 from app.config import Settings
+from app.document_types import DOCUMENT_TYPES
 from app.main import create_app
 
 PAPERLESS_URL = "http://paperless.test"
 TEST_TOKEN = "test-token-nur-fuer-tests"
+
+# So tun, als gäbe es alle PaperMind-Typen in Paperless schon (IDs 101 bis 112)
+TYPE_IDS = {name: 101 + index for index, name in enumerate(DOCUMENT_TYPES)}
+
+
+def paginated(results: list) -> dict:
+    """Antwort im Listenformat von Paperless."""
+    return {"count": len(results), "next": None, "previous": None, "results": results}
+
+
+def existing_types_payload() -> dict:
+    return paginated([{"id": type_id, "name": name} for name, type_id in TYPE_IDS.items()])
 
 
 @pytest.fixture
@@ -35,6 +48,7 @@ def paperless_mock():
 
 @pytest.fixture
 def client(settings, paperless_mock):
-    """Test-Client mit laufendem Lebenszyklus (Start- und Stopp-Logik der App)."""
+    """Test-Client mit laufendem Lebenszyklus. Beim Start sind alle Typen schon vorhanden."""
+    paperless_mock.get("/api/document_types/").respond(200, json=existing_types_payload())
     with TestClient(create_app(settings)) as test_client:
         yield test_client

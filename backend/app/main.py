@@ -11,10 +11,12 @@ from contextlib import asynccontextmanager
 
 from fastapi import APIRouter, FastAPI
 
-from app.api import health
+from app.api import document_types, health
 from app.config import Settings, get_settings
-from app.errors import register_error_handlers
+from app.db.session import create_db_engine, create_session_factory, init_db
+from app.errors import PaperlessError, register_error_handlers
 from app.services.paperless import PaperlessClient
+from app.services.type_registry import DocumentTypeRegistry
 
 logger = logging.getLogger("papermind")
 
@@ -26,6 +28,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         app.state.settings = settings
+
+        # Eigene Datenbank
+        engine = create_db_engine(settings.database_url)
+        init_db(engine)
+        app.state.session_factory = create_session_factory(engine)
+
+        # Verbindung zu Paperless
         app.state.paperless = PaperlessClient(
             settings.paperless_url,
             settings.paperless_api_token.get_secret_value(),
@@ -33,8 +42,19 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         )
         if not settings.paperless_api_token.get_secret_value():
             logger.warning("Kein PAPERLESS_API_TOKEN gesetzt. Bitte backend/.env anlegen.")
+
+        # Fehlende Dokumenttypen in Paperless anlegen. Ist Paperless beim Start nicht
+        # erreichbar, läuft das Backend trotzdem und holt den Abgleich später nach.
+        app.state.type_registry = DocumentTypeRegistry(app.state.paperless)
+        try:
+            await app.state.type_registry.sync()
+        except PaperlessError as error:
+            logger.warning("Dokumenttypen noch nicht abgeglichen: %s", error.detail)
+
         yield
+
         await app.state.paperless.aclose()
+        engine.dispose()
 
     app = FastAPI(
         title="PaperMind",
@@ -48,6 +68,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     api = APIRouter(prefix="/api")
     api.include_router(health.router)
+    api.include_router(document_types.router)
     app.include_router(api)
     return app
 
