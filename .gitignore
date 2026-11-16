@@ -1,0 +1,31 @@
+# Geheimnisse: niemals einchecken
+.env
+.env.*
+!.env.example
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+
+# Lokale Datenbank
+backend/data/*.db
+backend/data/*.db-journal
+backend/data/*.db-wal
+backend/data/*.db-shm
+
+# Node
+node_modules/
+frontend/dist/
+frontend/coverage/
+*.tsbuildinfo
+
+# Abgabe-Archiv
+*.zip
+
+# Betriebssystem und Editor
+.DS_Store
+.idea/
+.vscode/
