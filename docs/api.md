@@ -1,0 +1,64 @@
+# Backend-API
+
+Alle Pfade beginnen mit `/api`. Antworten sind JSON. Im laufenden Backend gibt es eine
+interaktive Übersicht unter `http://127.0.0.1:8001/api/docs`.
+
+Fehler haben immer die Form `{"detail": "deutsche Meldung", "code": "…"}`.
+
+## Zustand
+
+| Methode | Pfad | Beschreibung |
+|---|---|---|
+| GET | `/health` | `{status, paperless: {reachable, version, detail}}`, immer 200 |
+| GET | `/stats` | `documents_total` (oder `null`), `uploads_last_7_days`, `tasks_open`, `tasks_overdue`, `tasks_due_this_week`, `tasks_done` |
+| GET | `/document-types` | `{default_type, types: [{name, paperless_id}]}` |
+
+„Diese Woche“ heißt in `/stats` und in der Oberfläche: heute und die sechs folgenden Tage.
+
+## Uploads
+
+| Methode | Pfad | Beschreibung |
+|---|---|---|
+| GET | `/uploads/config` | `{max_upload_mb, allowed_extensions}` für die Prüfung im Browser |
+| POST | `/uploads` | multipart: `file` (Pflicht), `document_type` (Standard „Sonstiges“), `title` (optional). Antwort 201 mit dem Upload |
+| GET | `/uploads?limit=20` | Neueste zuerst, laufende Importe werden abgeglichen |
+| GET | `/uploads/{id}` | Ein Upload, Status wird abgeglichen |
+
+Upload: `{id, filename, chosen_type, status, error_text, paperless_task_id, paperless_doc_id, created_at}`.
+Status: `hochgeladen`, `wird_verarbeitet`, `fertig`, `fehler`.
+Mehrere Dateien: ein Aufruf je Datei.
+
+## Dokumente
+
+| Methode | Pfad | Beschreibung |
+|---|---|---|
+| GET | `/documents` | Parameter `q`, `type`, `date_from`, `date_to`, `sort`, `page`, `page_size` (höchstens 100) |
+| GET | `/documents/{id}` | Metadaten |
+| PATCH | `/documents/{id}` | `{title?, document_type?}`, schreibt nach Paperless zurück |
+| GET | `/documents/{id}/file` | Vorschau. Mit `?download=true` das Original als Download |
+| GET | `/documents/{id}/thumb` | Vorschaubild |
+
+`sort`: `-created` (Standard), `created`, `-added`, `added`, `title`, `-title`.
+`q` sucht in Titel und erkanntem Text (Paperless-Parameter `title_content`).
+Liste: `{count, page, page_size, results}`. Dokument: `{id, title, document_type,
+document_type_id, correspondent, created, added, mime_type, page_count, original_file_name}`.
+
+## Aufgaben
+
+| Methode | Pfad | Beschreibung |
+|---|---|---|
+| GET | `/tasks` | Filter `status` (`offen`/`erledigt`), `due_before` (Datum), `doc_id` |
+| POST | `/tasks` | `{description, due_date?, priority?, paperless_doc_id?}` |
+| PATCH | `/tasks/{id}` | `{description?, due_date?, priority?, status?}` |
+| DELETE | `/tasks/{id}` | 204 |
+
+Aufgabe: `{id, paperless_doc_id, description, due_date, priority, status, source, created_at}`.
+`priority`: `niedrig`, `mittel`, `hoch`. `source`: `manuell` (in Meilenstein 1 immer), `ki`.
+
+## Genutzte Paperless-Endpunkte
+
+Geprüft am Schema der laufenden Instanz (Paperless-ngx 3.4.2, API-Version 10):
+`POST /api/documents/post_document/`, `GET /api/tasks/?task_id=`, `GET /api/documents/`
+(`title_content`, `document_type__id`, `created__date__gte/lte`, `ordering`, `fields`),
+`GET/PATCH /api/documents/{id}/`, `…/preview/`, `…/thumb/`, `…/download/?original=true`,
+`GET/POST /api/document_types/`, `GET /api/correspondents/`.
