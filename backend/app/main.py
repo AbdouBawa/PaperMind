@@ -11,7 +11,7 @@ from contextlib import asynccontextmanager
 
 from fastapi import APIRouter, FastAPI
 
-from app.api import document_types, documents, health, uploads
+from app.api import document_types, documents, health, stats, tasks, uploads
 from app.config import Settings, get_settings
 from app.db.session import create_db_engine, create_session_factory, init_db
 from app.errors import PaperlessError, register_error_handlers
@@ -73,6 +73,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     api.include_router(document_types.router)
     api.include_router(uploads.router)
     api.include_router(documents.router)
+    api.include_router(tasks.router)
+    api.include_router(stats.router)
     app.include_router(api)
     return app
 
