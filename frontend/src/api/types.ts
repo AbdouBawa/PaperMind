@@ -1,0 +1,103 @@
+/** Datentypen der Backend-API (siehe docs/api.md). */
+
+export type UploadStatus = "hochgeladen" | "wird_verarbeitet" | "fertig" | "fehler";
+
+export interface Upload {
+  id: number;
+  filename: string;
+  chosen_type: string;
+  status: UploadStatus;
+  error_text: string | null;
+  paperless_task_id: string | null;
+  paperless_doc_id: number | null;
+  created_at: string;
+}
+
+export interface UploadConfig {
+  max_upload_mb: number;
+  allowed_extensions: string[];
+}
+
+export interface DocumentType {
+  name: string;
+  paperless_id: number | null;
+}
+
+export interface DocumentTypeList {
+  default_type: string;
+  types: DocumentType[];
+}
+
+export interface DocumentItem {
+  id: number;
+  title: string;
+  document_type: string | null;
+  document_type_id: number | null;
+  correspondent: string | null;
+  created: string | null;
+  added: string | null;
+  mime_type: string | null;
+  page_count: number | null;
+  original_file_name: string | null;
+}
+
+export interface DocumentPage {
+  count: number;
+  page: number;
+  page_size: number;
+  results: DocumentItem[];
+}
+
+export type DocumentSort = "-created" | "created" | "-added" | "added" | "title" | "-title";
+
+export interface DocumentQuery {
+  q?: string;
+  type?: string;
+  date_from?: string;
+  date_to?: string;
+  sort?: DocumentSort;
+  page?: number;
+  page_size?: number;
+}
+
+export type TaskPriority = "niedrig" | "mittel" | "hoch";
+export type TaskStatus = "offen" | "erledigt";
+
+export interface Task {
+  id: number;
+  paperless_doc_id: number | null;
+  description: string;
+  due_date: string | null;
+  priority: TaskPriority;
+  status: TaskStatus;
+  source: "manuell" | "ki";
+  created_at: string;
+}
+
+export interface TaskInput {
+  description: string;
+  due_date?: string | null;
+  priority?: TaskPriority;
+  paperless_doc_id?: number | null;
+}
+
+export interface TaskChanges {
+  description?: string;
+  due_date?: string | null;
+  priority?: TaskPriority;
+  status?: TaskStatus;
+}
+
+export interface Stats {
+  documents_total: number | null;
+  uploads_last_7_days: number;
+  tasks_open: number;
+  tasks_overdue: number;
+  tasks_due_this_week: number;
+  tasks_done: number;
+}
+
+export interface Health {
+  status: string;
+  paperless: { reachable: boolean; version: string | null; detail: string | null };
+}

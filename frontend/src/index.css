@@ -1,0 +1,164 @@
+@import "tailwindcss";
+
+/*
+ * Gestaltungssystem von PaperMind (Begründung in docs/design.md).
+ * Alle Farben sind Variablen. Das dunkle Schema ist der Standard, ein helles
+ * Schema lässt sich über data-theme="light" am <html>-Element zuschalten.
+ */
+
+:root {
+  color-scheme: dark;
+
+  /* Flächen: warmes Graphit, von hinten nach vorn */
+  --pm-bg: #141412;
+  --pm-surface: #1a1a17;
+  --pm-raised: #22221f;
+  --pm-line: #2d2d29;
+  --pm-line-strong: #46463f;
+
+  /* Schrift */
+  --pm-text: #ecebe4;
+  --pm-muted: #a8a79d;
+  --pm-faint: #8a897f;
+
+  /* Die eine Akzentfarbe: Tintenblau */
+  --pm-accent: #8fb3e6;
+  --pm-accent-strong: #abc7ee;
+  --pm-accent-soft: #8fb3e61f;
+  --pm-on-accent: #0f1620;
+
+  /* Bedeutungsfarben, bewusst gedämpft: Fristen und Ampel */
+  --pm-danger: #e08e80;
+  --pm-danger-soft: #e08e801f;
+  --pm-warn: #d8b466;
+  --pm-warn-soft: #d8b4661f;
+  --pm-ok: #8fbf98;
+  --pm-ok-soft: #8fbf981f;
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+
+  --pm-bg: #f6f5f0;
+  --pm-surface: #fdfcf8;
+  --pm-raised: #eeede6;
+  --pm-line: #dddbd1;
+  --pm-line-strong: #b9b7ab;
+
+  --pm-text: #1c1c19;
+  --pm-muted: #55544d;
+  --pm-faint: #6f6e66;
+
+  --pm-accent: #2c5a9e;
+  --pm-accent-strong: #1f4680;
+  --pm-accent-soft: #2c5a9e1a;
+  --pm-on-accent: #ffffff;
+
+  --pm-danger: #a8402f;
+  --pm-danger-soft: #a8402f1a;
+  --pm-warn: #8a6410;
+  --pm-warn-soft: #8a64101a;
+  --pm-ok: #2f6f3c;
+  --pm-ok-soft: #2f6f3c1a;
+}
+
+/* Die Standardpalette von Tailwind wird entfernt: Es gibt nur die eigenen Farben. */
+@theme {
+  --color-*: initial;
+  --font-sans: "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", monospace;
+}
+
+@theme inline {
+  --color-bg: var(--pm-bg);
+  --color-surface: var(--pm-surface);
+  --color-raised: var(--pm-raised);
+  --color-line: var(--pm-line);
+  --color-line-strong: var(--pm-line-strong);
+  --color-ink: var(--pm-text);
+  --color-muted: var(--pm-muted);
+  --color-faint: var(--pm-faint);
+  --color-accent: var(--pm-accent);
+  --color-accent-strong: var(--pm-accent-strong);
+  --color-accent-soft: var(--pm-accent-soft);
+  --color-on-accent: var(--pm-on-accent);
+  --color-danger: var(--pm-danger);
+  --color-danger-soft: var(--pm-danger-soft);
+  --color-warn: var(--pm-warn);
+  --color-warn-soft: var(--pm-warn-soft);
+  --color-ok: var(--pm-ok);
+  --color-ok-soft: var(--pm-ok-soft);
+}
+
+@layer base {
+  html {
+    font-size: 15px;
+    background: var(--pm-bg);
+  }
+
+  body {
+    font-family: var(--font-sans);
+    color: var(--pm-text);
+    background: var(--pm-bg);
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  /* Einheitlicher, gut sichtbarer Fokusrahmen für die Tastaturbedienung */
+  :focus-visible {
+    outline: 2px solid var(--pm-accent);
+    outline-offset: 2px;
+    border-radius: 2px;
+  }
+
+  ::selection {
+    background: var(--pm-accent);
+    color: var(--pm-on-accent);
+  }
+
+  /* Datumsfelder passen sich dem dunklen Schema an */
+  input[type="date"]::-webkit-calendar-picker-indicator {
+    opacity: 0.6;
+    cursor: pointer;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
+
+@layer components {
+  /* Kleine Beschriftung in der Festbreitenschrift: Spaltenköpfe, Abschnittsmarken */
+  .label {
+    font-family: var(--font-mono);
+    font-size: 0.733rem;
+    font-weight: 500;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--pm-faint);
+  }
+
+  /* Zahlen, Daten und Dateigrößen stehen in Ziffern gleicher Breite */
+  .num {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.01em;
+  }
+}
+
+@keyframes pm-fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(2px);
+  }
+}
+
+.fade-in {
+  animation: pm-fade-in 160ms ease-out;
+}
