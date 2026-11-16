@@ -1,0 +1,29 @@
+# Zusatz: PaperMind mit Docker Compose starten (Frontend über nginx + Backend).
+# Der lokale Start ohne Docker bleibt der Hauptweg, siehe README.
+#
+#   docker compose up --build      danach http://localhost:8080
+#
+# Voraussetzung: backend/.env mit PAPERLESS_API_TOKEN (siehe .env.example).
+services:
+  backend:
+    build: ./backend
+    env_file: ./backend/.env
+    environment:
+      # Paperless läuft auf dem Rechner selbst, nicht in diesem Compose-Verbund
+      PAPERLESS_URL: http://host.docker.internal:8000
+      DATABASE_URL: sqlite:////app/data/papermind.db
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - papermind_data:/app/data
+    restart: unless-stopped
+
+  frontend:
+    build: ./frontend
+    depends_on: [backend]
+    ports:
+      - "127.0.0.1:8080:80"
+    restart: unless-stopped
+
+volumes:
+  papermind_data:
