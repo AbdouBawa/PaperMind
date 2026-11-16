@@ -7,6 +7,7 @@ from sqlalchemy.orm import Session
 
 from app.config import Settings
 from app.db.repositories import TaskRepository, UploadRepository
+from app.services.lookups import CorrespondentLookup
 from app.services.paperless import PaperlessClient
 from app.services.type_registry import DocumentTypeRegistry
 
@@ -21,6 +22,10 @@ def get_paperless(request: Request) -> PaperlessClient:
 
 def get_type_registry(request: Request) -> DocumentTypeRegistry:
     return request.app.state.type_registry
+
+
+def get_correspondent_lookup(request: Request) -> CorrespondentLookup:
+    return request.app.state.correspondent_lookup
 
 
 def get_session(request: Request) -> Iterator[Session]:

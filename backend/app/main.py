@@ -11,10 +11,11 @@ from contextlib import asynccontextmanager
 
 from fastapi import APIRouter, FastAPI
 
-from app.api import document_types, health, uploads
+from app.api import document_types, documents, health, uploads
 from app.config import Settings, get_settings
 from app.db.session import create_db_engine, create_session_factory, init_db
 from app.errors import PaperlessError, register_error_handlers
+from app.services.lookups import CorrespondentLookup
 from app.services.paperless import PaperlessClient
 from app.services.type_registry import DocumentTypeRegistry
 
@@ -42,6 +43,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         )
         if not settings.paperless_api_token.get_secret_value():
             logger.warning("Kein PAPERLESS_API_TOKEN gesetzt. Bitte backend/.env anlegen.")
+        app.state.correspondent_lookup = CorrespondentLookup(app.state.paperless)
 
         # Fehlende Dokumenttypen in Paperless anlegen. Ist Paperless beim Start nicht
         # erreichbar, läuft das Backend trotzdem und holt den Abgleich später nach.
@@ -70,6 +72,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     api.include_router(health.router)
     api.include_router(document_types.router)
     api.include_router(uploads.router)
+    api.include_router(documents.router)
     app.include_router(api)
     return app
 

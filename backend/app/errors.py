@@ -10,6 +10,7 @@ So kann die Oberfläche die Meldung direkt anzeigen und bei Bedarf auf den Code 
 import logging
 
 from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
 logger = logging.getLogger(__name__)
@@ -83,4 +84,21 @@ def register_error_handlers(app: FastAPI) -> None:
         return JSONResponse(
             status_code=error.status_code,
             content={"detail": error.detail, "code": error.code, **error.extra},
+        )
+
+    @app.exception_handler(RequestValidationError)
+    async def handle_request_validation(_: Request, error: RequestValidationError) -> JSONResponse:
+        """Formfehler der Anfrage (fehlendes Feld, falscher Datentyp) im selben Format melden."""
+        fields = sorted({str(item["loc"][-1]) for item in error.errors() if item.get("loc")})
+        where = f" ({', '.join(fields)})" if fields else ""
+        return JSONResponse(
+            status_code=422,
+            content={
+                "detail": f"Ungültige Eingabe{where}.",
+                "code": "validation_error",
+                "errors": [
+                    {"field": ".".join(str(part) for part in item.get("loc", [])), "message": item.get("msg", "")}
+                    for item in error.errors()
+                ],
+            },
         )
