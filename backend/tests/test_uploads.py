@@ -268,5 +268,5 @@ def test_upload_grenzen_fuer_die_oberflaeche(client):
 
     assert body == {
         "max_upload_mb": 1,
-        "allowed_extensions": [".jpeg", ".jpg", ".pdf", ".png", ".tif", ".tiff"],
+        "allowed_extensions": [".pdf", ".png", ".jpg", ".jpeg", ".tif", ".tiff"],
     }

@@ -47,7 +47,7 @@ function ConnectionStatus() {
     text = reachable ? "Paperless verbunden" : "Paperless nicht erreichbar";
   }
   return (
-    <p className="flex items-center gap-2 text-[0.867rem] text-muted" role="status" title={health.data?.paperless.detail ?? undefined}>
+    <p className="flex items-center gap-2 whitespace-nowrap text-[0.8rem] text-muted" role="status" title={health.data?.paperless.detail ?? undefined}>
       <span className={cn("h-2 w-2 shrink-0 rounded-full", dot)} aria-hidden="true" />
       {text}
     </p>
@@ -56,7 +56,7 @@ function ConnectionStatus() {
 
 function Sidebar() {
   return (
-    <aside className="fixed inset-y-0 left-0 hidden w-58 flex-col border-r border-line bg-surface px-3 py-6 md:flex">
+    <aside className="fixed inset-y-0 left-0 hidden w-60 flex-col border-r border-line bg-surface px-3 py-6 md:flex">
       <Wordmark />
       <nav aria-label="Hauptnavigation" className="mt-8 flex flex-col gap-0.5">
         {NAV_ITEMS.map(({ to, label, icon: Icon }) => (
@@ -87,7 +87,7 @@ function Sidebar() {
       </nav>
       <div className="mt-auto flex flex-col gap-2.5 border-t border-line px-3 pt-4">
         <ConnectionStatus />
-        <p className="flex items-center gap-2 text-[0.867rem] text-faint">
+        <p className="flex items-center gap-2 whitespace-nowrap text-[0.8rem] text-faint">
           <HardDrive className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
           {LOCAL_NOTE}
         </p>
@@ -136,7 +136,7 @@ export function Layout() {
         <Wordmark />
         <ConnectionStatus />
       </header>
-      <main id="inhalt" tabIndex={-1} className="pb-24 outline-none md:ml-58 md:pb-0">
+      <main id="inhalt" tabIndex={-1} className="pb-24 outline-none md:ml-60 md:pb-0">
         <div className="mx-auto w-full max-w-[72rem] px-4 py-6 sm:px-8 md:px-10 md:py-10">
           <Outlet />
           <p className="mt-12 text-center text-[0.8rem] text-faint md:hidden">{LOCAL_NOTE}</p>

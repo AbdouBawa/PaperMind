@@ -1,0 +1,29 @@
+import { AlertTriangle, Check, LoaderCircle } from "lucide-react";
+import type { UploadStatus } from "../api/types";
+import { cn } from "../lib/cn";
+
+const LABELS: Record<UploadStatus, string> = {
+  hochgeladen: "hochgeladen",
+  wird_verarbeitet: "wird verarbeitet",
+  fertig: "fertig",
+  fehler: "Fehler",
+};
+
+const COLORS: Record<UploadStatus, string> = {
+  hochgeladen: "text-muted",
+  wird_verarbeitet: "text-accent",
+  fertig: "text-ok",
+  fehler: "text-danger",
+};
+
+/** Importstatus eines Uploads als Text mit Symbol (nie nur als Farbe). */
+export function StatusBadge({ status, className }: { status: UploadStatus; className?: string }) {
+  return (
+    <span className={cn("inline-flex items-center gap-1.5 text-[0.867rem] font-medium", COLORS[status], className)}>
+      {status === "wird_verarbeitet" && <LoaderCircle className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />}
+      {status === "fertig" && <Check className="h-3.5 w-3.5" aria-hidden="true" />}
+      {status === "fehler" && <AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" />}
+      {LABELS[status]}
+    </span>
+  );
+}

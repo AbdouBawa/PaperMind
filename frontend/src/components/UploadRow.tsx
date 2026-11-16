@@ -1,0 +1,135 @@
+/** Eine Zeile der Upload-Liste: Datei, Typ-Auswahl und der Stand des Vorgangs. */
+
+import { FileText, Image as ImageIcon, RotateCw, X } from "lucide-react";
+import { Link } from "react-router-dom";
+import { cn } from "../lib/cn";
+import { fileExtension } from "../lib/fileValidation";
+import { formatBytes } from "../lib/format";
+import { StatusBadge } from "./StatusBadge";
+import { TypeSelect } from "./TypeSelect";
+import { Button, IconButton } from "./ui";
+
+/**
+ * Phasen einer Datei auf der Upload-Seite:
+ * bereit → laedt → verarbeitung → fertig, oder an jeder Stelle → fehler.
+ */
+export type UploadPhase = "bereit" | "laedt" | "verarbeitung" | "fertig" | "fehler";
+
+export interface UploadItem {
+  key: string;
+  file: File;
+  /** Gewählter Dokumenttyp. Pflicht: Ohne Typ wird nicht hochgeladen. */
+  documentType: string | null;
+  phase: UploadPhase;
+  /** Fortschritt der Übertragung, 0 bis 1 */
+  progress: number;
+  uploadId?: number;
+  documentId?: number | null;
+  error?: string;
+}
+
+interface UploadRowProps {
+  item: UploadItem;
+  typeOptions: string[];
+  onTypeChange: (key: string, documentType: string) => void;
+  onRemove: (key: string) => void;
+  onRetry: (key: string) => void;
+}
+
+export function UploadRow({ item, typeOptions, onTypeChange, onRemove, onRetry }: UploadRowProps) {
+  const { file, phase } = item;
+  const isImage = fileExtension(file.name) !== ".pdf";
+  const Icon = isImage ? ImageIcon : FileText;
+  const editable = phase === "bereit" || phase === "fehler";
+  const typeMissing = editable && !item.documentType;
+  const percent = Math.round(item.progress * 100);
+
+  return (
+    <li className="grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-3 border-b border-line py-3.5 sm:grid-cols-[minmax(0,1fr)_14rem_auto]">
+      <div className="flex min-w-0 items-center gap-3">
+        <Icon className="h-4 w-4 shrink-0 text-faint" strokeWidth={1.75} aria-hidden="true" />
+        <div className="min-w-0">
+          <p className="truncate font-medium" title={file.name}>
+            {file.name}
+          </p>
+          <p className="num text-[0.8rem] text-faint">{formatBytes(file.size)}</p>
+        </div>
+      </div>
+
+      <div className="col-span-2 row-start-2 sm:col-span-1 sm:row-start-auto">
+        <TypeSelect
+          label={`Typ für ${file.name}`}
+          value={item.documentType}
+          options={typeOptions}
+          disabled={!editable}
+          invalid={typeMissing}
+          onChange={(documentType) => onTypeChange(item.key, documentType)}
+        />
+        {typeMissing && <p className="mt-1 text-[0.8rem] text-danger">Bitte einen Typ wählen.</p>}
+      </div>
+
+      <div className="col-start-2 row-start-1 flex items-center justify-end sm:col-start-auto sm:row-start-auto">
+        <IconButton
+          label={`${file.name} entfernen`}
+          disabled={phase === "laedt"}
+          onClick={() => onRemove(item.key)}
+        >
+          <X className="h-4 w-4" aria-hidden="true" />
+        </IconButton>
+      </div>
+
+      {phase !== "bereit" && (
+        <div className="col-span-full" aria-live="polite">
+          {phase === "laedt" && (
+            <div className="flex items-center gap-3">
+              <div
+                role="progressbar"
+                aria-label={`Übertragung von ${file.name}`}
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-valuenow={percent}
+                className="h-1 flex-1 overflow-hidden rounded-full bg-raised"
+              >
+                <div className="h-full bg-accent transition-[width] duration-200" style={{ width: `${percent}%` }} />
+              </div>
+              <span className="num w-10 text-right text-[0.8rem] text-muted">{percent} %</span>
+            </div>
+          )}
+
+          {phase === "verarbeitung" && (
+            <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[0.867rem] text-muted">
+              <StatusBadge status="wird_verarbeitet" />
+              Paperless liest die Datei ein. Das dauert meist einige Sekunden.
+            </p>
+          )}
+
+          {phase === "fertig" && (
+            <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[0.867rem]">
+              <StatusBadge status="fertig" />
+              {item.documentId ? (
+                <Link to={`/dokumente/${item.documentId}`} className="text-accent underline underline-offset-4 hover:text-accent-strong">
+                  Dokument öffnen
+                </Link>
+              ) : (
+                <span className="text-muted">Importiert. Das Dokument steht in der Dokumentenliste.</span>
+              )}
+            </p>
+          )}
+
+          {phase === "fehler" && (
+            <div className={cn("flex flex-wrap items-center justify-between gap-3 border-l-2 border-danger bg-danger-soft px-3 py-2")}>
+              <p className="min-w-0 text-[0.867rem]">
+                <StatusBadge status="fehler" className="mr-2" />
+                {item.error ?? "Unbekannter Fehler."}
+              </p>
+              <Button size="sm" onClick={() => onRetry(item.key)} disabled={!item.documentType}>
+                <RotateCw className="h-3.5 w-3.5" aria-hidden="true" />
+                Erneut versuchen
+              </Button>
+            </div>
+          )}
+        </div>
+      )}
+    </li>
+  );
+}

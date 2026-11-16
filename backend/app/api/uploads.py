@@ -26,7 +26,7 @@ router = APIRouter(tags=["Uploads"])
 async def upload_config(settings: Settings = Depends(get_app_settings)) -> UploadConfig:
     return UploadConfig(
         max_upload_mb=settings.max_upload_mb,
-        allowed_extensions=sorted(ALLOWED_EXTENSIONS),
+        allowed_extensions=list(ALLOWED_EXTENSIONS),
     )
 
 
