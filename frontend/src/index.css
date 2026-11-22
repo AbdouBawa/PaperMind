@@ -1,78 +1,98 @@
 @import "tailwindcss";
 
 /*
- * Gestaltungssystem von PaperMind (Begründung in docs/design.md).
- * Alle Farben sind Variablen. Das dunkle Schema ist der Standard, ein helles
- * Schema lässt sich über data-theme="light" am <html>-Element zuschalten.
+ * Gestaltungssystem „Karteikarte“ (Begründung in docs/design.md).
+ * Dunkler Grund, darauf eine helle Karte, Reiter oben. Alle Farben sind Variablen.
+ * Es gibt nur dieses eine Schema (kein Umschalter). Die Farbe der Karte kommt je Seite
+ * aus der Klasse .tone-* (siehe unten), alles andere ist für alle Seiten gleich.
  */
 
 :root {
-  color-scheme: dark;
-
-  /* Flächen: warmes Graphit, von hinten nach vorn */
-  --pm-bg: #141412;
-  --pm-surface: #1a1a17;
-  --pm-raised: #22221f;
-  --pm-line: #2d2d29;
-  --pm-line-strong: #46463f;
-
-  /* Schrift */
-  --pm-text: #ecebe4;
-  --pm-muted: #a8a79d;
-  --pm-faint: #8a897f;
-
-  /* Die eine Akzentfarbe: Tintenblau */
-  --pm-accent: #8fb3e6;
-  --pm-accent-strong: #abc7ee;
-  --pm-accent-soft: #8fb3e61f;
-  --pm-on-accent: #0f1620;
-
-  /* Bedeutungsfarben, bewusst gedämpft: Fristen und Ampel */
-  --pm-danger: #e08e80;
-  --pm-danger-soft: #e08e801f;
-  --pm-warn: #d8b466;
-  --pm-warn-soft: #d8b4661f;
-  --pm-ok: #8fbf98;
-  --pm-ok-soft: #8fbf981f;
-}
-
-:root[data-theme="light"] {
   color-scheme: light;
 
-  --pm-bg: #f6f5f0;
-  --pm-surface: #fdfcf8;
-  --pm-raised: #eeede6;
-  --pm-line: #dddbd1;
-  --pm-line-strong: #b9b7ab;
+  /* Grund (hinter der Karte) und Schrift darauf */
+  --pm-bg: #10201a;
+  --pm-onbg: #cfe3c6;
+  --pm-onbg-muted: #a9bfa9;
+  --pm-onbg-ok: #8fd3a1;
+  --pm-onbg-err: #f0a3a3;
 
-  --pm-text: #1c1c19;
-  --pm-muted: #55544d;
-  --pm-faint: #6f6e66;
+  /* Schrift auf der Karte */
+  --pm-text: #14231a;
+  --pm-muted: #2b4533;
+  --pm-faint: #3a5442;
 
-  --pm-accent: #2c5a9e;
-  --pm-accent-strong: #1f4680;
-  --pm-accent-soft: #2c5a9e1a;
-  --pm-on-accent: #ffffff;
+  /* Flächen und Linien auf der Karte (halbtransparent, passen auf jede Kartenfarbe) */
+  --pm-surface: rgb(255 255 255 / 0.38);
+  --pm-raised: rgb(20 35 26 / 0.08);
+  --pm-field: rgb(255 255 255 / 0.55);
+  --pm-pop: #f6f9f3;
+  --pm-line: rgb(20 35 26 / 0.22);
+  --pm-line-strong: #4a6a52;
 
-  --pm-danger: #a8402f;
-  --pm-danger-soft: #a8402f1a;
-  --pm-warn: #8a6410;
-  --pm-warn-soft: #8a64101a;
-  --pm-ok: #2f6f3c;
-  --pm-ok-soft: #2f6f3c1a;
+  /* Hauptknopf und Auszeichnung: dunkles Waldgrün */
+  --pm-accent: #14231a;
+  --pm-accent-strong: #26402f;
+  --pm-accent-soft: rgb(20 35 26 / 0.09);
+  --pm-on-accent: #e6efe8;
+
+  /* Bedeutung auf der hellen Karte: nur diese dunklen Töne, immer mit Text oder Symbol */
+  --pm-danger: #8a1f2b;
+  --pm-danger-soft: rgb(138 31 43 / 0.1);
+  --pm-warn: #6b4a00;
+  --pm-warn-soft: rgb(107 74 0 / 0.12);
+  --pm-ok: #17542c;
+  --pm-ok-soft: rgb(23 84 44 / 0.1);
+
+  --pm-focus: #14231a;
+
+  /* Bewegung: kurz und ruhig (150 bis 300 ms), nur Deckkraft, Farbe und kleine Verschiebung */
+  --pm-dur-fast: 150ms;
+  --pm-dur: 220ms;
+  --pm-dur-slow: 300ms;
+  --pm-ease: cubic-bezier(0.22, 0.61, 0.36, 1);
+  /* Feder: schießt leicht über das Ziel hinaus und setzt sich (Reiter, Knöpfe, Hochladen) */
+  --pm-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
 }
+
+/* Kartenfarbe je Seite, der Reiter der Seite hat die hellere Reiterfarbe */
+.tone-mint { --pm-card: #c5d8bf; }
+.tone-sand { --pm-card: #d9c995; }
+.tone-himmel { --pm-card: #b1cce3; }
+.tone-rose { --pm-card: #dccac5; }
+.tone-flieder { --pm-card: #cdc2e6; }
 
 /* Die Standardpalette von Tailwind wird entfernt: Es gibt nur die eigenen Farben. */
 @theme {
   --color-*: initial;
-  --font-sans: "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif;
-  --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", monospace;
+  --font-sans: "Figtree", ui-sans-serif, system-ui, sans-serif;
+  --font-serif: "Lora", Georgia, serif;
+
+  /* Reiterfarben */
+  --color-tab-mint: #cfe3c6;
+  --color-tab-sand: #e0cf98;
+  --color-tab-himmel: #a9c8e2;
+  --color-tab-rose: #e0b4b4;
+  --color-tab-flieder: #c4b6e2;
+  --color-tab-ink: #1b2418;
+
+  /* Gezeichnetes Beispielblatt */
+  --color-paper: #f6f4ee;
+  --color-paper-ink: #26251f;
+  --color-paper-line: #d9d6cb;
 }
 
 @theme inline {
   --color-bg: var(--pm-bg);
+  --color-onbg: var(--pm-onbg);
+  --color-onbg-muted: var(--pm-onbg-muted);
+  --color-onbg-ok: var(--pm-onbg-ok);
+  --color-onbg-err: var(--pm-onbg-err);
+  --color-card: var(--pm-card);
   --color-surface: var(--pm-surface);
   --color-raised: var(--pm-raised);
+  --color-field: var(--pm-field);
+  --color-pop: var(--pm-pop);
   --color-line: var(--pm-line);
   --color-line-strong: var(--pm-line-strong);
   --color-ink: var(--pm-text);
@@ -92,24 +112,36 @@
 
 @layer base {
   html {
-    font-size: 15px;
+    font-size: 16px;
     background: var(--pm-bg);
   }
 
+  /* Dunkler Grund mit feiner heller Diagonalfaser (nur hier, nicht auf der Karte) */
   body {
     font-family: var(--font-sans);
     color: var(--pm-text);
-    background: var(--pm-bg);
+    background-color: var(--pm-bg);
+    background-image: repeating-linear-gradient(
+      45deg,
+      rgb(207 227 198 / 0.07) 0,
+      rgb(207 227 198 / 0.07) 1px,
+      transparent 1px,
+      transparent 5px
+    );
     line-height: 1.5;
     -webkit-font-smoothing: antialiased;
     text-rendering: optimizeLegibility;
   }
 
-  /* Einheitlicher, gut sichtbarer Fokusrahmen für die Tastaturbedienung */
+  /* Einheitlicher Fokusrahmen: dunkel auf der Karte, hell auf dem Grund (.on-ground) */
   :focus-visible {
-    outline: 2px solid var(--pm-accent);
+    outline: 2px solid var(--pm-focus);
     outline-offset: 2px;
-    border-radius: 2px;
+    border-radius: 4px;
+  }
+
+  .on-ground {
+    --pm-focus: #cfe3c6;
   }
 
   ::selection {
@@ -117,38 +149,57 @@
     color: var(--pm-on-accent);
   }
 
-  /* Datumsfelder passen sich dem dunklen Schema an */
-  input[type="date"]::-webkit-calendar-picker-indicator {
-    opacity: 0.6;
-    cursor: pointer;
-  }
-
+  /* Wer weniger Bewegung wünscht, bekommt keine: Zustände wechseln sofort, nichts bleibt unsichtbar */
   @media (prefers-reduced-motion: reduce) {
     *,
     *::before,
     *::after {
       animation-duration: 0.01ms !important;
+      animation-delay: 0s !important;
+      animation-iteration-count: 1 !important;
       transition-duration: 0.01ms !important;
+      transition-delay: 0s !important;
     }
   }
 }
 
 @layer components {
-  /* Kleine Beschriftung in der Festbreitenschrift: Spaltenköpfe, Abschnittsmarken */
+  /* Die Karte mit der Naht (Ton in Ton, bewusst schwach) */
+  .card-sheet {
+    position: relative;
+    background-color: var(--pm-card);
+    color: var(--pm-text);
+    border-radius: 14px;
+    box-shadow: 0 14px 30px rgb(25 40 20 / 0.38);
+    /* Einblenden beim ersten Laden */
+    animation: pm-card-in var(--pm-dur-slow) var(--pm-ease) backwards;
+  }
+
+  .card-sheet::before {
+    content: "";
+    position: absolute;
+    inset: 9px;
+    border: 1.5px dashed rgb(20 35 26 / 0.2);
+    border-radius: 8px;
+    pointer-events: none;
+  }
+
+  @media (max-width: 767px) {
+    .card-sheet::before {
+      inset: 6px;
+    }
+  }
+
+  /* Kleine Beschriftung: normale Schreibweise, gedämpft */
   .label {
-    font-family: var(--font-mono);
-    font-size: 0.733rem;
+    font-size: 0.875rem;
     font-weight: 500;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-    color: var(--pm-faint);
+    color: var(--pm-muted);
   }
 
   /* Zahlen, Daten und Dateigrößen stehen in Ziffern gleicher Breite */
   .num {
-    font-family: var(--font-mono);
     font-variant-numeric: tabular-nums;
-    letter-spacing: -0.01em;
   }
 }
 
@@ -159,6 +210,67 @@
   }
 }
 
+@keyframes pm-card-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+@keyframes pm-rise {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+
 .fade-in {
-  animation: pm-fade-in 160ms ease-out;
+  animation: pm-fade-in var(--pm-dur-fast) ease-out;
+}
+
+/* Ladehinweis: erst nach kurzer Pause sichtbar, damit schnelle Antworten nicht flackern */
+.fade-in-late {
+  animation: pm-fade-in var(--pm-dur) ease-out 120ms backwards;
+}
+
+/* Listenzeilen blenden beim ersten Laden gestaffelt ein (Index in --i, höchstens acht Stufen) */
+.stagger-in {
+  animation: pm-rise 180ms var(--pm-ease) backwards;
+  animation-delay: calc(min(var(--i, 0), 7) * 30ms);
+}
+
+/* Auftauchen mit Schwung: erscheint kleiner und federt auf Größe (neue Upload-Zeile, Haken bei „fertig“) */
+@keyframes pm-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+}
+
+/* Auswahlmenü klappt von oben auf */
+@keyframes pm-menu-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.97);
+  }
+}
+
+.menu-in {
+  transform-origin: top;
+  animation: pm-menu-in 200ms var(--pm-spring);
+}
+
+.pop-in {
+  animation: pm-pop 320ms var(--pm-spring) backwards;
+}
+
+/* Symbol hüpft, solange eine Datei über der Ablagefläche liegt */
+@keyframes pm-bob {
+  50% {
+    transform: translateY(-6px) scale(1.12);
+  }
+}
+
+.bob {
+  animation: pm-bob 700ms var(--pm-spring) infinite;
 }

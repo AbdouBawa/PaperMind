@@ -3,7 +3,7 @@
  * Tastatur: Pfeiltasten wählen, Enter übernimmt, Escape schließt.
  */
 
-import { Check, ChevronsUpDown, Search } from "lucide-react";
+import { Check, ChevronDown, Search } from "lucide-react";
 import { type KeyboardEvent, useEffect, useId, useMemo, useRef, useState } from "react";
 import { cn } from "../lib/cn";
 
@@ -108,17 +108,21 @@ export function TypeSelect({ value, options, onChange, disabled, invalid, label,
           }
         }}
         className={cn(
-          "flex h-10 w-full items-center justify-between gap-2 rounded-sm border bg-bg px-3 text-left text-[0.933rem]",
+          "flex h-11 w-full items-center justify-between gap-2 rounded-lg border bg-field px-3.5 text-left text-[0.933rem]",
           "transition-colors duration-150 hover:border-faint disabled:cursor-not-allowed disabled:opacity-50",
           invalid ? "border-danger" : "border-line-strong",
         )}
       >
         <span className={cn("truncate", !value && "text-faint")}>{value ?? "Typ wählen"}</span>
-        <ChevronsUpDown className="h-3.5 w-3.5 shrink-0 text-faint" aria-hidden="true" />
+        <ChevronDown
+          className={cn("h-4 w-4 shrink-0 text-muted transition-transform duration-200 ease-(--pm-spring)", open && "rotate-180")}
+          strokeWidth={2}
+          aria-hidden="true"
+        />
       </button>
 
       {open && (
-        <div className="fade-in absolute left-0 top-[calc(100%+4px)] z-40 w-full min-w-56 rounded-sm border border-line-strong bg-raised">
+        <div className="menu-in absolute left-0 top-[calc(100%+6px)] z-40 w-full min-w-56 rounded-xl border border-line-strong bg-pop shadow-[0_12px_28px_rgb(25_40_20/0.28)]">
           <div className="flex items-center gap-2 border-b border-line px-3">
             <Search className="h-3.5 w-3.5 shrink-0 text-faint" aria-hidden="true" />
             <input
@@ -138,7 +142,7 @@ export function TypeSelect({ value, options, onChange, disabled, invalid, label,
               className="h-9 w-full bg-transparent text-[0.933rem] outline-none placeholder:text-faint"
             />
           </div>
-          <ul id={listId} role="listbox" aria-label={label} className="max-h-60 overflow-y-auto py-1">
+          <ul id={listId} role="listbox" aria-label={label} className="max-h-60 overflow-y-auto p-1">
             {filtered.length === 0 && <li className="px-3 py-2 text-[0.933rem] text-muted">Kein Typ gefunden</li>}
             {filtered.map((option, index) => (
               <li
@@ -153,7 +157,7 @@ export function TypeSelect({ value, options, onChange, disabled, invalid, label,
                 }}
                 onMouseEnter={() => setActiveIndex(index)}
                 className={cn(
-                  "flex cursor-pointer items-center justify-between gap-2 px-3 py-1.5 text-[0.933rem]",
+                  "flex min-h-11 cursor-pointer items-center justify-between gap-2 rounded-lg px-3 text-[0.933rem] md:min-h-9",
                   index === activeIndex && "bg-accent-soft",
                   option === value && "font-medium",
                 )}

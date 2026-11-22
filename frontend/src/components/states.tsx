@@ -8,7 +8,7 @@ import { Button } from "./ui";
 
 export function LoadingState({ label = "Wird geladen", className }: { label?: string; className?: string }) {
   return (
-    <div role="status" className={cn("flex items-center gap-3 py-10 text-muted", className)}>
+    <div role="status" className={cn("fade-in-late flex items-center gap-3 py-10 text-muted", className)}>
       <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden="true" />
       <span>{label} …</span>
     </div>
@@ -24,7 +24,7 @@ interface ErrorStateProps {
 
 export function ErrorState({ error, title = "Das hat nicht geklappt", onRetry, className }: ErrorStateProps) {
   return (
-    <div role="alert" className={cn("border-l-2 border-danger bg-danger-soft px-4 py-4", className)}>
+    <div role="alert" className={cn("rounded-lg border-l-2 border-danger bg-danger-soft px-4 py-4", className)}>
       <p className="flex items-center gap-2 font-medium text-danger">
         <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden="true" />
         {title}
@@ -49,7 +49,7 @@ interface EmptyStateProps {
 
 export function EmptyState({ title, children, action, className }: EmptyStateProps) {
   return (
-    <div className={cn("border border-dashed border-line-strong px-6 py-10 text-center", className)}>
+    <div className={cn("rounded-[10px] border-[1.5px] border-dashed border-line-strong px-6 py-10 text-center", className)}>
       <p className="font-medium">{title}</p>
       {children && <p className="mx-auto mt-1 max-w-md text-[0.933rem] text-muted">{children}</p>}
       {action && <div className="mt-4 flex justify-center">{action}</div>}

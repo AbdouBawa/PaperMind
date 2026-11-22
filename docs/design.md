@@ -43,8 +43,20 @@ Ein helles Schema ist als zweiter Variablensatz vorbereitet (`data-theme="light"
 - Abstände in Schritten von 4 px. Listen und Tabellen sind durch Linien gegliedert.
 - Ecken 2 bis 4 px. Keine Schatten, keine Verläufe, keine Glaseffekte.
 - Symbole durchgehend aus Lucide, Strichstärke 1,75.
-- Bewegung sparsam: kurzes Einblenden der Typ-Auswahl, Fortschrittsbalken. Wer im System
-  „Bewegung reduzieren“ eingestellt hat, bekommt keine Animationen.
+- Bewegung ruhig und kurz (150 bis 300 ms, Dauern als Variablen `--pm-dur-*` in `index.css`).
+  Es bewegen sich nur Deckkraft, Farbe und eine Verschiebung bis 6 px, nichts hüpft, nichts läuft
+  dauernd (Ausnahme: das Drehsymbol bei „wird verarbeitet“ und beim Laden).
+  - Reiterwechsel: Reiterhöhe und Kartenfarbe wechseln weich. Die Breite der fetten Schrift ist
+    reserviert, damit die Nachbarreiter nicht springen.
+  - Seitenwechsel: View Transition (`viewTransition` an Link und NavLink, Router in `App.tsx` als
+    `createBrowserRouter`), ein schlichtes Überblenden der Seite in 200 ms. Browser ohne
+    View Transitions wechseln ohne Animation.
+  - Listen (Dokumente, Aufgaben, letzte Uploads, Chat-Beispiele) blenden nur beim ersten Aufbau
+    gestaffelt ein (`.stagger-in`, höchstens acht Stufen à 30 ms), nicht beim Blättern oder Filtern.
+  - Statuswechsel (Importstatus, Fälligkeitsfarbe, Abhaken) wechseln die Farbe in 150 ms.
+  - Die Karte blendet beim ersten Laden ein, der Ladehinweis erst nach 120 ms (kein Flackern).
+  - „Bewegung reduzieren“ im System: alle Animationen und Übergänge auf Null, Verzögerungen
+    entfallen, die View Transition wird abgeschaltet. Nichts bleibt unsichtbar.
 
 ## Bedienbarkeit
 

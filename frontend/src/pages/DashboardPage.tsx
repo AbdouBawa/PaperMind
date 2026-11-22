@@ -4,6 +4,7 @@ import { ArrowRight } from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import type { Stats, Upload } from "../api/types";
+import { staggerProps, useIntroOnce } from "../components/motion";
 import { EmptyState, ErrorState, LoadingState } from "../components/states";
 import { StatusBadge } from "../components/StatusBadge";
 import { TaskForm, TaskList } from "../components/tasks";
@@ -26,7 +27,7 @@ export function DashboardPage() {
         }
       />
       <StatsRow />
-      <div className="mt-10 grid gap-10 lg:grid-cols-[minmax(0,1fr)_20rem]">
+      <div className="mt-10 grid gap-10 lg:grid-cols-[minmax(0,1fr)_21rem]">
         <TasksSection />
         <RecentUploads />
       </div>
@@ -85,6 +86,8 @@ function StatsRow() {
 function TasksSection() {
   const [showDone, setShowDone] = useState(false);
   const tasks = useTasks(showDone ? {} : { status: "offen" });
+  // Hier und nicht in der Liste, damit „Erledigte anzeigen“ nicht erneut einblendet
+  const intro = useIntroOnce(Boolean(tasks.data && tasks.data.length > 0));
 
   return (
     <section aria-label="Aufgaben">
@@ -113,7 +116,7 @@ function TasksSection() {
           Aufgaben legst du unten von Hand an. Ab Meilenstein 2 schlägt die KI Fristen aus den Dokumenten vor.
         </EmptyState>
       ) : (
-        <TaskList tasks={tasks.data} />
+        <TaskList tasks={tasks.data} intro={intro} />
       )}
       <TaskForm />
     </section>
@@ -124,11 +127,12 @@ function TasksSection() {
 
 function RecentUploads() {
   const uploads = useUploads(5);
+  const intro = useIntroOnce(Boolean(uploads.data && uploads.data.length > 0));
   return (
     <section aria-label="Zuletzt hochgeladen">
       <SectionTitle
         aside={
-          <Link to="/dokumente" className="inline-flex items-center gap-1 text-[0.867rem] text-accent underline-offset-4 hover:underline">
+          <Link to="/dokumente" className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap text-[0.867rem] text-accent underline-offset-4 hover:underline">
             Alle Dokumente
             <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
           </Link>
@@ -144,8 +148,8 @@ function RecentUploads() {
         <EmptyState title="Noch nichts hochgeladen">Über PaperMind hochgeladene Dateien erscheinen hier mit ihrem Importstatus.</EmptyState>
       ) : (
         <ul className="border-t border-line">
-          {uploads.data.map((upload) => (
-            <RecentUploadRow key={upload.id} upload={upload} />
+          {uploads.data.map((upload, index) => (
+            <RecentUploadRow key={upload.id} upload={upload} intro={intro} index={index} />
           ))}
         </ul>
       )}
@@ -153,10 +157,10 @@ function RecentUploads() {
   );
 }
 
-function RecentUploadRow({ upload }: { upload: Upload }) {
+function RecentUploadRow({ upload, intro, index }: { upload: Upload; intro: boolean; index: number }) {
   const name = <span className="block truncate font-medium">{upload.filename}</span>;
   return (
-    <li className="border-b border-line py-3">
+    <li {...staggerProps(intro, index)} className={cn("border-b border-line py-3", intro && "stagger-in")}>
       {upload.paperless_doc_id ? (
         <Link to={`/dokumente/${upload.paperless_doc_id}`} className="hover:text-accent">
           {name}

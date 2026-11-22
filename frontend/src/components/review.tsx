@@ -101,14 +101,14 @@ export const ReviewFieldRow = forwardRef<HTMLDivElement, ReviewFieldRowProps>(fu
       data-decision={decision.art}
       onKeyDown={onRowKeyDown}
       className={cn(
-        "grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-2 border-b border-line px-2 py-3 sm:grid-cols-[auto_minmax(0,1fr)_auto]",
+        "grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-2.5 border-b border-line px-2 py-4",
         "focus-visible:bg-surface",
         decided && "opacity-70",
       )}
     >
       <ConfidenceDot ampel={ampel} className="mt-1.5" />
       <div className="min-w-0">
-        <p className="label">{field.label}</p>
+        <p className="text-[0.875rem] text-muted">{field.label}</p>
         {editing ? (
           <form
             className="mt-1.5 flex items-center gap-2"
@@ -138,7 +138,7 @@ export const ReviewFieldRow = forwardRef<HTMLDivElement, ReviewFieldRowProps>(fu
             </Button>
           </form>
         ) : (
-          <p className={cn("mt-0.5 break-words", decision.art === "verworfen" && "line-through", !shownValue && "text-faint")}>
+          <p className={cn("mt-0.5 break-words text-[1.0625rem] font-medium", decision.art === "verworfen" && "line-through", !shownValue && "text-faint")}>
             {shownValue ?? "nicht erkannt"}
           </p>
         )}
@@ -149,7 +149,7 @@ export const ReviewFieldRow = forwardRef<HTMLDivElement, ReviewFieldRowProps>(fu
       </div>
 
       {!editing && (
-        <div className="col-start-2 flex flex-wrap items-center gap-1.5 sm:col-start-3">
+        <div className="col-start-2 flex flex-wrap items-center gap-1.5">
           {decided ? (
             <>
               <span className="text-[0.867rem] text-muted">{DECISION_TEXT[decision.art as keyof typeof DECISION_TEXT]}</span>

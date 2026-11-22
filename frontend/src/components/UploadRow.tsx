@@ -45,7 +45,7 @@ export function UploadRow({ item, typeOptions, onTypeChange, onRemove, onRetry }
   const percent = Math.round(item.progress * 100);
 
   return (
-    <li className="grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-3 border-b border-line py-3.5 sm:grid-cols-[minmax(0,1fr)_14rem_auto]">
+    <li className="pop-in grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-3 border-b border-line py-3.5 sm:grid-cols-[minmax(0,1fr)_14rem_auto]">
       <div className="flex min-w-0 items-center gap-3">
         <Icon className="h-4 w-4 shrink-0 text-faint" strokeWidth={1.75} aria-hidden="true" />
         <div className="min-w-0">
@@ -117,7 +117,7 @@ export function UploadRow({ item, typeOptions, onTypeChange, onRemove, onRetry }
           )}
 
           {phase === "fehler" && (
-            <div className={cn("flex flex-wrap items-center justify-between gap-3 border-l-2 border-danger bg-danger-soft px-3 py-2")}>
+            <div className={cn("flex flex-wrap items-center justify-between gap-3 rounded-lg border-l-2 border-danger bg-danger-soft px-3 py-2")}>
               <p className="min-w-0 text-[0.867rem]">
                 <StatusBadge status="fehler" className="mr-2" />
                 {item.error ?? "Unbekannter Fehler."}

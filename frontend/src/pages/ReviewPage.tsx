@@ -6,7 +6,7 @@
 import { CalendarPlus, CheckCheck, ChevronLeft, ChevronRight } from "lucide-react";
 import { useMemo, useRef, useState } from "react";
 import { ReviewFieldRow } from "../components/review";
-import { Button, PageHeader, PreviewNote, SectionTitle } from "../components/ui";
+import { Button, PageHeader, SectionTitle } from "../components/ui";
 import { cn } from "../lib/cn";
 import { URGENCY_TEXT_CLASS, dueLabel, dueUrgency } from "../lib/due";
 import { formatDate } from "../lib/format";
@@ -88,14 +88,15 @@ export function ReviewPage() {
         }
       />
 
-      <PreviewNote>
-        Diese Seite zeigt frei erfundene Beispieldaten. Die Erkennung kommt mit KI in Meilenstein 2. Entscheidungen hier
-        werden nicht gespeichert und ändern nichts in Paperless.
-      </PreviewNote>
+      <p role="note" className="text-[0.9rem] text-muted">
+        <span className="font-semibold text-ink">Vorschau:</span> frei erfundene Beispieldaten. Die Erkennung kommt mit KI in
+        Meilenstein 2, Entscheidungen werden nicht gespeichert und ändern nichts in Paperless.
+      </p>
 
-      <div className="mt-8 grid gap-8 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
+      <div className="mt-8 grid gap-10 lg:grid-cols-[minmax(0,4fr)_minmax(0,6fr)]">
         <section aria-label="Original">
-          <SectionTitle aside={<span className="num text-[0.8rem] text-faint">{current.dateiname}</span>}>{current.titel}</SectionTitle>
+          <p className="font-semibold">{current.titel}</p>
+          <p className="num mb-3 text-[0.875rem] text-muted">{current.dateiname}</p>
           <SamplePage document={current} />
         </section>
 
@@ -109,11 +110,6 @@ export function ReviewPage() {
           >
             Erkannte Felder
           </SectionTitle>
-
-          <p className="mb-2 text-[0.8rem] text-faint">
-            Tastatur: <kbd className="num">Tab</kbd> springt zum nächsten unsicheren Feld, <kbd className="num">Enter</kbd> übernimmt,{" "}
-            <kbd className="num">E</kbd> ändert, <kbd className="num">Entf</kbd> verwirft.
-          </p>
 
           <div className="border-t border-line-strong">
             {attention.length === 0 && <p className="border-b border-line py-3 text-muted">Keine unsicheren Felder.</p>}
@@ -145,14 +141,20 @@ export function ReviewPage() {
             ))}
           </details>
 
-          <Button className="mt-4" variant="primary" disabled={openSafe.length === 0} onClick={acceptAllSafe}>
+          <Button className="mt-5" variant="primary" disabled={openSafe.length === 0} onClick={acceptAllSafe}>
             <CheckCheck className="h-4 w-4" aria-hidden="true" />
             Alle grünen übernehmen
           </Button>
+
+          <p className="mt-5 text-[0.875rem] text-muted">
+            Tastatur: <kbd className="rounded bg-raised px-1 font-sans">Tab</kbd> springt zum nächsten unsicheren Feld,{" "}
+            <kbd className="rounded bg-raised px-1 font-sans">Enter</kbd> übernimmt, <kbd className="rounded bg-raised px-1 font-sans">E</kbd> ändert,{" "}
+            <kbd className="rounded bg-raised px-1 font-sans">Entf</kbd> verwirft.
+          </p>
         </section>
       </div>
 
-      <section className="mt-12" aria-label="Erkannte Fristen">
+      <section className="mt-14" aria-label="Erkannte Fristen">
         <SectionTitle>Erkannte Fristen</SectionTitle>
         <ul className="border-t border-line">
           {current.fristen.map((deadline) => {
@@ -190,8 +192,8 @@ export function ReviewPage() {
 /** Gezeichnete Beispielseite anstelle eines echten Scans. */
 function SamplePage({ document }: { document: ReviewDocument }) {
   return (
-    <figure className="border border-line bg-surface p-4 sm:p-6">
-      <div className="mx-auto aspect-[1/1.414] w-full max-w-md overflow-hidden bg-[#f3f1ea] px-[9%] py-[10%] text-[#26251f]">
+    <figure>
+      <div className="mx-auto aspect-[1/1.414] w-full max-w-md overflow-hidden rounded-md bg-paper px-[9%] py-[10%] text-paper-ink shadow-[0_6px_16px_rgb(25_40_20/0.22)]">
         {document.vorschau.map((line, lineIndex) =>
           line === "" ? (
             <div key={lineIndex} className="h-[4%]" />
@@ -210,13 +212,10 @@ function SamplePage({ document }: { document: ReviewDocument }) {
         )}
         <div className="mt-[8%] space-y-[3%]" aria-hidden="true">
           {[92, 100, 96, 78, 100, 88, 60].map((width, barIndex) => (
-            <div key={barIndex} className="h-1.5 rounded-full bg-[#d9d6cb]" style={{ width: `${width}%` }} />
+            <div key={barIndex} className="h-1.5 rounded-full bg-paper-line" style={{ width: `${width}%` }} />
           ))}
         </div>
       </div>
-      <figcaption className="mt-3 text-center text-[0.8rem] text-faint">
-        Gezeichnetes Beispiel. In Meilenstein 2 steht hier der Scan aus Paperless.
-      </figcaption>
     </figure>
   );
 }

@@ -1,10 +1,11 @@
 /**
- * Grundlayout: Seitenleiste links, Inhalt rechts.
- * Auf schmalen Bildschirmen wird die Seitenleiste zur Leiste am unteren Rand.
+ * Grundlayout „Karteikarte“: Reiter oben über einer hellen Karte auf dunklem Grund.
+ * Auf schmalen Bildschirmen stehen die Reiter als Leiste am unteren Rand.
+ * Reiter und Karte wechseln ihre Farbe je Seite (Zuordnung in NAV_ITEMS).
  */
 
 import { FileText, HardDrive, LayoutDashboard, type LucideIcon, MessageSquare, ScanSearch, Upload } from "lucide-react";
-import { NavLink, Outlet } from "react-router-dom";
+import { NavLink, Outlet, useLocation } from "react-router-dom";
 import { useHealth } from "../hooks/queries";
 import { cn } from "../lib/cn";
 
@@ -12,87 +13,84 @@ interface NavItem {
   to: string;
   label: string;
   icon: LucideIcon;
+  /** Kartenfarbe (Klasse .tone-* in index.css) */
+  tone: string;
+  /** Reiterfarbe (Klassen vollständig ausgeschrieben, damit Tailwind sie findet) */
+  tab: string;
 }
 
 const NAV_ITEMS: NavItem[] = [
-  { to: "/", label: "Dashboard", icon: LayoutDashboard },
-  { to: "/hochladen", label: "Hochladen", icon: Upload },
-  { to: "/dokumente", label: "Dokumente", icon: FileText },
-  { to: "/pruefen", label: "Prüfen", icon: ScanSearch },
-  { to: "/chat", label: "Chat", icon: MessageSquare },
+  { to: "/", label: "Dashboard", icon: LayoutDashboard, tone: "tone-himmel", tab: "bg-tab-himmel" },
+  { to: "/hochladen", label: "Hochladen", icon: Upload, tone: "tone-mint", tab: "bg-tab-mint" },
+  { to: "/dokumente", label: "Dokumente", icon: FileText, tone: "tone-sand", tab: "bg-tab-sand" },
+  { to: "/pruefen", label: "Prüfen", icon: ScanSearch, tone: "tone-rose", tab: "bg-tab-rose" },
+  { to: "/chat", label: "Chat", icon: MessageSquare, tone: "tone-flieder", tab: "bg-tab-flieder" },
 ];
+
+/** Kartenfarbe der aktuellen Seite. Unterseiten gehören zu ihrem Reiter, unbekannte Seiten bekommen Mint. */
+function toneFor(pathname: string): string {
+  const match = NAV_ITEMS.find(({ to }) => (to === "/" ? pathname === "/" : pathname === to || pathname.startsWith(`${to}/`)));
+  return match?.tone ?? "tone-mint";
+}
+
+/** Reserviert die Breite der fetten Schrift, damit der Reiterwechsel die Nachbarn nicht verschiebt. */
+const TAB_LABEL =
+  "flex flex-col items-center after:invisible after:block after:h-0 after:overflow-hidden after:font-bold after:content-[attr(data-label)]";
 
 export const LOCAL_NOTE = "Lokaler Speicher · keine Cloud";
 
 function Wordmark() {
-  return (
-    <div className="flex items-baseline gap-2 px-3">
-      <span className="text-[1.2rem] font-semibold tracking-[-0.02em]">PaperMind</span>
-      <span className="label">M1</span>
-    </div>
-  );
+  return <span className="font-serif text-[1.625rem] font-medium leading-none text-onbg">PaperMind</span>;
 }
 
-/** Zeigt, ob das Backend Paperless erreicht. */
+/** Zeigt, ob das Backend Paperless erreicht. Steht auf dem dunklen Grund, daher helle Farben. */
 function ConnectionStatus() {
   const health = useHealth();
-  let dot = "bg-line-strong";
+  let dot = "bg-onbg-muted";
   let text = "Verbindung wird geprüft";
   if (health.isError) {
-    dot = "bg-danger";
+    dot = "bg-onbg-err";
     text = "Backend nicht erreichbar";
   } else if (health.data) {
     const reachable = health.data.paperless.reachable;
-    dot = reachable ? "bg-ok" : "bg-danger";
+    dot = reachable ? "bg-onbg-ok" : "bg-onbg-err";
     text = reachable ? "Paperless verbunden" : "Paperless nicht erreichbar";
   }
   return (
-    <p className="flex items-center gap-2 whitespace-nowrap text-[0.8rem] text-muted" role="status" title={health.data?.paperless.detail ?? undefined}>
+    <p
+      className="flex items-center gap-2 whitespace-nowrap text-[0.8125rem] text-onbg-muted"
+      role="status"
+      title={health.data?.paperless.detail ?? undefined}
+    >
       <span className={cn("h-2 w-2 shrink-0 rounded-full", dot)} aria-hidden="true" />
       {text}
     </p>
   );
 }
 
-function Sidebar() {
+function TopTabs() {
   return (
-    <aside className="fixed inset-y-0 left-0 hidden w-60 flex-col border-r border-line bg-surface px-3 py-6 md:flex">
-      <Wordmark />
-      <nav aria-label="Hauptnavigation" className="mt-8 flex flex-col gap-0.5">
-        {NAV_ITEMS.map(({ to, label, icon: Icon }) => (
-          <NavLink
-            key={to}
-            to={to}
-            end={to === "/"}
-            className={({ isActive }) =>
-              cn(
-                "relative flex h-10 items-center gap-3 rounded-sm px-3 text-[0.933rem] transition-colors duration-150",
-                isActive ? "bg-raised font-medium text-ink" : "text-muted hover:bg-raised hover:text-ink",
-              )
-            }
-          >
-            {({ isActive }) => (
-              <>
-                {/* Schmale Marke in der Akzentfarbe statt einer vollflächigen Hervorhebung */}
-                <span
-                  className={cn("absolute inset-y-2 left-0 w-0.5 rounded-full", isActive ? "bg-accent" : "bg-transparent")}
-                  aria-hidden="true"
-                />
-                <Icon className="h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
-                {label}
-              </>
-            )}
-          </NavLink>
-        ))}
-      </nav>
-      <div className="mt-auto flex flex-col gap-2.5 border-t border-line px-3 pt-4">
-        <ConnectionStatus />
-        <p className="flex items-center gap-2 whitespace-nowrap text-[0.8rem] text-faint">
-          <HardDrive className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
-          {LOCAL_NOTE}
-        </p>
-      </div>
-    </aside>
+    <nav aria-label="Hauptnavigation" className="hidden items-end gap-[3px] pl-3 md:flex">
+      {NAV_ITEMS.map(({ to, label, tab }) => (
+        <NavLink
+          key={to}
+          to={to}
+          end={to === "/"}
+         
+          className={({ isActive }) =>
+            cn(
+              "flex items-center rounded-t-[10px] px-[22px] text-[0.9375rem] text-tab-ink transition-[height,filter] duration-300 ease-(--pm-spring)",
+              tab,
+              isActive ? "h-[52px] font-bold" : "h-11 font-medium hover:brightness-105",
+            )
+          }
+        >
+          <span data-label={label} className={TAB_LABEL}>
+            {label}
+          </span>
+        </NavLink>
+      ))}
+    </nav>
   );
 }
 
@@ -100,21 +98,23 @@ function BottomBar() {
   return (
     <nav
       aria-label="Hauptnavigation"
-      className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] md:hidden"
+      className="on-ground fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 items-end gap-[3px] bg-bg px-1.5 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] shadow-[0_-6px_16px_rgb(0_0_0/0.3)] md:hidden"
     >
-      {NAV_ITEMS.map(({ to, label, icon: Icon }) => (
+      {NAV_ITEMS.map(({ to, label, icon: Icon, tab }) => (
         <NavLink
           key={to}
           to={to}
           end={to === "/"}
+         
           className={({ isActive }) =>
             cn(
-              "flex h-14 flex-col items-center justify-center gap-1 text-[0.733rem] transition-colors duration-150",
-              isActive ? "font-medium text-accent" : "text-muted",
+              "flex min-w-0 flex-col items-center justify-center gap-0.5 rounded-t-[10px] px-0.5 text-[0.75rem] text-tab-ink transition-[height] duration-300 ease-(--pm-spring)",
+              tab,
+              isActive ? "h-[58px] font-bold" : "h-12 font-medium",
             )
           }
         >
-          <Icon className="h-[1.2rem] w-[1.2rem]" strokeWidth={1.75} aria-hidden="true" />
+          <Icon className="h-[1.15rem] w-[1.15rem]" strokeWidth={1.75} aria-hidden="true" />
           {label}
         </NavLink>
       ))}
@@ -123,26 +123,37 @@ function BottomBar() {
 }
 
 export function Layout() {
+  const { pathname } = useLocation();
   return (
-    <>
+    <div className="on-ground min-h-screen px-3 pb-28 pt-5 sm:px-6 md:px-10 md:pb-14 md:pt-7">
       <a
         href="#inhalt"
-        className="fixed left-3 top-3 z-50 -translate-y-20 rounded-sm bg-accent px-3 py-2 font-medium text-on-accent focus:translate-y-0"
+        className="fixed left-3 top-3 z-50 -translate-y-20 rounded-lg bg-onbg px-3 py-2 font-semibold text-bg focus:translate-y-0"
       >
         Zum Inhalt springen
       </a>
-      <Sidebar />
-      <header className="flex items-center justify-between border-b border-line bg-surface px-4 py-3 md:hidden">
-        <Wordmark />
-        <ConnectionStatus />
-      </header>
-      <main id="inhalt" tabIndex={-1} className="pb-24 outline-none md:ml-60 md:pb-0">
-        <div className="mx-auto w-full max-w-[72rem] px-4 py-6 sm:px-8 md:px-10 md:py-10">
+      <div className="mx-auto w-full max-w-[66rem]">
+        <header className="mb-4 flex flex-wrap items-baseline justify-between gap-x-5 gap-y-1 px-1">
+          <Wordmark />
+          <ConnectionStatus />
+        </header>
+        <TopTabs />
+        <main
+          id="inhalt"
+          tabIndex={-1}
+          className={cn(
+            "card-sheet min-h-[26rem] px-5 py-7 text-ink outline-none [--pm-focus:#14231a] sm:px-8 md:px-[50px] md:py-[50px]",
+            toneFor(pathname),
+          )}
+        >
           <Outlet />
-          <p className="mt-12 text-center text-[0.8rem] text-faint md:hidden">{LOCAL_NOTE}</p>
-        </div>
-      </main>
+        </main>
+        <p className="mt-6 flex items-center justify-center gap-2 text-[0.8125rem] text-onbg-muted">
+          <HardDrive className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+          {LOCAL_NOTE}
+        </p>
+      </div>
       <BottomBar />
-    </>
+    </div>
   );
 }

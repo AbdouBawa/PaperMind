@@ -11,7 +11,7 @@ const LABELS: Record<UploadStatus, string> = {
 
 const COLORS: Record<UploadStatus, string> = {
   hochgeladen: "text-muted",
-  wird_verarbeitet: "text-accent",
+  wird_verarbeitet: "text-warn",
   fertig: "text-ok",
   fehler: "text-danger",
 };
@@ -19,10 +19,10 @@ const COLORS: Record<UploadStatus, string> = {
 /** Importstatus eines Uploads als Text mit Symbol (nie nur als Farbe). */
 export function StatusBadge({ status, className }: { status: UploadStatus; className?: string }) {
   return (
-    <span className={cn("inline-flex items-center gap-1.5 text-[0.867rem] font-medium", COLORS[status], className)}>
-      {status === "wird_verarbeitet" && <LoaderCircle className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />}
-      {status === "fertig" && <Check className="h-3.5 w-3.5" aria-hidden="true" />}
-      {status === "fehler" && <AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" />}
+    <span className={cn("inline-flex items-center gap-1.5 text-[0.867rem] font-medium transition-colors duration-150", COLORS[status], className)}>
+      {status === "wird_verarbeitet" && <LoaderCircle className="fade-in h-3.5 w-3.5 animate-spin" aria-hidden="true" />}
+      {status === "fertig" && <Check className="pop-in h-3.5 w-3.5" aria-hidden="true" />}
+      {status === "fehler" && <AlertTriangle className="fade-in h-3.5 w-3.5" aria-hidden="true" />}
       {LABELS[status]}
     </span>
   );

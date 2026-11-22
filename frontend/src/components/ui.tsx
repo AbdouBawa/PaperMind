@@ -1,13 +1,14 @@
 /** Grundbausteine der Oberfläche: Knöpfe, Eingaben, Seitenkopf. */
 
-import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode, SelectHTMLAttributes } from "react";
+import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode } from "react";
 import { cn } from "../lib/cn";
 
 type ButtonVariant = "primary" | "secondary" | "ghost" | "danger";
 
 const BUTTON_BASE =
-  "inline-flex items-center justify-center gap-2 rounded-sm font-medium whitespace-nowrap " +
-  "transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-45";
+  "inline-flex items-center justify-center gap-2 rounded-lg font-semibold whitespace-nowrap " +
+  "transition-[background-color,color,transform] duration-150 ease-(--pm-spring) active:scale-95 motion-reduce:active:scale-100 " +
+  "disabled:cursor-not-allowed disabled:opacity-45 disabled:active:scale-100";
 
 const BUTTON_VARIANTS: Record<ButtonVariant, string> = {
   primary: "bg-accent text-on-accent hover:bg-accent-strong disabled:hover:bg-accent",
@@ -17,8 +18,8 @@ const BUTTON_VARIANTS: Record<ButtonVariant, string> = {
 };
 
 const BUTTON_SIZES = {
-  md: "h-10 px-4 text-[0.933rem]",
-  sm: "h-8 px-3 text-[0.867rem]",
+  md: "h-11 px-5 text-[0.933rem]",
+  sm: "h-11 px-3.5 text-[0.9rem] md:h-9",
 };
 
 interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
@@ -49,8 +50,8 @@ export function IconButton({ label, className, type = "button", children, ...res
       aria-label={label}
       title={label}
       className={cn(
-        "inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-sm text-muted",
-        "transition-colors duration-150 hover:bg-raised hover:text-ink disabled:cursor-not-allowed disabled:opacity-40",
+        "inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-muted md:h-9 md:w-9",
+        "transition-[background-color,color,transform] duration-150 ease-(--pm-spring) hover:bg-raised hover:text-ink active:scale-90 motion-reduce:active:scale-100 disabled:cursor-not-allowed disabled:opacity-40 disabled:active:scale-100",
         className,
       )}
       {...rest}
@@ -61,25 +62,17 @@ export function IconButton({ label, className, type = "button", children, ...res
 }
 
 export const FIELD_CLASS =
-  "h-10 w-full rounded-sm border border-line-strong bg-bg px-3 text-[0.933rem] text-ink " +
+  "h-11 w-full rounded-lg border border-line-strong bg-field px-3.5 text-[0.933rem] text-ink " +
   "placeholder:text-faint transition-colors duration-150 hover:border-faint disabled:cursor-not-allowed disabled:opacity-50";
 
 export function TextInput({ className, ...rest }: InputHTMLAttributes<HTMLInputElement>) {
   return <input className={cn(FIELD_CLASS, className)} {...rest} />;
 }
 
-export function Select({ className, children, ...rest }: SelectHTMLAttributes<HTMLSelectElement>) {
-  return (
-    <select className={cn(FIELD_CLASS, "pr-8", className)} {...rest}>
-      {children}
-    </select>
-  );
-}
-
 /** Beschriftung über einem Eingabefeld. */
 export function FieldLabel({ htmlFor, children }: { htmlFor: string; children: ReactNode }) {
   return (
-    <label htmlFor={htmlFor} className="label mb-1.5 block">
+    <label htmlFor={htmlFor} className="mb-1.5 block text-[0.933rem] text-muted">
       {children}
     </label>
   );
@@ -93,10 +86,10 @@ interface PageHeaderProps {
 
 export function PageHeader({ title, description, actions }: PageHeaderProps) {
   return (
-    <header className="mb-8 flex flex-wrap items-end justify-between gap-4 border-b border-line pb-6">
+    <header className="relative mb-7 flex flex-wrap items-end justify-between gap-4">
       <div className="min-w-0">
-        <h1 className="text-[1.733rem] font-semibold leading-tight tracking-[-0.015em]">{title}</h1>
-        {description && <p className="mt-1.5 max-w-2xl text-muted">{description}</p>}
+        <h1 className="font-serif text-[1.75rem] font-medium leading-tight sm:text-[2.125rem]">{title}</h1>
+        {description && <p className="mt-2 max-w-2xl text-[1rem] text-muted">{description}</p>}
       </div>
       {actions && <div className="flex shrink-0 items-center gap-2">{actions}</div>}
     </header>
@@ -107,7 +100,7 @@ export function PageHeader({ title, description, actions }: PageHeaderProps) {
 export function SectionTitle({ children, aside }: { children: ReactNode; aside?: ReactNode }) {
   return (
     <div className="mb-3 flex items-baseline justify-between gap-4">
-      <h2 className="text-[1.067rem] font-semibold tracking-[-0.005em]">{children}</h2>
+      <h2 className="font-serif text-[1.25rem] font-medium">{children}</h2>
       {aside}
     </div>
   );
@@ -116,8 +109,8 @@ export function SectionTitle({ children, aside }: { children: ReactNode; aside?:
 /** Kennzeichnung für Bereiche, die in Meilenstein 1 nur Vorschau sind. */
 export function PreviewNote({ children }: { children: ReactNode }) {
   return (
-    <p className="flex items-start gap-3 border-l-2 border-accent bg-accent-soft px-4 py-3 text-[0.933rem] text-ink">
-      <span className="label mt-0.5 shrink-0 !text-accent">Vorschau</span>
+    <p className="flex items-start gap-3 rounded-lg border-l-2 border-accent bg-accent-soft px-4 py-3 text-[0.933rem] text-ink">
+      <span className="mt-0.5 shrink-0 text-[0.933rem] font-semibold">Vorschau</span>
       <span>{children}</span>
     </p>
   );

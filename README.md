@@ -23,7 +23,21 @@ python3.12 -m venv backend/.venv && backend/.venv/bin/pip install -r backend/req
 npm --prefix frontend install
 ```
 
-Starten (zwei Terminals):
+Starten mit einem Befehl (Paperless in Docker, Backend und Oberfläche):
+
+```bash
+npm start       # Beenden mit Strg+C, danach läuft Paperless weiter
+npm run stop    # fährt Paperless herunter
+```
+
+Das Skript `scripts/start.sh` startet Paperless (nur `redis` und `paperless`, nicht Paperless-AI),
+wartet bis es antwortet und startet dann Backend (Port 8001, mit `--reload`) und Oberfläche
+(Port 5173). Es meldet, wenn Docker aus ist, `backend/.env` fehlt oder ein Port belegt ist.
+Der Ordner mit der Paperless-`docker-compose.yml` steht in `PAPERLESS_DIR`
+(Vorgabe `/Users/abdullah/LokaleKI/paperless`, mit `PAPERLESS_DIR=… npm start` änderbar).
+Das Skript ist nur unter macOS/Linux mit `bash`, `curl` und `lsof` getestet.
+
+Alternativ von Hand (zwei Terminals):
 
 ```bash
 cd backend && .venv/bin/uvicorn app.main:app --port 8001
@@ -126,6 +140,8 @@ Paperless-Token und reicht auch Vorschau und Download durch. Mehr dazu:
 - Paperless-AI oder andere Dienste können Titel und Typ nach dem Import ändern.
   PaperMind zeigt immer den Stand aus Paperless.
 - Hochgeladene Dateien liest das Backend ganz in den Arbeitsspeicher (bis zur Höchstgröße).
+- Der weiche Seitenwechsel nutzt View Transitions . Browser ohne diese Funktion
+  wechseln die Seite ohne Animation, sonst funktioniert alles gleich.
 - Der manuelle Durchgang im Browser (Klickwege, Smartphone-Breite, Tastatur) steht noch
   aus, siehe Checkliste in [docs/tests.md](docs/tests.md).
 

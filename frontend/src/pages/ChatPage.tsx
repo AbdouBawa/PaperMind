@@ -1,6 +1,8 @@
 /** Chat: Platzhalter. Zeigt nur, wie die Seite gedacht ist. */
 
 import { SendHorizontal } from "lucide-react";
+import { staggerProps, useIntroOnce } from "../components/motion";
+import { cn } from "../lib/cn";
 import { Button, PageHeader, PreviewNote, TextInput } from "../components/ui";
 
 const EXAMPLE_QUESTIONS = [
@@ -11,6 +13,7 @@ const EXAMPLE_QUESTIONS = [
 ];
 
 export function ChatPage() {
+  const intro = useIntroOnce();
   return (
     <>
       <PageHeader title="Chat" description="Fragen an die eigenen Dokumente stellen." />
@@ -21,8 +24,8 @@ export function ChatPage() {
       <section className="mt-8 max-w-3xl" aria-label="Beispielfragen">
         <p className="label mb-2">Solche Fragen werden möglich sein</p>
         <ul className="border-t border-line">
-          {EXAMPLE_QUESTIONS.map((question) => (
-            <li key={question} className="border-b border-line py-3 text-muted">
+          {EXAMPLE_QUESTIONS.map((question, index) => (
+            <li key={question} {...staggerProps(intro, index)} className={cn("border-b border-line py-3 text-muted", intro && "stagger-in")}>
               {question}
             </li>
           ))}

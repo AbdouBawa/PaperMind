@@ -8,9 +8,12 @@ import { ChevronLeft, ChevronRight, Search, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import type { DocumentItem, DocumentQuery, DocumentSort } from "../api/types";
+import { staggerProps, useIntroOnce } from "../components/motion";
+import { DatePicker } from "../components/DatePicker";
+import { Dropdown } from "../components/Dropdown";
 import { EmptyState, ErrorState, LoadingState } from "../components/states";
 import { Thumb } from "../components/Thumb";
-import { Button, FieldLabel, PageHeader, Select, TextInput, buttonClass } from "../components/ui";
+import { Button, FieldLabel, PageHeader, TextInput, buttonClass } from "../components/ui";
 import { useDocumentTypes, useDocuments } from "../hooks/queries";
 import { useDebouncedValue } from "../hooks/useDebouncedValue";
 import { cn } from "../lib/cn";
@@ -65,6 +68,7 @@ export function DocumentsPage() {
 
   const documents = useDocuments(query);
   const data = documents.data;
+  const intro = useIntroOnce(Boolean(data && data.results.length > 0));
   const hasFilter = Boolean(query.q || query.type || query.date_from || query.date_to);
   const invalidRange = Boolean(query.date_from && query.date_to && query.date_from > query.date_to);
   const pageCount = data ? Math.max(1, Math.ceil(data.count / PAGE_SIZE)) : 1;
@@ -92,7 +96,7 @@ export function DocumentsPage() {
         role="search"
         aria-label="Dokumente filtern"
         onSubmit={(event) => event.preventDefault()}
-        className="mb-6 grid grid-cols-2 gap-x-3 gap-y-4 lg:grid-cols-[minmax(0,1fr)_12rem_9.5rem_9.5rem_13rem]"
+        className="mb-6 grid grid-cols-2 gap-x-3 gap-y-4 lg:grid-cols-[minmax(0,1fr)_11rem_9.5rem_9.5rem_14.5rem]"
       >
         <div className="col-span-2 lg:col-span-1">
           <FieldLabel htmlFor="suche">Suche</FieldLabel>
@@ -110,32 +114,25 @@ export function DocumentsPage() {
         </div>
         <div className="col-span-2 sm:col-span-1">
           <FieldLabel htmlFor="typ">Typ</FieldLabel>
-          <Select id="typ" value={query.type ?? ""} onChange={(event) => setParam("typ", event.target.value)}>
-            <option value="">Alle Typen</option>
-            {types.data?.types.map((entry) => (
-              <option key={entry.name} value={entry.name}>
-                {entry.name}
-              </option>
-            ))}
-          </Select>
+          <Dropdown
+            id="typ"
+            label="Typ"
+            value={query.type ?? ""}
+            options={[{ value: "", label: "Alle Typen" }, ...(types.data?.types.map((entry) => ({ value: entry.name, label: entry.name })) ?? [])]}
+            onChange={(value) => setParam("typ", value)}
+          />
         </div>
         <div>
           <FieldLabel htmlFor="von">Datum von</FieldLabel>
-          <TextInput id="von" type="date" value={query.date_from ?? ""} max={query.date_to} onChange={(event) => setParam("von", event.target.value)} />
+          <DatePicker id="von" label="Datum von" value={query.date_from ?? ""} max={query.date_to} onChange={(value) => setParam("von", value)} />
         </div>
         <div>
           <FieldLabel htmlFor="bis">Datum bis</FieldLabel>
-          <TextInput id="bis" type="date" value={query.date_to ?? ""} min={query.date_from} onChange={(event) => setParam("bis", event.target.value)} />
+          <DatePicker id="bis" label="Datum bis" alignEnd value={query.date_to ?? ""} min={query.date_from} onChange={(value) => setParam("bis", value)} />
         </div>
         <div className="col-span-2 sm:col-span-1">
           <FieldLabel htmlFor="sortierung">Sortierung</FieldLabel>
-          <Select id="sortierung" value={query.sort} onChange={(event) => setParam("sort", event.target.value)}>
-            {SORT_OPTIONS.map((option) => (
-              <option key={option.value} value={option.value}>
-                {option.label}
-              </option>
-            ))}
-          </Select>
+          <Dropdown id="sortierung" label="Sortierung" value={query.sort ?? "-created"} options={SORT_OPTIONS} onChange={(value) => setParam("sort", value)} />
         </div>
       </form>
 
@@ -187,11 +184,12 @@ export function DocumentsPage() {
                 </tr>
               </thead>
               <tbody>
-                {data.results.map((document) => (
+                {data.results.map((document, index) => (
                   <tr
                     key={document.id}
+                    {...staggerProps(intro, index)}
                     onClick={() => navigate(`/dokumente/${document.id}`)}
-                    className="cursor-pointer border-b border-line transition-colors duration-150 hover:bg-surface"
+                    className={cn("cursor-pointer border-b border-line transition-colors duration-150 hover:bg-surface", intro && "stagger-in")}
                   >
                     <td className="py-2.5 pr-3">
                       <Thumb documentId={document.id} />
@@ -199,6 +197,7 @@ export function DocumentsPage() {
                     <td className="max-w-0 py-2.5 pr-4">
                       <Link
                         to={`/dokumente/${document.id}`}
+                       
                         onClick={(event) => event.stopPropagation()}
                         className="block truncate font-medium hover:text-accent"
                       >
@@ -215,8 +214,8 @@ export function DocumentsPage() {
             </table>
 
             <ul className="border-t border-line-strong md:hidden">
-              {data.results.map((document) => (
-                <DocumentListItem key={document.id} document={document} />
+              {data.results.map((document, index) => (
+                <DocumentListItem key={document.id} document={document} intro={intro} index={index} />
               ))}
             </ul>
 
@@ -245,9 +244,9 @@ export function DocumentsPage() {
   );
 }
 
-function DocumentListItem({ document }: { document: DocumentItem }) {
+function DocumentListItem({ document, intro, index }: { document: DocumentItem; intro: boolean; index: number }) {
   return (
-    <li className="border-b border-line">
+    <li className={cn("border-b border-line", intro && "stagger-in")} style={staggerProps(intro, index).style}>
       <Link to={`/dokumente/${document.id}`} className="flex items-center gap-3 py-3">
         <Thumb documentId={document.id} />
         <span className="min-w-0 flex-1">

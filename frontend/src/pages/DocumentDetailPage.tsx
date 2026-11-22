@@ -6,6 +6,7 @@ import { Link, useParams } from "react-router-dom";
 import { ApiError } from "../api/client";
 import { documentDownloadUrl, documentFileUrl } from "../api/endpoints";
 import type { DocumentItem } from "../api/types";
+import { useIntroOnce } from "../components/motion";
 import { EmptyState, ErrorState, LoadingState } from "../components/states";
 import { TaskForm, TaskList } from "../components/tasks";
 import { TypeSelect } from "../components/TypeSelect";
@@ -186,7 +187,7 @@ function TitleEditor({ title, saving, onSave }: TitleEditorProps) {
   if (!editing) {
     return (
       <header className="mb-8 flex items-start gap-2 border-b border-line pb-6">
-        <h1 className="min-w-0 break-words text-[1.733rem] font-semibold leading-tight tracking-[-0.015em]">{title}</h1>
+        <h1 className="min-w-0 break-words font-serif text-[1.75rem] font-medium leading-tight sm:text-[2.125rem]">{title}</h1>
         <IconButton
           label="Titel ändern"
           className="mt-0.5"
@@ -212,7 +213,7 @@ function TitleEditor({ title, saving, onSave }: TitleEditorProps) {
         onKeyDown={(event) => {
           if (event.key === "Escape") setEditing(false);
         }}
-        className="h-11 text-[1.2rem] font-semibold"
+        className="h-11 font-serif text-[1.2rem] font-medium"
       />
       <IconButton label="Titel speichern" type="submit" disabled={saving || !draft.trim()} className="text-accent">
         <Check className="h-4 w-4" aria-hidden="true" />
@@ -226,6 +227,7 @@ function TitleEditor({ title, saving, onSave }: TitleEditorProps) {
 
 function DocumentTasks({ documentId }: { documentId: number }) {
   const tasks = useTasks({ doc_id: documentId });
+  const intro = useIntroOnce(Boolean(tasks.data && tasks.data.length > 0));
   return (
     <section className="mt-12" aria-label="Aufgaben zu diesem Dokument">
       <SectionTitle>Aufgaben zu diesem Dokument</SectionTitle>
@@ -238,7 +240,7 @@ function DocumentTasks({ documentId }: { documentId: number }) {
           Noch keine Aufgabe. Fristen aus dem Dokument erkennt die KI erst in Meilenstein 2, bis dahin lassen sie sich hier von Hand anlegen.
         </p>
       ) : (
-        <TaskList tasks={tasks.data} showDocumentLink={false} />
+        <TaskList tasks={tasks.data} showDocumentLink={false} intro={intro} />
       )}
       <TaskForm documentId={documentId} />
     </section>
