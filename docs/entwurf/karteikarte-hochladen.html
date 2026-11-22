@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Richtung Y Registerfarben auf Salbei</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Lora:wght@400;500;600&amp;family=Figtree:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#10201A;font-family:'Figtree',system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+a{color:#CFE3C6;text-decoration:underline}a:hover{color:#E6F4DF}
+select,button{font-family:inherit}
+</style>
+</helmet>
+<div style="min-height: 820px; box-sizing: border-box; padding: 28px 40px 56px; color: #1B2418; background-color: #10201A; background-image: repeating-linear-gradient(45deg,rgba(207,227,198,0.07) 0,rgba(207,227,198,0.07) 1px,transparent 1px,transparent 5px)">
+  <div style="max-width:980px;margin:0 auto">
+    <div style="display:flex;flex-wrap:wrap;align-items:baseline;gap:8px 20px;margin-bottom:18px">
+      <div style="font-family:'Lora',Georgia,serif;font-size:26px;font-weight:600">PaperMind</div>
+      <div style="margin-left:auto;font-size:13px;color:#2C3926">Paperless verbunden</div>
+    </div>
+    <nav style="display:flex;flex-wrap:wrap;gap:3px;align-items:flex-end;padding-left:12px">
+      <sc-for list="{{nav}}" as="n" hint-placeholder-count="5">
+        <a href="#" style="display:block;box-sizing:border-box;min-height:{{n.h}}px;padding:12px 22px;border-radius:10px 10px 0 0;font-size:15px;font-weight:{{n.weight}};color:#1B2418;background:{{n.bg}};text-decoration:none">{{n.label}}</a>
+      </sc-for>
+    </nav>
+    <main style="position: relative; box-sizing: border-box; padding: 50px 50px 50px; border-radius: 14px; color: #E7ECE4; background-color: #C5D8BF; box-shadow: 0 14px 30px rgba(25,40,20,0.38)">
+      <div style="position:absolute;left:9px;right:9px;top:9px;bottom:9px;border:1.5px dashed rgba(20,35,26,0.2);border-radius:8px;pointer-events:none"></div>
+      <h1 style="position: relative; margin: 0; font-family: 'Lora',Georgia,serif; font-size: 34px; font-weight: 500; color: #14231A">Neues Dokument ablegen</h1>
+      <p style="position: relative; margin: 8px 0 0; font-size: 16px; line-height: 1.5; color: #2B4533">PDF, JPG, PNG oder TIFF, bis 50 MB.</p>
+      <div style="position:relative;margin-top:28px;display:flex;flex-wrap:wrap;gap:12px;align-items:center">
+        <label for="typ" style="font-size: 15px; color: #2B4533">Dokumenttyp</label>
+        <select id="typ" style="height: 44px; padding: 0 14px; border-radius: 8px; border: 1px solid #6E8F76; background: #DCE8D6; color: #14231A; font-size: 15px"><option>Rechnung</option><option>Vertrag</option><option>Bescheid</option></select>
+        <button style="height: 44px; padding: 0 22px; border: 0; border-radius: 8px; background: #14231A; color: #E6EFE8; font-size: 15px; font-weight: 600; cursor: pointer; margin-left: auto">Dateien auswählen</button>
+      </div>
+      <div style="position: relative; margin-top: 16px; padding: 30px 16px; border-radius: 10px; border: 1.5px dashed #4A5C4F; text-align: center; font-size: 15px; color: #2B4533">Dateien hierher ziehen</div>
+      <h2 style="position: relative; margin: 34px 0 4px; font-family: 'Lora',Georgia,serif; font-size: 20px; font-weight: 500; color: #14231A">Zuletzt abgelegt</h2>
+      <sc-for list="{{rows}}" as="r" hint-placeholder-count="3">
+        <div style="position:relative;display:flex;align-items:center;gap:16px;padding:13px 0;border-bottom:1px solid #2A362E">
+          <div style="flex:1;min-width:0"><div style="font-size: 15px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #14231A">{{r.name}}</div><div style="font-size: 13px; color: #2B4533">{{r.meta}}</div></div>
+          <sc-if value="{{r.failed}}" hint-placeholder-val="{{ false }}"><a href="#" style="font-size: 14px; color: #14231A">Erneut versuchen</a></sc-if>
+          <div style="font-size: 14px; font-weight: 600; color: {{r.color}}">{{r.status}}</div>
+        </div>
+      </sc-for>
+    </main>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":820}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const names = ['Hochladen', 'Dokumente', 'Dashboard', 'Prüfen', 'Chat'];
+    const cols = ['#CFE3C6', '#E0CF98', '#A9C8E2', '#E0B4B4', '#C4B6E2'];
+    return {
+      nav: names.map((label, i) => ({ label, weight: i === 0 ? 700 : 500, bg: cols[i], h: i === 0 ? 52 : 44 })),
+      rows: [
+        { name: 'testrechnung.pdf', meta: 'Rechnung · 84 KB', status: 'Fertig', color: '#17542C', failed: false },
+        { name: 'mietvertrag-2026.pdf', meta: 'Vertrag · 1,2 MB', status: 'Wird verarbeitet', color: '#6B4A00', failed: false },
+        { name: 'scan-defekt.pdf', meta: 'Bescheid · 12 KB', status: 'Fehlgeschlagen', color: '#8A1F2B', failed: true }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

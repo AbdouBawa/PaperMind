@@ -1,0 +1,17 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(backend/.venv/bin/pytest:*)",
+      "Bash(npm --prefix frontend test:*)",
+      "Bash(npm --prefix frontend run typecheck:*)",
+      "Bash(npm --prefix frontend run build:*)",
+      "Bash(git status:*)",
+      "Bash(git diff:*)",
+      "Bash(git log:*)"
+    ],
+    "deny": [
+      "Read(./backend/.env)",
+      "Read(./.env)"
+    ]
+  }
+}

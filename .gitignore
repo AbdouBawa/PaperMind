@@ -30,5 +30,6 @@ frontend/coverage/
 .idea/
 .vscode/
 
-# Lokale Werkzeug-Einstellungen
-.claude/
+# KI-Setup wird eingecheckt (.claude/skills, settings.json), nur persönliche Einstellungen nicht
+.claude/settings.local.json
+CLAUDE.local.md
