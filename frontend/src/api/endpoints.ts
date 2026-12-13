@@ -12,6 +12,8 @@ import type {
   TaskStatus,
   Upload,
   UploadConfig,
+  ChatAnswer,
+  SearchResult,
 } from "./types";
 
 // ---------------------------------------------------------------- Allgemein
@@ -89,3 +91,9 @@ export const createTask = (input: TaskInput) =>
 export const updateTask = (id: number, changes: TaskChanges) =>
   api<Task>(`/tasks/${id}`, { method: "PATCH", body: JSON.stringify(changes) });
 export const deleteTask = (id: number) => api<void>(`/tasks/${id}`, { method: "DELETE" });
+
+// ------------------------------------------------------------ Suche und Chat
+
+export const searchDocuments = (q: string, limit = 10) => api<SearchResult>(`/search${toQuery({ q, limit })}`);
+export const askDocuments = (question: string) =>
+  api<ChatAnswer>("/chat", { method: "POST", body: JSON.stringify({ question }) });

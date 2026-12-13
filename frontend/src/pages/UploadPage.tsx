@@ -58,11 +58,19 @@ function reducer(items: UploadItem[], action: Action): UploadItem[] {
 
 /** Übersetzt den Stand aus dem Backend in die Phase der Zeile. */
 function changesFromUpload(upload: Upload): Partial<UploadItem> {
-  if (upload.status === "fertig") return { phase: "fertig", documentId: upload.paperless_doc_id };
+  const read = { readStatus: upload.read_status, readError: upload.read_error, readSeconds: upload.read_seconds };
+  if (upload.status === "fertig") return { phase: "fertig", documentId: upload.paperless_doc_id, ...read };
   if (upload.status === "fehler") {
     return { phase: "fehler", error: upload.error_text ?? "Der Import ist fehlgeschlagen." };
   }
-  return { phase: "verarbeitung" };
+  return { phase: "verarbeitung", ...read };
+}
+
+/** Solange Paperless importiert oder das Backend noch liest, wird nachgefragt. */
+function needsPolling(item: UploadItem): boolean {
+  if (item.uploadId === undefined) return false;
+  if (item.phase === "verarbeitung") return true;
+  return item.phase === "fertig" && (item.readStatus === "wartet" || item.readStatus === "liest");
 }
 
 export function UploadPage() {
@@ -94,9 +102,9 @@ export function UploadPage() {
     }
   }, [defaultType, items]);
 
-  // Importstatus regelmäßig abfragen, solange Dateien in Paperless verarbeitet werden
-  const processing = items.filter((item) => item.phase === "verarbeitung" && item.uploadId !== undefined);
-  const processingKey = processing.map((item) => `${item.key}:${item.uploadId}`).join(",");
+  // Stand regelmäßig abfragen, solange Paperless importiert oder das Backend liest
+  const processing = items.filter(needsPolling);
+  const processingKey = processing.map((item) => `${item.key}:${item.uploadId}:${item.phase}:${item.readStatus}`).join(",");
   useEffect(() => {
     if (!processingKey) return;
     const timer = window.setInterval(() => {
@@ -104,7 +112,8 @@ export function UploadPage() {
         getUpload(item.uploadId!)
           .then((upload) => {
             const changes = changesFromUpload(upload);
-            if (changes.phase !== "verarbeitung") {
+            if (changes.readStatus !== item.readStatus) dispatch({ type: "patch", key: item.key, changes });
+            if (changes.phase !== "verarbeitung" && item.phase === "verarbeitung") {
               dispatch({ type: "patch", key: item.key, changes });
               // Dokumentliste, Kennzahlen und „Zuletzt hochgeladen“ sind jetzt veraltet
               void queryClient.invalidateQueries({ queryKey: ["documents"] });

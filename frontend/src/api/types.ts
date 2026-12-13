@@ -11,6 +11,43 @@ export interface Upload {
   paperless_task_id: string | null;
   paperless_doc_id: number | null;
   created_at: string;
+  /** Lesen und Indexieren für Suche und Chat. null: nie eingereiht (ältere Uploads). */
+  read_status: ReadStatus | null;
+  read_error: string | null;
+  read_pages: number | null;
+  read_seconds: number | null;
+}
+
+export type ReadStatus = "wartet" | "liest" | "fertig" | "fehler";
+
+export interface SearchHit {
+  chunk_id: number;
+  upload_id: number;
+  text: string;
+  headings: string[];
+  pages: number[];
+  is_contact: boolean;
+  score: number;
+  filename: string | null;
+  paperless_doc_id: number | null;
+}
+
+export interface SearchResult {
+  query: string;
+  hits: SearchHit[];
+}
+
+export interface ChatSource extends SearchHit {
+  /** Nummer, mit der die Antwort den Abschnitt nennt, z. B. [2] */
+  n: number;
+  cited: boolean;
+}
+
+export interface ChatAnswer {
+  question: string;
+  answer: string;
+  model: string;
+  sources: ChatSource[];
 }
 
 export interface UploadConfig {

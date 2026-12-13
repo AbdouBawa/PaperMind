@@ -1,6 +1,7 @@
 /** Eine Zeile der Upload-Liste: Datei, Typ-Auswahl und der Stand des Vorgangs. */
 
-import { FileText, Image as ImageIcon, RotateCw, X } from "lucide-react";
+import { AlertTriangle, Check, FileText, Image as ImageIcon, LoaderCircle, RotateCw, X } from "lucide-react";
+import type { ReadStatus } from "../api/types";
 import { Link } from "react-router-dom";
 import { cn } from "../lib/cn";
 import { fileExtension } from "../lib/fileValidation";
@@ -26,6 +27,10 @@ export interface UploadItem {
   uploadId?: number;
   documentId?: number | null;
   error?: string;
+  /** Lesen für Suche und Chat, läuft nach dem Upload im Backend */
+  readStatus?: ReadStatus | null;
+  readError?: string | null;
+  readSeconds?: number | null;
 }
 
 interface UploadRowProps {
@@ -116,6 +121,10 @@ export function UploadRow({ item, typeOptions, onTypeChange, onRemove, onRetry }
             </p>
           )}
 
+          {(phase === "verarbeitung" || phase === "fertig") && item.readStatus && (
+            <ReadLine status={item.readStatus} error={item.readError} seconds={item.readSeconds} />
+          )}
+
           {phase === "fehler" && (
             <div className={cn("flex flex-wrap items-center justify-between gap-3 rounded-lg border-l-2 border-danger bg-danger-soft px-3 py-2")}>
               <p className="min-w-0 text-[0.867rem]">
@@ -131,5 +140,31 @@ export function UploadRow({ item, typeOptions, onTypeChange, onRemove, onRetry }
         </div>
       )}
     </li>
+  );
+}
+
+/** Stand des Lesens für Suche und Chat. Immer mit Text und Symbol, nie nur als Farbe. */
+function ReadLine({ status, error, seconds }: { status: ReadStatus; error?: string | null; seconds?: number | null }) {
+  if (status === "fehler") {
+    return (
+      <p className="mt-2 flex items-start gap-1.5 text-[0.867rem] text-danger">
+        <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+        <span>Nicht durchsuchbar. {error ?? "Das Lesen ist gescheitert."} Läuft LM Studio?</span>
+      </p>
+    );
+  }
+  if (status === "fertig") {
+    return (
+      <p className="mt-2 flex items-center gap-1.5 text-[0.867rem] text-ok">
+        <Check className="h-3.5 w-3.5" aria-hidden="true" />
+        Durchsuchbar{seconds != null && <span className="num text-muted"> · gelesen in {Math.round(seconds)} s</span>}
+      </p>
+    );
+  }
+  return (
+    <p className="mt-2 flex items-center gap-1.5 text-[0.867rem] text-warn">
+      <LoaderCircle className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+      {status === "wartet" ? "Wartet aufs Lesen für Suche und Chat" : "Wird gelesen für Suche und Chat (etwa 15 s je Seite)"}
+    </p>
   );
 }
