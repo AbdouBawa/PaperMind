@@ -11,22 +11,30 @@ from contextlib import asynccontextmanager
 
 from fastapi import APIRouter, FastAPI
 
-from app.api import document_types, documents, health, search, stats, tasks, uploads
+from app.api import chat, document_types, documents, health, search, stats, tasks, uploads
 from app.config import Settings, get_settings
 from app.db.session import create_db_engine, create_session_factory, init_db
 from app.errors import PaperlessError, register_error_handlers
 from app.services.embedding import BgeM3Embedder, Embedder
-from app.services.reranking import CrossEncoderReranker
+from app.services.chat import ChatModel, ChatService, LmStudioChatModel
 from app.services.lookups import CorrespondentLookup
 from app.services.paperless import PaperlessClient
+from app.services.reading import LmStudioReader, Reader
+from app.services.reading_queue import ReadingQueue
+from app.services.reranking import CrossEncoderReranker
 from app.services.search import SearchService
 from app.services.type_registry import DocumentTypeRegistry
 
 logger = logging.getLogger("papermind")
 
 
-def create_app(settings: Settings | None = None, embedder: Embedder | None = None) -> FastAPI:
-    """Baut die Anwendung. Tests übergeben eigene Einstellungen und einen unechten Embedder."""
+def create_app(
+    settings: Settings | None = None,
+    embedder: Embedder | None = None,
+    reader: Reader | None = None,
+    chat_model: ChatModel | None = None,
+) -> FastAPI:
+    """Baut die Anwendung. Tests übergeben eigene Einstellungen und unechte Modelle (Embedder, Leser, Chat)."""
     settings = settings or get_settings()
     # BGE-M3 wird erst bei der ersten Suche geladen, nicht beim Start
     embedder = embedder or BgeM3Embedder()
@@ -41,6 +49,19 @@ def create_app(settings: Settings | None = None, embedder: Embedder | None = Non
         app.state.session_factory = create_session_factory(engine)
         reranker = CrossEncoderReranker(settings.reranker_model) if settings.reranker_model else None
         app.state.search_service = SearchService(app.state.session_factory, embedder, reranker)
+        app.state.chat_service = ChatService(
+            app.state.search_service, chat_model or LmStudioChatModel(settings.lmstudio_url, settings.chat_model)
+        )
+        # Lesen nach dem Upload: ein Hintergrund-Thread, Unfertiges vom letzten Lauf wird neu eingereiht
+        app.state.reading_queue = None
+        if settings.read_after_upload:
+            app.state.reading_queue = ReadingQueue(
+                app.state.session_factory,
+                reader or LmStudioReader(settings.reader_model),
+                app.state.search_service,
+                settings.inbox_dir,
+            )
+            app.state.reading_queue.start()
 
         # Verbindung zu Paperless
         app.state.paperless = PaperlessClient(
@@ -62,6 +83,8 @@ def create_app(settings: Settings | None = None, embedder: Embedder | None = Non
 
         yield
 
+        if app.state.reading_queue is not None:
+            app.state.reading_queue.stop()
         await app.state.paperless.aclose()
         engine.dispose()
 
@@ -82,6 +105,7 @@ def create_app(settings: Settings | None = None, embedder: Embedder | None = Non
     api.include_router(documents.router)
     api.include_router(tasks.router)
     api.include_router(search.router)
+    api.include_router(chat.router)
     api.include_router(stats.router)
     app.include_router(api)
     return app

@@ -23,3 +23,8 @@ Neu laden: siehe Abschnitt „Herkunft“. Auswahl zufällig mit Seed 42.
 - Alles Englisch. Deutsche Prüfung bleibt bei den 4 Musterbescheiden und den eigenen Scans (privat, nicht hier).
 - FATURA ist synthetisch. Real5 enthält keine Briefe oder Rechnungen und taugt nur für den Leseschritt.
 - RealDoc-Fragen sind Feldfragen mit Soll-Antwort, keine freien Fragen.
+
+## ViDoRe V3 HR (Suche, nicht eingecheckt)
+`vidore-v3-hr/`: https://huggingface.co/datasets/vidore/vidore_v3_hr (CC BY 4.0, laut `documents_metadata`).
+14 englische EU-Berichte, 1.110 Seiten mit Markdown, 1.908 Fragen (318 je Sprache, auch Deutsch), qrels mit Stufe 1/2.
+Messung: `backend/tools/vidore/vidore_hr.py`, Ergebnis in `docs/messungen.md` (Abschnitt 5).

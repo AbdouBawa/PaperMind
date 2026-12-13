@@ -12,7 +12,7 @@ from sqlalchemy import delete, func, select, text
 from sqlalchemy.exc import OperationalError
 from sqlalchemy.orm import Session
 
-from app.db.models import DocumentChunk, Task, TaskStatus, Upload, UploadStatus
+from app.db.models import DocumentChunk, ReadState, ReadStatus, Task, TaskStatus, Upload, UploadStatus
 
 
 class UploadRepository:
@@ -156,7 +156,7 @@ class ChunkRepository:
             ]
             self._session.add_all(rows)
             self._session.flush()  # vergibt die IDs, die der Stichwortindex braucht
-            if self._has_fts:
+            if self._has_fts and rows:  # leere Liste: SQLAlchemy würde sonst einen Fehler werfen
                 self._session.execute(
                     text("INSERT INTO chunk_fts(rowid, embed_text) VALUES (:id, :text)"),
                     [{"id": row.id, "text": row.embed_text} for row in rows],
@@ -213,3 +213,35 @@ class ChunkRepository:
             return {}
         query = select(DocumentChunk).where(DocumentChunk.id.in_(chunk_ids))
         return {chunk.id: chunk for chunk in self._session.scalars(query)}
+
+
+class ReadStateRepository:
+    """Lesestand je Upload (Tabelle ``lesestand``)."""
+
+    def __init__(self, session: Session) -> None:
+        self._session = session
+
+    def get(self, upload_id: int) -> ReadState | None:
+        return self._session.get(ReadState, upload_id)
+
+    def get_many(self, upload_ids: list[int]) -> dict[int, ReadState]:
+        if not upload_ids:
+            return {}
+        rows = self._session.scalars(select(ReadState).where(ReadState.upload_id.in_(upload_ids)))
+        return {row.upload_id: row for row in rows}
+
+    def set(self, upload_id: int, status: ReadStatus, **fields) -> ReadState:
+        state = self.get(upload_id) or ReadState(upload_id=upload_id)
+        state.status = status.value
+        for key, value in fields.items():
+            setattr(state, key, value)
+        self._session.add(state)
+        self._session.commit()
+        return state
+
+    def unfinished(self) -> list[int]:
+        """Uploads, deren Lesen beim letzten Beenden noch wartete oder lief."""
+        query = select(ReadState.upload_id).where(
+            ReadState.status.in_([ReadStatus.WAITING.value, ReadStatus.READING.value])
+        ).order_by(ReadState.upload_id)
+        return list(self._session.scalars(query))

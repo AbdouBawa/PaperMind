@@ -9,8 +9,11 @@ Hier liegen Übergaben, Prompts und Pläne. Nicht in den Projektordner oder nach
 | `plaene/` | Pläne für größere Vorhaben | `PLAN-<Thema>.md` |
 
 ## Aktuell
-- `uebergabe/UEBERGABE-M2-Such-Auswertung-Reranker.md`: **neuester Stand** (blinde Such-Auswertung, Reranker gebaut und gemessen, Recherche, offene Schritte)
-- `prompts/PROMPT-M2-Reranker-Weiter.md`: **Start der nächsten Sitzung** (zum Einfügen in einen neuen Chat)
+- `uebergabe/UEBERGABE-M2-Chat-Suche-ViDoRe.md`: **neuester Stand** (Lesen am Upload, Chat, Suche in der App, ViDoRe-V3-Vergleich, offene Schritte)
+- `prompts/PROMPT-M2-Extraktion-Start.md`: **Start der nächsten Sitzung** (zum Einfügen in einen neuen Chat)
+- `plaene/PLAN-M2-Chat-Suche-Anbindung.md`: Plan dieser Sitzung
+- `uebergabe/UEBERGABE-M2-Such-Auswertung-Reranker.md`: davor (blinde Such-Auswertung, Reranker gebaut und gemessen)
+- `prompts/PROMPT-M2-Reranker-Weiter.md`: älterer Start
 - `plaene/PLAN-M2-Such-Auswertung.md`: Plan der blinden Auswertung
 - `uebergabe/UEBERGABE-M2-Suche-Backend.md`: davor (Suche im Backend gebaut)
 - `prompts/PROMPT-M2-Suche-Weiter.md`: älterer Start

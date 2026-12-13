@@ -2,7 +2,8 @@
 
 from fastapi import APIRouter, Depends, Query
 
-from app.api.deps import get_search_service
+from app.api.deps import get_search_service, get_upload_repository
+from app.db.repositories import UploadRepository
 from app.errors import ValidationError
 from app.schemas.search import SearchHitOut, SearchOut
 from app.services.search import SearchService
@@ -17,8 +18,17 @@ def search(
     limit: int = Query(5, ge=1, le=20),
     upload_id: int | None = Query(None, ge=1, description="Nur in diesem Dokument (Upload) suchen"),
     service: SearchService = Depends(get_search_service),
+    uploads: UploadRepository = Depends(get_upload_repository),
 ) -> SearchOut:
     if not q.strip():
         raise ValidationError("Bitte eine Frage oder ein Stichwort eingeben.")
     hits = service.search(q, limit=limit, upload_id=upload_id)
-    return SearchOut(query=q.strip(), hits=[SearchHitOut.model_validate(hit) for hit in hits])
+    out = []
+    for hit in hits:
+        item = SearchHitOut.model_validate(hit)
+        upload = uploads.get(hit.upload_id)
+        if upload is not None:
+            item.filename = upload.filename
+            item.paperless_doc_id = upload.paperless_doc_id
+        out.append(item)
+    return SearchOut(query=q.strip(), hits=out)

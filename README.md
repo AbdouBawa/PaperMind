@@ -7,8 +7,9 @@ Eigene, zu Paperless-ngx kompatible Dokumenten-App. Uni-Projekt im Modul
 Dokumenttyp selbst wählen, an Paperless-ngx weitergeben, Importstatus verfolgen,
 Dokumente ansehen, Aufgaben von Hand führen.
 
-**Meilenstein 2 (KI) in Arbeit:** Leser gewählt und gemessen, Suche als Backend-Baustein gebaut
-(noch nicht am Upload, keine Oberfläche). Alle Messergebnisse: [docs/messungen.md](docs/messungen.md).
+**Meilenstein 2 (KI) in Arbeit:** Neue Uploads werden im Backend gelesen (OCR mit Vision-Modell) und durchsuchbar.
+Auf der Seite **Chat** lässt sich in den Dokumenten **suchen** und **fragen** (Antwort eines lokalen Sprachmodells mit Quellen).
+Alles lokal über LM Studio. Alle Messergebnisse: [docs/messungen.md](docs/messungen.md).
 
 ## Voraussetzungen
 
@@ -80,7 +81,12 @@ stehen in [docs/tests.md](docs/tests.md).
 | `MAX_UPLOAD_MB` | Höchstgröße je Datei | `50` |
 | `UPLOAD_TITLE_PREFIX` | Präfix für Titel neuer Uploads, z. B. `"[PaperMind-Test] "` | leer |
 | `DATABASE_URL` | Eigene Datenbank | SQLite in `backend/data/` |
-| `RERANKER_MODEL` | Reranker für die Suche, z. B. `BAAI/bge-reranker-v2-m3` (siehe `docs/messungen.md`) | leer = aus |
+| `RERANKER_MODEL` | Reranker für die Suche, leer = aus (siehe `docs/messungen.md`) | `BAAI/bge-reranker-v2-m3` |
+| `LMSTUDIO_URL` | Adresse von LM Studio | `http://127.0.0.1:1234` |
+| `READER_MODEL` | Vision-Modell zum Lesen | `lightonocr-3-0.8b` |
+| `CHAT_MODEL` | Sprachmodell für den Chat | `qwen/qwen3.5-9b` |
+| `READ_AFTER_UPLOAD` | Neue Uploads lesen und durchsuchbar machen | `true` |
+| `INBOX_DIR` | Eingang für hochgeladene Dateien | `backend/data/eingang` |
 
 `backend/.env` steht in `.gitignore` und wird nie eingecheckt.
 
@@ -114,13 +120,20 @@ Paperless-Token und reicht auch Vorschau und Download durch. Mehr dazu:
 - **Dashboard:** Kennzahlen aus echten Daten, Aufgaben nach Fälligkeit mit Farben,
   zuletzt hochgeladene Dateien.
 - **Aufgaben:** anlegen, abhaken, löschen (eigene Datenbank).
+- **Lesen nach dem Upload (M2):** Die Datei bleibt im Eingang (`backend/data/eingang/`), ein Hintergrund-Thread liest sie
+  mit LightOnOCR-3 0.8B (Docling, LM Studio) und macht sie durchsuchbar. Die Upload-Seite zeigt „Wird gelesen“ und
+  „Durchsuchbar“. Gemessen: eine Rechnungsseite (Bild) 24 bis 28 s, sonst etwa 13 s je Seite bei 4 Seiten parallel.
+- **Suche (M2):** gemischte Suche (BGE-M3-Vektoren und Stichwörter) mit Reranker bge-reranker-v2-m3, Treffer mit
+  Dokument und Seite. Etwa 1,5 s je Suche.
+- **Chat (M2):** Die Frage geht an die Suche, die 5 besten Abschnitte gehen an ein lokales Sprachmodell
+  (`qwen/qwen3.5-9b` in LM Studio), die Antwort nennt ihre Quellen als `[n]`. Gemessen 1 bis 2 s, die erste Frage nach dem
+  Start 6 bis 12 s (Modelle laden). Steht die Antwort nicht in den Abschnitten, soll das Modell das sagen.
 
 ## Was nur Attrappe ist
 
 - **Prüfen:** Die Seite arbeitet mit frei erfundenen Beispieldaten aus
   `frontend/src/lib/reviewSamples.ts`. Entscheidungen werden nicht gespeichert und ändern
   nichts in Paperless. „In Kalender“ zeigt nur einen Hinweis.
-- **Chat:** reiner Platzhalter, Eingabe deaktiviert.
 - **„Im Chat befragen“** auf der Detailseite: deaktivierter Knopf.
 - **Zusammenfassung** auf der Detailseite: leer, kommt mit KI.
 - **Tabelle `aenderungsverlauf`:** wird angelegt, aber weder beschrieben noch gelesen.
@@ -128,13 +141,20 @@ Paperless-Token und reicht auch Vorschau und Download durch. Mehr dazu:
 
 ## Bekannte Einschränkungen
 
-- Es gibt **keine KI-Aufrufe** im normalen Ablauf. Typ, Absender und Fristen erkennt PaperMind nicht selbst.
-  Der Absender in der Liste stammt aus Paperless.
-- **Suche (`GET /api/search`) ist nur ein Baustein:** Es wird nichts automatisch indexiert, das Lesen (OCR)
-  hängt noch nicht am Upload. Ohne indexierte Dokumente liefert sie nichts. Sie erkennt keine Fragen ohne Antwort,
-  nutzt die Stichwortsuche nur auf SQLite. Ein Reranker ist eingebaut, aber aus (`RERANKER_MODEL`, siehe
-  [docs/messungen.md](docs/messungen.md)). Das Modell BGE-M3 (ca. 2,3 GB) lädt bei der
-  ersten Suche (ca. 8 s). Einzelheiten in [docs/architektur.md](docs/architektur.md).
+- **KI nur für Lesen, Suche und Chat.** Typ, Absender und Fristen erkennt PaperMind noch nicht selbst,
+  der Absender in der Liste stammt aus Paperless. Prüfen arbeitet weiter mit Beispieldaten.
+- **Kopien im Eingang bleiben liegen:** `backend/data/eingang/` behält jede hochgeladene Datei (nicht eingecheckt,
+  nicht im Zip). Private Dokumente dort bei Bedarf von Hand löschen.
+- **Ältere Uploads** werden nicht von selbst gelesen. Nachlesen per `POST /api/uploads/{id}/read` (holt das Original
+  aus Paperless, ändert dort nichts). Es gibt dafür noch keinen Knopf. Dokumente, die nur in Paperless liegen, bleiben
+  unsichtbar. Eine vorhandene Textschicht im PDF wird nicht genutzt, jede Seite wird neu gelesen.
+- **LM Studio muss laufen** (Port 1234) mit `lightonocr-3-0.8b` (lädt das Backend selbst) und `qwen/qwen3.5-9b`
+  (wird beim ersten Chat geladen). Sonst meldet der Upload „Nicht durchsuchbar“ und der Chat eine Fehlermeldung.
+- **Chat:** kein Verlauf (jede Frage für sich), keine Garantie gegen falsche Antworten. Fragen ohne Antwort
+  erkennt die Suche nicht sicher, das entscheidet allein das Sprachmodell. Gemessen ist die Suche
+  ([docs/messungen.md](docs/messungen.md)), die Antworten des Chats sind noch nicht systematisch geprüft.
+- Die Stichwortsuche gibt es nur auf SQLite. BGE-M3 (ca. 2,3 GB) und der Reranker laden bei der ersten Suche.
+  Einzelheiten in [docs/architektur.md](docs/architektur.md).
 - **Keine Anmeldung.** Das Backend ist für den Betrieb auf dem eigenen Rechner gedacht
   (`127.0.0.1`). Nicht ins Netz stellen.
 - **Nur Python 3.12 getestet.** Der Code nutzt `X | None` und `StrEnum` und läuft deshalb

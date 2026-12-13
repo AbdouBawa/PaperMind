@@ -4,7 +4,12 @@ Stand: 16.11.2026. Paperless-ngx 3.4.2 (API-Version 10), Python 3.12.16, Node 26
 
 ## 1. Automatische Tests
 
-### Backend: 58 Tests, alle grün
+### Backend: 116 Tests, alle grün (Stand 2026-12-13)
+
+Seit Meilenstein 2 dazu: Suche (`test_search_*`, `test_chunking.py`), Chat (`test_chat.py`: Antwort mit Quellen, leerer Index
+ohne Modellaufruf, 422, LM Studio aus → 503, Denkteil entfernt) und Lesen nach dem Upload (`test_reading_queue.py`: fertig,
+Fehler, leeres Dokument, fehlende Datei, Neustart, Thread überlebt Fehler, Upload zeigt `read_status`). Alle mit unechten Modellen.
+Die Liste unten beschreibt den Stand von Meilenstein 1.
 
 Aufruf: `cd backend && .venv/bin/pytest -v`. Paperless ist mit `respx` simuliert, die
 Datenbank liegt im Arbeitsspeicher. Es geht keine Anfrage an eine echte Instanz.
@@ -77,7 +82,7 @@ tests/test_uploads.py::test_upload_grenzen_fuer_die_oberflaeche PASSED
 ============================== 58 passed in 1.34s ==============================
 ```
 
-### Frontend: 44 Tests, alle grün
+### Frontend: 55 Tests, alle grün (Stand 2026-12-13, die Liste unten ist von Meilenstein 1)
 
 Aufruf: `cd frontend && npm test`. Vitest mit Testing Library in jsdom.
 

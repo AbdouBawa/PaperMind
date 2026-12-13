@@ -8,7 +8,7 @@ Datenbanksystem lesbar bleiben.
 from datetime import date, datetime, timezone
 from enum import StrEnum
 
-from sqlalchemy import Boolean, Date, DateTime, Integer, LargeBinary, String, Text
+from sqlalchemy import Boolean, Date, DateTime, Float, Integer, LargeBinary, String, Text
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 from sqlalchemy.types import TypeDecorator
 
@@ -133,3 +133,28 @@ class DocumentChunk(Base):
     embedding: Mapped[bytes] = mapped_column("vektor", LargeBinary)
     embedding_model: Mapped[str] = mapped_column("modell", String(100))
     created_at: Mapped[datetime] = mapped_column("erstellt_am", UtcDateTime, default=utc_now)
+
+
+class ReadStatus(StrEnum):
+    WAITING = "wartet"
+    READING = "liest"
+    DONE = "fertig"
+    FAILED = "fehler"
+
+
+class ReadState(Base):
+    """Stand des Lesens (OCR) und Indexierens eines Uploads (M2).
+
+    Eigene Tabelle statt neuer Spalten in ``uploads``: ``create_all`` legt sie in einer vorhandenen Datenbank an,
+    ohne Migration. Fehlt eine Zeile, wurde der Upload nie zum Lesen eingereiht (z. B. aus Meilenstein 1).
+    """
+
+    __tablename__ = "lesestand"
+
+    upload_id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    status: Mapped[str] = mapped_column(String(10), default=ReadStatus.WAITING.value, index=True)
+    pages: Mapped[int | None] = mapped_column("seiten", Integer)
+    chunks: Mapped[int | None] = mapped_column("abschnitte", Integer)
+    seconds: Mapped[float | None] = mapped_column("sekunden", Float)
+    error_text: Mapped[str | None] = mapped_column("fehlertext", Text)
+    updated_at: Mapped[datetime] = mapped_column("geaendert_am", UtcDateTime, default=utc_now, onupdate=utc_now)

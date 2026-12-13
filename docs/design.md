@@ -65,3 +65,12 @@ Ein helles Schema ist als zweiter Variablensatz vorbereitet (`data-theme="light"
 - Status nie nur als Farbe: Ampel und Importstatus haben immer Text oder Textalternative.
 - Unter 768 px wird die Seitenleiste zur Leiste am unteren Rand, Tabellen werden zu Listen.
 - Jede Seite hat einen Lade-, einen Leer- und einen Fehlerzustand (`components/states.tsx`).
+
+## Chat und Suche (Meilenstein 2, 2026-12-13)
+
+- Chat-Seite (Reiter Chat, Flieder) mit Umschalter „Fragen / Suchen“ statt eigenem Reiter: Die Handy-Leiste bleibt bei
+  fünf Reitern, es braucht keine neue Kartenfarbe. Eine Hauptaktion je Modus (Fragen bzw. Suchen).
+- Antwort als Fließtext, darunter „Quellen“ (genannte Abschnitte `[n]` mit Dokument, Seite, Ausschnitt in drei Zeilen),
+  weitere gefundene Stellen eingeklappt. Status nur als Text mit Symbol.
+- Upload-Zeile: zweite Statuszeile „Wird gelesen / Durchsuchbar / Nicht durchsuchbar“ in `warn`, `ok`, `danger`.
+- Noch nicht im Browser bei 1280 und 375 px angesehen.

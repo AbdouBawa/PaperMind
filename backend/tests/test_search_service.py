@@ -156,3 +156,12 @@ def test_ohne_reranker_bleibt_die_reihenfolge(service):
 
 def test_rrf_bevorzugt_treffer_in_beiden_listen():
     assert reciprocal_rank_fusion([1, 2, 3], [3, 4])[0] == 3
+
+
+def test_dokument_ohne_abschnitte_ersetzt_ohne_fehler(service):
+    """Eine leere Seite ergibt keinen Chunk. Das darf das Speichern nicht abbrechen."""
+    from docling_core.types.doc import DoclingDocument
+
+    service.index_document(1, make_letter(heading="Rechtsbehelf", paragraph="Der Widerspruch ist einzulegen."))
+    assert service.index_document(1, DoclingDocument(name="leer")) == 0
+    assert service.search("Widerspruch") == []

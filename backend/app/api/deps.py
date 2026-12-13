@@ -6,8 +6,10 @@ from fastapi import Depends, Request
 from sqlalchemy.orm import Session
 
 from app.config import Settings
-from app.db.repositories import TaskRepository, UploadRepository
+from app.db.repositories import ReadStateRepository, TaskRepository, UploadRepository
+from app.services.chat import ChatService
 from app.services.lookups import CorrespondentLookup
+from app.services.reading_queue import ReadingQueue
 from app.services.paperless import PaperlessClient
 from app.services.search import SearchService
 from app.services.type_registry import DocumentTypeRegistry
@@ -48,3 +50,16 @@ def get_task_repository(session: Session = Depends(get_session)) -> TaskReposito
 
 def get_search_service(request: Request) -> SearchService:
     return request.app.state.search_service
+
+
+def get_read_state_repository(session: Session = Depends(get_session)) -> ReadStateRepository:
+    return ReadStateRepository(session)
+
+
+def get_reading_queue(request: Request) -> ReadingQueue | None:
+    """``None``, wenn das Lesen nach dem Upload aus ist (Einstellung ``READ_AFTER_UPLOAD``, in Tests aus)."""
+    return request.app.state.reading_queue
+
+
+def get_chat_service(request: Request) -> ChatService:
+    return request.app.state.chat_service

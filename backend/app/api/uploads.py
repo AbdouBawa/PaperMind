@@ -1,24 +1,30 @@
 """Hochladen von Dateien und Verfolgen des Imports in Paperless."""
 
+import logging
+
 from fastapi import APIRouter, Depends, File, Form, Query, UploadFile
 
 from app.api.deps import (
     get_app_settings,
     get_paperless,
+    get_read_state_repository,
+    get_reading_queue,
     get_type_registry,
     get_upload_repository,
 )
 from app.config import Settings
-from app.db.models import UploadStatus
-from app.db.repositories import UploadRepository
+from app.db.models import ReadStatus, UploadStatus
+from app.db.repositories import ReadStateRepository, UploadRepository
 from app.document_types import DEFAULT_DOCUMENT_TYPE, DOCUMENT_TYPES
 from app.errors import NotFoundError, PaperlessError, ValidationError
-from app.schemas.upload import UploadConfig, UploadOut
+from app.schemas.upload import UploadConfig, UploadOut, upload_out
 from app.services.file_validation import ALLOWED_EXTENSIONS, validate_file
 from app.services.paperless import PaperlessClient
+from app.services.reading_queue import ReadingQueue
 from app.services.type_registry import DocumentTypeRegistry
 from app.services.upload_status import refresh_upload, refresh_uploads
 
+logger = logging.getLogger(__name__)
 router = APIRouter(tags=["Uploads"])
 
 
@@ -39,10 +45,13 @@ async def create_upload(
     paperless: PaperlessClient = Depends(get_paperless),
     registry: DocumentTypeRegistry = Depends(get_type_registry),
     uploads: UploadRepository = Depends(get_upload_repository),
+    states: ReadStateRepository = Depends(get_read_state_repository),
+    reading: ReadingQueue | None = Depends(get_reading_queue),
 ) -> UploadOut:
     """Nimmt genau eine Datei an. Mehrere Dateien schickt die Oberfläche einzeln.
 
-    Ablauf: prüfen, Upload speichern, an Paperless weitergeben, Aufgaben-ID merken.
+    Ablauf: prüfen, Upload speichern, an Paperless weitergeben, Aufgaben-ID merken. Danach wird die Datei im
+    Hintergrund gelesen und durchsuchbar gemacht (``read_status``), wenn ``READ_AFTER_UPLOAD`` an ist.
     Schlägt die Weitergabe fehl, bleibt der Upload mit Status ``fehler`` gespeichert.
     """
     if document_type not in DOCUMENT_TYPES:
@@ -75,7 +84,16 @@ async def create_upload(
 
     upload.paperless_task_id = task_id
     upload.status = UploadStatus.PROCESSING.value
-    return UploadOut.model_validate(uploads.save(upload))
+    uploads.save(upload)
+    if reading is not None:
+        # Paperless hat die Datei schon. Scheitert das Ablegen im Eingang, bleibt der Upload gültig, nur ohne Suche.
+        try:
+            reading.store(upload.id, checked.filename, checked.content)
+            reading.enqueue(upload.id)
+        except OSError as error:
+            logger.warning("Upload %s nicht im Eingang abgelegt: %s", upload.id, error)
+            states.set(upload.id, ReadStatus.FAILED, error_text="Die Datei ließ sich nicht im Eingang ablegen.")
+    return upload_out(upload, states.get(upload.id))
 
 
 @router.get("/uploads", response_model=list[UploadOut])
@@ -83,10 +101,12 @@ async def list_uploads(
     limit: int = Query(20, ge=1, le=100),
     paperless: PaperlessClient = Depends(get_paperless),
     uploads: UploadRepository = Depends(get_upload_repository),
+    states: ReadStateRepository = Depends(get_read_state_repository),
 ) -> list[UploadOut]:
     """Die neuesten Uploads. Laufende Importe werden dabei mit Paperless abgeglichen."""
     items = await refresh_uploads(uploads.list_recent(limit), paperless, uploads)
-    return [UploadOut.model_validate(item) for item in items]
+    by_id = states.get_many([item.id for item in items])
+    return [upload_out(item, by_id.get(item.id)) for item in items]
 
 
 @router.get("/uploads/{upload_id}", response_model=UploadOut)
@@ -94,8 +114,40 @@ async def get_upload(
     upload_id: int,
     paperless: PaperlessClient = Depends(get_paperless),
     uploads: UploadRepository = Depends(get_upload_repository),
+    states: ReadStateRepository = Depends(get_read_state_repository),
 ) -> UploadOut:
     upload = uploads.get(upload_id)
     if upload is None:
         raise NotFoundError(f"Upload {upload_id} gibt es nicht.")
-    return UploadOut.model_validate(await refresh_upload(upload, paperless, uploads))
+    return upload_out(await refresh_upload(upload, paperless, uploads), states.get(upload_id))
+
+
+@router.post("/uploads/{upload_id}/read", response_model=UploadOut)
+async def read_upload(
+    upload_id: int,
+    paperless: PaperlessClient = Depends(get_paperless),
+    uploads: UploadRepository = Depends(get_upload_repository),
+    states: ReadStateRepository = Depends(get_read_state_repository),
+    reading: ReadingQueue | None = Depends(get_reading_queue),
+) -> UploadOut:
+    """Liest einen Upload (erneut) für Suche und Chat, z. B. ältere Uploads oder nach einem Lesefehler.
+
+    Liegt die Datei nicht mehr im Eingang, holt das Backend das Original aus Paperless (nur lesen).
+    """
+    upload = uploads.get(upload_id)
+    if upload is None:
+        raise NotFoundError(f"Upload {upload_id} gibt es nicht.")
+    if reading is None:
+        raise ValidationError("Das Lesen ist ausgeschaltet (Einstellung READ_AFTER_UPLOAD).")
+    state = states.get(upload_id)
+    if state is not None and state.status in (ReadStatus.WAITING.value, ReadStatus.READING.value):
+        return upload_out(upload, state)
+    if not reading.has_file(upload_id):
+        upload = await refresh_upload(upload, paperless, uploads)
+        if upload.paperless_doc_id is None:
+            raise ValidationError("Die Datei liegt weder im Eingang noch in Paperless. Bitte neu hochladen.")
+        async with paperless.stream_document_file(upload.paperless_doc_id, "download", original=True) as response:
+            content = await response.aread()
+        reading.store(upload_id, upload.filename, content)
+    reading.enqueue(upload_id)
+    return upload_out(upload, states.get(upload_id))

@@ -98,14 +98,25 @@ keine CORS-Freigaben.
 - Die Prüfansicht liest ihre Daten aus `lib/reviewSamples.ts` im Format `ReviewDocument`.
   In Meilenstein 2 kommt dieselbe Struktur aus einem Endpunkt.
 
-### Suche (Meilenstein 2, Stand: Baustein ohne Anbindung an den Upload)
+### Lesen nach dem Upload und Chat (Meilenstein 2)
+
+- `POST /uploads` gibt die Datei wie bisher an Paperless und legt sie danach in den Eingang
+  (`INBOX_DIR/<upload_id>/<dateiname>`). `ReadingQueue` (`services/reading_queue.py`, ein Hintergrund-Thread) liest sie mit
+  `LmStudioReader` (`services/reading.py`, Docling-VLM mit LightOnOCR-3 0.8B, Seiten auf 1600 px, 4 parallel) und ruft
+  `SearchService.index_document` auf. Der Stand steht in der Tabelle `lesestand` (eigene Tabelle, damit `create_all` reicht).
+  Beim Start werden Einträge mit `wartet`/`liest` neu eingereiht.
+- `POST /chat` (`services/chat.py`): Suche (Top 5, mit Reranker) → nummerierte Abschnitte im Prompt → LM Studio
+  (OpenAI-kompatibel, `CHAT_MODEL`, `reasoning_effort: none`) → Antwort mit `[n]`.
+- Tests setzen unechte Modelle ein (`create_app(..., reader=, chat_model=)`), Lesen nach dem Upload und Reranker sind dort aus.
+- Noch nicht: Textschicht-Vergleich, Prüfen mit echten Daten, KI-Extraktion der Felder, Rückschreiben nach Paperless.
+
+### Suche (Meilenstein 2)
 
 - `SearchService.index_document(upload_id, doc)` nimmt ein fertiges `DoclingDocument` **eines** Dokuments und ersetzt
   dessen Chunks in einer Transaktion (Chunks und Stichwortindex). Schlägt das Einbetten fehl, bleibt der alte Stand.
-- `GET /api/search` ruft `SearchService.search` auf. Das Lesen (OCR) hängt noch **nicht** am Upload: Bisher wird nichts
-  automatisch indexiert, der Aufruf von `index_document` fehlt im Importablauf.
-- Optional ordnet ein Reranker (`app/services/reranking.py`, Einstellung `RERANKER_MODEL`, Standard aus) die 20 besten
-  Kandidaten neu. Gemessen hilft er deutlich (siehe `docs/messungen.md`), kostet aber 1,4 s (bge) bis 4,6 s (Qwen) je Anfrage.
+- `GET /api/search` ruft `SearchService.search` auf. Indexiert wird nach dem Upload (siehe oben).
+- Ein Reranker (`app/services/reranking.py`, Einstellung `RERANKER_MODEL`, Standard `BAAI/bge-reranker-v2-m3`) ordnet
+  die 20 besten Kandidaten neu. Gemessen hilft er deutlich (siehe `docs/messungen.md`) und kostet etwa 1,4 s je Anfrage.
 - Einschränkungen: keine sichere Erkennung von Fragen ohne Antwort (auch der Reranker-Score trennt sie nur grob),
   Stichwortsuche nur auf SQLite, alle Vektoren werden je Anfrage geladen (numpy statt `sqlite-vec`, bei wenigen tausend
   Chunks ausreichend), Kontakt-Chunk und Fußzeilen-Erkennung sind eine Heuristik für Jobcenter-Briefe, Listenpunkte

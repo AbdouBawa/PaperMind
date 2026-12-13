@@ -36,6 +36,9 @@ def settings() -> Settings:
         paperless_api_token=TEST_TOKEN,
         database_url="sqlite://",
         max_upload_mb=1,
+        # Keine echten Modelle in Tests: kein Reranker, kein Lesen nach dem Upload
+        reranker_model="",
+        read_after_upload=False,
     )
 
 

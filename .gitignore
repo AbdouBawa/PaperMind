@@ -46,3 +46,6 @@ backend/data/messung/
 
 # ViDoRe V3 (Vergleichstest, groß)
 backend/data/testsets/vidore-v3-hr/
+
+# Eingang: hochgeladene Dateien bis zum Lesen (privat)
+backend/data/eingang/

@@ -61,10 +61,31 @@ Aufgabe: `{id, paperless_doc_id, description, due_date, priority, status, source
 |---|---|---|
 | GET | `/search?q=…&limit=5&upload_id=` | Sucht in den indexierten Dokumenten. `q` darf nicht leer sein (422), `limit` 1 bis 20. |
 
-Antwort: `{query, hits: [{chunk_id, upload_id, text, headings, pages, boxes, is_contact, score}]}`.
+Antwort: `{query, hits: [{chunk_id, upload_id, text, headings, pages, boxes, is_contact, score, filename, paperless_doc_id}]}`.
+`filename` und `paperless_doc_id` kommen aus dem Upload (`paperless_doc_id` ist `null`, solange Paperless noch importiert).
 `boxes` ordnet jeder Seite Rahmen `[links, oben, rechts, unten]` als Anteil 0..1 zu (Ursprung oben links).
 `upload_id` verweist auf den Eingang (`uploads.id`). Ohne indexierte Dokumente ist `hits` leer.
-`score` ist ohne Reranker der RRF-Wert, mit Reranker (`RERANKER_MODEL`) dessen Wert. Beide sind nur innerhalb einer Antwort vergleichbar.
+`score` ist ohne Reranker der RRF-Wert, mit Reranker (`RERANKER_MODEL`, Standard bge-reranker-v2-m3) dessen Wert.
+Beide sind nur innerhalb einer Antwort vergleichbar.
+
+## Chat (Meilenstein 2)
+
+| Methode | Pfad | Beschreibung |
+|---|---|---|
+| POST | `/chat` | `{question}` (1 bis 500 Zeichen, sonst 422). Sucht die 5 besten Abschnitte und lässt das Sprachmodell daraus antworten. |
+
+Antwort: `{question, answer, model, sources: [{n, cited, …Felder eines Suchtreffers}]}`. `n` ist die Nummer, die die Antwort
+als `[n]` nennt, `cited` sagt, ob sie genannt wird. Ohne indexierte Dokumente: feste Antwort „Dazu habe ich in deinen
+Dokumenten nichts gefunden.“ ohne Modellaufruf. LM Studio nicht erreichbar: 503, `code: chat_unavailable`.
+
+## Lesestand am Upload
+
+`POST /uploads/{id}/read` liest einen Upload (erneut) für Suche und Chat: ältere Uploads oder nach einem Lesefehler.
+Fehlt die Datei im Eingang, holt das Backend das Original aus Paperless (`download/?original=true`, nur lesen).
+404 bei unbekanntem Upload, 422, wenn das Lesen aus ist oder die Datei nirgends liegt.
+
+`GET /uploads`, `GET /uploads/{id}` und `POST /uploads` liefern zusätzlich `read_status` (`wartet`, `liest`, `fertig`,
+`fehler` oder `null` für nie eingereihte Uploads), `read_error`, `read_pages`, `read_seconds`.
 
 ## Genutzte Paperless-Endpunkte
 

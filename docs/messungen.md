@@ -129,7 +129,58 @@ Je Frage gegen ohne Reranker (über alle Dokumente, besser / schlechter / gleich
   Gemessen auf dem MacBook (MPS, fp16), 20 Kandidaten mit Überschriften, höchstens 1024 Tokens je Paar.
 - Richter-Aufwand: nur 149 neue Paare (677 aus dem Zwischenspeicher), rund 146k Tokens.
 - Nicht erprobt: Jina Reranker v3/v3.5 (CC-BY-NC, nur nicht-kommerziell), Qwen3-Reranker-4B (größer, langsamer).
+- **gte-multilingual-reranker-base** (306M, Apache 2.0, lädt ohne fremden Code), Lauf `2026-12-13_1512`: **0,58 s** je Suche
+  (20 Kandidaten), also schneller als bge. Qualität **nicht bewertet**: Der Richter-Agent durfte seine Urteile nicht
+  speichern (Schreibrecht im Auto-Modus abgelehnt), seine gemeldeten Urteile passten nicht zu den 54 Paaren
+  (60 gemeldet) und wurden verworfen. Rund 76k Tokens ohne Ergebnis.
+- **Entscheidung für die App:** bge-reranker-v2-m3 (`RERANKER_MODEL` ist jetzt Standard): bestes Recall@3/@5 bei 1,4 s.
+  Qwen3-Reranker-0.6B ist auf Rang 1 besser, aber dreimal langsamer.
+
+## 3a. Lesen und Chat in der App (2026-12-13, erste echte Läufe)
+- Eine Rechnungsseite (FATURA, Bild, englisch) über `POST /api/uploads`: gelesen und indexiert in **23,6 s**
+  (im Probeskript 28,2 s inkl. Start von Docling).
+- Chat mit `qwen/qwen3.5-9b` (LM Studio, `reasoning_effort: none`): **1,2 bis 1,8 s** je Antwort, erste Frage nach dem
+  Start 6,5 bis 12 s (BGE-M3, Reranker und Modell laden). Antworten mit Quelle `[1]`, Frage ohne Antwort ergab den
+  vorgegebenen Satz. Nur Stichprobe (3 bis 4 Fragen), keine systematische Prüfung der Antworten.
+- Nachgelesen (eigene Uploads, privat): 1 Seite 7,3 s, 1 Seite 27,9 s, 2 Seiten 34,5 s.
+- **Fehler gefunden:** Der Chat schickte dem Modell nur den Abschnittstext, nicht die Überschriften. Bei einer Notenübersicht
+  stand der Kursname nur in der Überschrift: Suche richtig (Platz 1), Antwort „nichts gefunden“. Behoben, Überschriften
+  gehen jetzt mit in den Prompt, danach richtige Antwort mit Quelle.
 
 ## 4. Ältere Such-Messungen (überholt)
 In `ki/plaene/PLAN-M2-Chunking-Suche.md` und `PLAN-M2-Backend-Suche.md`. Fragen dort teils nach Kenntnis des gelesenen
 Textes geschrieben und Dokumente mit `doc.filter` geteilt (verliert Text). Nur noch als Verlauf.
+
+## 5. Vergleich mit einem veröffentlichten Test: ViDoRe V3, Teil HR (2026-12-13)
+
+Ausführlich (Daten, Kennzahl, Aussage, Grenzen): `docs/test-vidore-v3.md`.
+
+ViDoRe V3 (ACL 2026, CC BY 4.0), Teil HR: 14 englische EU-Berichte, 1.110 Seiten, 318 Fragen in 6 Sprachen (1.908),
+Musterlösung von Menschen geprüft (Relevanz 1 oder 2, im Schnitt 5,4 richtige Seiten je Frage). Gemessen wird nur die Suche:
+Der Text kommt aus dem Datensatz (NVIDIAs Extraktion), nicht von LightOnOCR. Skript `backend/tools/vidore/vidore_hr.py`,
+Daten und Ergebnis in `backend/data/testsets/vidore-v3-hr/` (nicht eingecheckt). NDCG@10 auf Seitenebene, Gewinn = Relevanzstufe,
+eine Seite zählt mit ihrem besten Abschnitt. Automatisch bewertet, kein Richter, keine Tokens.
+
+| Suchart (NDCG@10 ×100) | alle Sprachen | Englisch | Deutsch | Zeit je Frage |
+|---|---|---|---|---|
+| BGE-M3 ganze Seite (Eichung, wie im Paper) | **42,4** | 45,3 | 42,1 | < 0,01 s |
+| BGE-M3 auf Abschnitten (PaperMind) | 44,5 | 47,6 | 44,2 | < 0,01 s |
+| Stichwort (FTS5) | 14,3 | 49,2 | 8,9 | 0,01 s |
+| gemischt, wie in der App | 39,4 | 54,3 | 37,7 | 0,04 s |
+| gemischt + bge-reranker-v2-m3, wie in der App | – | – | **49,2** | 1,77 s |
+
+Veröffentlicht (alle Sprachen, HR): BGE-M3 42,4 · Qwen3-Embedding-8B 51,0 · bestes Bildmodell ColEmbed-3B-v2 59,8 ·
+Jina-v4 + zerank-2 (Reranker) 63,6.
+
+- **Eichung stimmt:** BGE-M3 auf ganzen Seiten ergibt genau den Wert aus dem Paper (42,4). Messaufbau und Zuordnung sind also richtig.
+- Abschnitte statt ganzer Seiten: +2,1.
+- **Stichwortsuche hilft nur bei gleicher Sprache:** Englische Fragen finden mit Stichwörtern 49,2, übersetzte Fragen
+  (z. B. Deutsch) nur 6 bis 9, weil die Berichte englisch sind. Deshalb zieht die gemischte Suche bei deutschen Fragen nach
+  unten (37,7 statt 44,2 nur mit Vektoren), bei englischen hebt sie (54,3 statt 47,6).
+- **Reranker:** deutsche Fragen von 37,7 auf 49,2 (+11,5), damit nahe am besten reinen Textmodell im Paper (51,0, alle Sprachen).
+  Er kostet hier 1,77 s je Frage (längere Abschnitte als bei den Briefen).
+- Grenzen: Reranker nur mit den 318 deutschen Fragen gemessen (Zeit), Paper-Werte sind über alle Sprachen gemittelt.
+  Die App sucht über höchstens 20 Abschnitte je Suchart (hier im Schnitt trotzdem 10 Seiten gefunden). Bei PaperMind sind
+  Dokument und Frage meist beide deutsch, der Fall „Frage und Dokument in anderer Sprache“ ist dort selten.
+- Zeiten: Indexieren 314 s (1.110 Seiten, 12 ohne Text, 2.517 Abschnitte), ganze Seiten einbetten 324 s, Fragen einbetten
+  13 s, Suche gesamt 1.320 s mit Reranker.
