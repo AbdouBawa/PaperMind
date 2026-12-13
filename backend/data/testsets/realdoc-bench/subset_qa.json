@@ -1,0 +1,1684 @@
+{
+ "quelle": "https://huggingface.co/datasets/Extend-AI/RealDoc-Bench",
+ "auswahl_seed": 42,
+ "dokumente": [
+  "finance_107",
+  "finance_142",
+  "finance_143",
+  "finance_155",
+  "finance_165",
+  "finance_58",
+  "finance_62",
+  "finance_73",
+  "finance_82",
+  "finance_86",
+  "finance_88",
+  "finance_90",
+  "medical_healthcare_1",
+  "medical_healthcare_22",
+  "medical_healthcare_25",
+  "medical_healthcare_30",
+  "medical_healthcare_32",
+  "medical_healthcare_35",
+  "medical_healthcare_38",
+  "medical_healthcare_4",
+  "medical_healthcare_40",
+  "medical_healthcare_41",
+  "medical_healthcare_42",
+  "medical_healthcare_7",
+  "mortgage_46",
+  "mortgage_47",
+  "mortgage_52",
+  "mortgage_60",
+  "mortgage_65",
+  "mortgage_69",
+  "mortgage_82",
+  "mortgage_83",
+  "mortgage_88",
+  "mortgage_95",
+  "mortgage_96",
+  "mortgage_98",
+  "supply_chain_19"
+ ],
+ "fragen": [
+  {
+   "question_id": "finance_q229",
+   "source_file": "finance_107",
+   "domain": "finance",
+   "question": "From section (1), please provide the handwritten name of the corporation and the state under whose laws it is organized.",
+   "response_format": "Return exactly: corporation_name=<text>; organization_state=<text>",
+   "gold_answer": "corporation_name=Gulf Coast Development Co; organization_state=South Dakota",
+   "gold_dict": {
+    "corporation_name": "Gulf Coast Development Co",
+    "organization_state": "South Dakota"
+   },
+   "capabilities": [
+    "form_region",
+    "line_binding",
+    "scanned_form"
+   ]
+  },
+  {
+   "question_id": "finance_q230",
+   "source_file": "finance_107",
+   "domain": "finance",
+   "question": "In the administrative receipt box at the top right, what are the values for the amount received and the date received?",
+   "response_format": "Return exactly: amount_received=<number>; date_received=<date>",
+   "gold_answer": "amount_received=10.0; date_received=1940-03-23",
+   "gold_dict": {
+    "amount_received": 10.0,
+    "date_received": "1940-03-23"
+   },
+   "capabilities": [
+    "blank_field",
+    "field_value_pairing",
+    "scanned_form"
+   ]
+  },
+  {
+   "question_id": "finance_q231",
+   "source_file": "finance_107",
+   "domain": "finance",
+   "question": "In section (3), what is the name of the second director listed?",
+   "response_format": "Return exactly: second_director_name=<text>",
+   "gold_answer": "second_director_name=Grace H Wilson",
+   "gold_dict": {
+    "second_director_name": "Grace H Wilson"
+   },
+   "capabilities": [
+    "column_alignment",
+    "repeated_records",
+    "row_binding"
+   ]
+  },
+  {
+   "question_id": "finance_q380",
+   "source_file": "finance_107",
+   "domain": "finance",
+   "question": "In section (3) 'NAMES AND ADDRESSES OF DIRECTORS', what is the full name of the first director listed?",
+   "response_format": "Return exactly: director_name=<text>",
+   "gold_answer": "director_name=L. C. West",
+   "gold_dict": {
+    "director_name": "L. C. West"
+   },
+   "capabilities": []
+  },
+  {
+   "question_id": "finance_q292",
+   "source_file": "finance_142",
+   "domain": "finance",
+   "question": "From the memorandum header, please provide the sender's title and office listed under David J. Kaufman, and the full text of the subject line.",
+   "response_format": "Return exactly: from_title_and_office=<text>; subject_text=<text>",
+   "gold_answer": "from_title_and_office=Director Office of Policy and Program Analysis; subject_text=Improving FEMA’s Individual Assistance, Technical Assistance Contracts OIG Project No. 11-013-EMO-FEMA",
+   "gold_dict": {
+    "from_title_and_office": "Director Office of Policy and Program Analysis",
+    "subject_text": "Improving FEMA’s Individual Assistance, Technical Assistance Contracts OIG Project No. 11-013-EMO-FEMA"
+   },
+   "capabilities": [
+    "field_value_pairing",
+    "line_binding",
+    "parallel_columns",
+    "scanned_form"
+   ]
+  },
+  {
+   "question_id": "finance_q293",
+   "source_file": "finance_142",
+   "domain": "finance",
+   "question": "In the footer area of the page, what is the website URL and the text printed directly above the page number?",
+   "response_format": "Return exactly: website_url=<text>; footer_title_text=<text>",
+   "gold_answer": "website_url=www.fema.gov; footer_title_text=Improving FEMA's Individual Assistance, Technical Assistance Contracts",
+   "gold_dict": {
+    "website_url": "www.fema.gov",
+    "footer_title_text": "Improving FEMA's Individual Assistance, Technical Assistance Contracts"
+   },
+   "capabilities": [
+    "line_binding",
+    "small_text"
+   ]
+  },
+  {
+   "question_id": "finance_q294",
+   "source_file": "finance_143",
+   "domain": "finance",
+   "question": "From the memorandum header, please provide the job titles for Jeffrey Byard and John E. McCoy II.",
+   "response_format": "Return exactly: jeffrey_byard_title=<text>; john_e_mccoy_ii_title=<text>",
+   "gold_answer": "jeffrey_byard_title=Associate Administrator; john_e_mccoy_ii_title=Acting Assistant Inspector General for Audits",
+   "gold_dict": {
+    "jeffrey_byard_title": "Associate Administrator",
+    "john_e_mccoy_ii_title": "Acting Assistant Inspector General for Audits"
+   },
+   "capabilities": [
+    "line_binding",
+    "multi_field_reasoning"
+   ]
+  },
+  {
+   "question_id": "finance_q295",
+   "source_file": "finance_143",
+   "domain": "finance",
+   "question": "Extract the website address and the report number from the footer of the page.",
+   "response_format": "Return exactly: website_address=<text>; report_number=<text>",
+   "gold_answer": "website_address=www.oig.dhs.gov; report_number=OIG-18-14",
+   "gold_dict": {
+    "website_address": "www.oig.dhs.gov",
+    "report_number": "OIG-18-14"
+   },
+   "capabilities": [
+    "column_alignment",
+    "parallel_columns"
+   ]
+  },
+  {
+   "question_id": "finance_q296",
+   "source_file": "finance_143",
+   "domain": "finance",
+   "question": "In the final paragraph of the memorandum, what is the job title listed for Paul Wood?",
+   "response_format": "Return exactly: paul_wood_title=<text>",
+   "gold_answer": "paul_wood_title=Acting Assistant Deputy Inspector General for Audits",
+   "gold_dict": {
+    "paul_wood_title": "Acting Assistant Deputy Inspector General for Audits"
+   },
+   "capabilities": [
+    "line_binding",
+    "multi_field_reasoning"
+   ]
+  },
+  {
+   "question_id": "finance_q318",
+   "source_file": "finance_155",
+   "domain": "finance",
+   "question": "In the 'FNS Authorization of Retailers' section, what is the first sentence of the first paragraph to the left of the flowchart?",
+   "response_format": "Return exactly: first_sentence_left_paragraph=<text>",
+   "gold_answer": "first_sentence_left_paragraph=FNS determines whether a retailer meets the Federal requirements to be approved as a SNAP authorized retailer.",
+   "gold_dict": {
+    "first_sentence_left_paragraph": "FNS determines whether a retailer meets the Federal requirements to be approved as a SNAP authorized retailer."
+   },
+   "capabilities": [
+    "line_binding",
+    "parallel_columns"
+   ]
+  },
+  {
+   "question_id": "finance_q319",
+   "source_file": "finance_155",
+   "domain": "finance",
+   "question": "From the 'Diagram of Initial FNS Authorization Process for Retailers' (Figure 8), please provide the title text, the text in the first parallelogram after START, the text in the box preceding the 'Visit Needed?' diamond, and the text in the diamond following the red 'X' path from 'Visit Needed?'.",
+   "response_format": "Return exactly: diagram_title=<text>; first_parallelogram_text=<text>; box_before_visit_needed=<text>; diamond_after_red_x=<text>",
+   "gold_answer": "diagram_title=Diagram of Initial FNS Authorization Process for Retailers; first_parallelogram_text=Retailer completes application; box_before_visit_needed=FNS reviews application and approves next steps; diamond_after_red_x=FNS approves or denies the application within 45 days of receipt",
+   "gold_dict": {
+    "diagram_title": "Diagram of Initial FNS Authorization Process for Retailers",
+    "first_parallelogram_text": "Retailer completes application",
+    "box_before_visit_needed": "FNS reviews application and approves next steps",
+    "diamond_after_red_x": "FNS approves or denies the application within 45 days of receipt"
+   },
+   "capabilities": [
+    "chart_title",
+    "column_alignment",
+    "figure_content",
+    "form_region"
+   ]
+  },
+  {
+   "question_id": "finance_q335",
+   "source_file": "finance_165",
+   "domain": "finance",
+   "question": "From the FORM 10-Q header and registrant information, what is the date for the quarterly period ended and the I.R.S. Employer Identification Number?",
+   "response_format": "Return exactly: quarterly_period_ended=<date>; irs_employer_identification_number=<text>",
+   "gold_answer": "quarterly_period_ended=2023-03-31; irs_employer_identification_number=47-0813844",
+   "gold_dict": {
+    "quarterly_period_ended": "2023-03-31",
+    "irs_employer_identification_number": "47-0813844"
+   },
+   "capabilities": [
+    "field_value_pairing",
+    "form_region",
+    "row_binding"
+   ]
+  },
+  {
+   "question_id": "finance_q336",
+   "source_file": "finance_165",
+   "domain": "finance",
+   "question": "In the section regarding shares of common stock outstanding as of April 25, 2023, how many shares were outstanding for Class A and Class B?",
+   "response_format": "Return exactly: class_a_shares_outstanding=<number>; class_b_shares_outstanding=<number>",
+   "gold_answer": "class_a_shares_outstanding=585848; class_b_shares_outstanding=1295970861",
+   "gold_dict": {
+    "class_a_shares_outstanding": 585848,
+    "class_b_shares_outstanding": 1295970861
+   },
+   "capabilities": [
+    "column_alignment",
+    "field_value_pairing",
+    "form_region",
+    "row_binding"
+   ]
+  },
+  {
+   "question_id": "finance_q117",
+   "source_file": "finance_58",
+   "domain": "finance",
+   "question": "From the document header, please provide the case number and the date it was filed.",
+   "response_format": "Return exactly: case_number=<text>; filed_date=<date>",
+   "gold_answer": "case_number=1:20-cr-10130-FDS; filed_date=2020-07-14",
+   "gold_dict": {
+    "case_number": "1:20-cr-10130-FDS",
+    "filed_date": "2020-07-14"
+   },
+   "capabilities": [
+    "field_value_pairing"
+   ]
+  },
+  {
+   "question_id": "finance_q118",
+   "source_file": "finance_58",
+   "domain": "finance",
+   "question": "In the COUNTS ONE - FOUR table, for Count 1, what is the approximate date and the name of the company associated with the PPP Loan Application in the description?",
+   "response_format": "Return exactly: count_1_approximate_date=<date>; count_1_company_name=<text>",
+   "gold_answer": "count_1_approximate_date=2020-05-21; count_1_company_name=Lendio",
+   "gold_dict": {
+    "count_1_approximate_date": "2020-05-21",
+    "count_1_company_name": "Lendio"
+   },
+   "capabilities": [
+    "row_binding",
+    "small_text",
+    "table_structure"
+   ]
+  },
+  {
+   "question_id": "finance_q123",
+   "source_file": "finance_62",
+   "domain": "finance",
+   "question": "In the court header section, what is the filing date and the clerk's name and title printed below it?",
+   "response_format": "Return exactly: filing_date=<date>; clerk_name_and_title=<text>",
+   "gold_answer": "filing_date=2020-07-09; clerk_name_and_title=David J. Bradley, Clerk of Court",
+   "gold_dict": {
+    "filing_date": "2020-07-09",
+    "clerk_name_and_title": "David J. Bradley, Clerk of Court"
+   },
+   "capabilities": [
+    "field_value_pairing",
+    "parallel_columns"
+   ]
+  },
+  {
+   "question_id": "finance_q124",
+   "source_file": "finance_62",
+   "domain": "finance",
+   "question": "In the body of the criminal complaint, is the checkbox for 'Continued on the attached sheet.' marked?",
+   "response_format": "Return exactly: continued_on_attached_sheet=<boolean>",
+   "gold_answer": "continued_on_attached_sheet=true",
+   "gold_dict": {
+    "continued_on_attached_sheet": true
+   },
+   "capabilities": [
+    "checkbox_state",
+    "handdrawn_check"
+   ]
+  },
+  {
+   "question_id": "finance_q125",
+   "source_file": "finance_62",
+   "domain": "finance",
+   "question": "In the complainant's signature section, what is the printed name and title?",
+   "response_format": "Return exactly: complainant_printed_name_and_title=<text>",
+   "gold_answer": "complainant_printed_name_and_title=Postal Inspector Kyle Shadowens, USPIS",
+   "gold_dict": {
+    "complainant_printed_name_and_title": "Postal Inspector Kyle Shadowens, USPIS"
+   },
+   "capabilities": [
+    "checkbox_state",
+    "field_value_pairing",
+    "parallel_columns",
+    "row_binding"
+   ]
+  },
+  {
+   "question_id": "finance_q126",
+   "source_file": "finance_62",
+   "domain": "finance",
+   "question": "In the judge's signature section, what is the value for the city and state?",
+   "response_format": "Return exactly: city_and_state=<text>",
+   "gold_answer": "city_and_state=Houston, Texas",
+   "gold_dict": {
+    "city_and_state": "Houston, Texas"
+   },
+   "capabilities": [
+    "checkbox_state",
+    "field_value_pairing",
+    "parallel_columns",
+    "row_binding"
+   ]
+  },
+  {
+   "question_id": "finance_q144",
+   "source_file": "finance_73",
+   "domain": "finance",
+   "question": "In the emissions performance details section (7.10.1), is the 'Increased' option selected for direction of change (7.10.1.2), what is the emissions value percentage (7.10.1.3), and what is the text within the first set of square brackets in the calculation explanation (7.10.1.4)?",
+   "response_format": "Return exactly: direction_increased_selected=<boolean>; emissions_value_percentage=<number>; calculation_explanation_bracket_text=<text>",
+   "gold_answer": "direction_increased_selected=true; emissions_value_percentage=408; calculation_explanation_bracket_text=(2,197,316/538,094)*100 equals 408%",
+   "gold_dict": {
+    "direction_increased_selected": true,
+    "emissions_value_percentage": 408,
+    "calculation_explanation_bracket_text": "(2,197,316/538,094)*100 equals 408%"
+   },
+   "capabilities": [
+    "checkbox_state",
+    "field_value_pairing",
+    "form_region",
+    "handdrawn_check",
+    "multi_field_reasoning",
+    "repeated_labels"
+   ]
+  },
+  {
+   "question_id": "finance_q145",
+   "source_file": "finance_73",
+   "domain": "finance",
+   "question": "In section (7.12), is the 'No' option selected for the question 'Are carbon dioxide emissions from biogenic carbon relevant to your organization?'",
+   "response_format": "Return exactly: biogenic_carbon_relevant_no_selected=<boolean>",
+   "gold_answer": "biogenic_carbon_relevant_no_selected=true",
+   "gold_dict": {
+    "biogenic_carbon_relevant_no_selected": true
+   },
+   "capabilities": [
+    "checkbox_state",
+    "handdrawn_check"
+   ]
+  },
+  {
+   "question_id": "finance_q146",
+   "source_file": "finance_73",
+   "domain": "finance",
+   "question": "In section (7.15), what is the selection state and mark style for the 'Yes' option regarding whether the organization breaks down Scope 1 emissions by greenhouse gas type?",
+   "response_format": "Return exactly: scope_1_breakdown_yes_selection_state=<text>",
+   "gold_answer": "scope_1_breakdown_yes_selection_state=selected (check_mark)",
+   "gold_dict": {
+    "scope_1_breakdown_yes_selection_state": "selected (check_mark)"
+   },
+   "capabilities": [
+    "checkbox_state",
+    "handdrawn_check"
+   ]
+  },
+  {
+   "question_id": "finance_q167",
+   "source_file": "finance_82",
+   "domain": "finance",
+   "question": "For the itemized receipt section A (ACTBLUE), please provide the occupation, the amount of each receipt this period, the date of receipt, and indicate if the 'Primary' checkbox under 'Receipt For' is marked.",
+   "response_format": "Return exactly: occupation=<text>; amount=<number>; date_of_receipt=<date>; receipt_for_primary_marked=<boolean>",
+   "gold_answer": "occupation=Conduit total listed in Agg. field; amount=20.0; date_of_receipt=2026-01-25; receipt_for_primary_marked=true",
+   "gold_dict": {
+    "occupation": "Conduit total listed in Agg. field",
+    "amount": 20.0,
+    "date_of_receipt": "2026-01-25",
+    "receipt_for_primary_marked": true
+   },
+   "capabilities": [
+    "checkbox_state",
+    "column_alignment",
+    "field_value_pairing",
+    "handdrawn_check",
+    "repeated_records",
+    "row_binding"
+   ]
+  },
+  {
+   "question_id": "finance_q168",
+   "source_file": "finance_82",
+   "domain": "finance",
+   "question": "What is the value for the 'SUBTOTAL of Receipts This Page (optional)'?",
+   "response_format": "Return exactly: subtotal_receipts_this_page=<number>",
+   "gold_answer": "subtotal_receipts_this_page=20.0",
+   "gold_dict": {
+    "subtotal_receipts_this_page": 20.0
+   },
+   "capabilities": [
+    "blank_field",
+    "line_binding",
+    "total_row"
+   ]
+  },
+  {
+   "question_id": "finance_q177",
+   "source_file": "finance_86",
+   "domain": "finance",
+   "question": "In the 'FOR LINE NUMBER' header section, is the checkbox for 11a marked?",
+   "response_format": "Return exactly: checkbox_11a_marked=<boolean>",
+   "gold_answer": "checkbox_11a_marked=true",
+   "gold_dict": {
+    "checkbox_11a_marked": true
+   },
+   "capabilities": [
+    "checkbox_state",
+    "handdrawn_check"
+   ]
+  },
+  {
+   "question_id": "finance_q178",
+   "source_file": "finance_86",
+   "domain": "finance",
+   "question": "From receipt record A for ACTBLUE, please provide the amount of each receipt this period and indicate if the 'Primary' checkbox under 'Receipt For' is marked.",
+   "response_format": "Return exactly: amount_of_each_receipt=<number>; receipt_for_primary_marked=<boolean>",
+   "gold_answer": "amount_of_each_receipt=300.0; receipt_for_primary_marked=true",
+   "gold_dict": {
+    "amount_of_each_receipt": 300.0,
+    "receipt_for_primary_marked": true
+   },
+   "capabilities": [
+    "checkbox_state",
+    "column_alignment",
+    "field_value_pairing",
+    "handdrawn_check",
+    "total_row"
+   ]
+  },
+  {
+   "question_id": "finance_q179",
+   "source_file": "finance_86",
+   "domain": "finance",
+   "question": "In receipt record C for ACTBLUE, what is the value listed for Occupation?",
+   "response_format": "Return exactly: occupation=<text>",
+   "gold_answer": "occupation=Conduit total listed in Agg. field",
+   "gold_dict": {
+    "occupation": "Conduit total listed in Agg. field"
+   },
+   "capabilities": [
+    "field_value_pairing",
+    "row_binding",
+    "scanned_form"
+   ]
+  },
+  {
+   "question_id": "finance_q183",
+   "source_file": "finance_88",
+   "domain": "finance",
+   "question": "In the 'FOR LINE NUMBER' section of the header, is the checkbox for 11a marked?",
+   "response_format": "Return exactly: line_11a_marked=<boolean>",
+   "gold_answer": "line_11a_marked=true",
+   "gold_dict": {
+    "line_11a_marked": true
+   },
+   "capabilities": [
+    "handdrawn_check"
+   ]
+  },
+  {
+   "question_id": "finance_q184",
+   "source_file": "finance_88",
+   "domain": "finance",
+   "question": "In section A for ACTBLUE, what is the Amount of Each Receipt this Period?",
+   "response_format": "Return exactly: amount_each_receipt=<number>",
+   "gold_answer": "amount_each_receipt=25.0",
+   "gold_dict": {
+    "amount_each_receipt": 25.0
+   },
+   "capabilities": [
+    "checkbox_state",
+    "field_value_pairing",
+    "row_binding"
+   ]
+  },
+  {
+   "question_id": "finance_q185",
+   "source_file": "finance_88",
+   "domain": "finance",
+   "question": "In the itemized receipt section for Barbara Miller (labeled B), what is the Election Cycle-to-Date amount and is the 'Primary' checkbox for 'Receipt For: 2026' marked?",
+   "response_format": "Return exactly: election_cycle_to_date=<number>; primary_checkbox_marked=<boolean>",
+   "gold_answer": "election_cycle_to_date=725.0; primary_checkbox_marked=true",
+   "gold_dict": {
+    "election_cycle_to_date": 725.0,
+    "primary_checkbox_marked": true
+   },
+   "capabilities": [
+    "field_value_pairing",
+    "handdrawn_check",
+    "repeated_records",
+    "row_binding"
+   ]
+  },
+  {
+   "question_id": "finance_q186",
+   "source_file": "finance_88",
+   "domain": "finance",
+   "question": "What is the value for 'SUBTOTAL of Receipts This Page (optional)'?",
+   "response_format": "Return exactly: subtotal_receipts_this_page=<number>",
+   "gold_answer": "subtotal_receipts_this_page=25.0",
+   "gold_dict": {
+    "subtotal_receipts_this_page": 25.0
+   },
+   "capabilities": [
+    "blank_field",
+    "field_value_pairing",
+    "total_row"
+   ]
+  },
+  {
+   "question_id": "finance_q189",
+   "source_file": "finance_90",
+   "domain": "finance",
+   "question": "In the 'FOR LINE NUMBER' section at the top of the page, is the checkbox for 11a marked?",
+   "response_format": "Return exactly: line_11a_checked=<boolean>",
+   "gold_answer": "line_11a_checked=true",
+   "gold_dict": {
+    "line_11a_checked": true
+   },
+   "capabilities": [
+    "handdrawn_check"
+   ]
+  },
+  {
+   "question_id": "finance_q190",
+   "source_file": "finance_90",
+   "domain": "finance",
+   "question": "In section A for ACTBLUE, is the 'Primary' checkbox under 'Receipt For' marked?",
+   "response_format": "Return exactly: receipt_for_primary_checked=<boolean>",
+   "gold_answer": "receipt_for_primary_checked=true",
+   "gold_dict": {
+    "receipt_for_primary_checked": true
+   },
+   "capabilities": [
+    "handdrawn_check"
+   ]
+  },
+  {
+   "question_id": "finance_q191",
+   "source_file": "finance_90",
+   "domain": "finance",
+   "question": "In the receipt record for Wolff, Rudy (labeled B), what is the text of the note printed below the Election Cycle-to-Date field, and is the 'Primary' checkbox under 'Receipt For' marked?",
+   "response_format": "Return exactly: note_text=<text>; receipt_for_primary_checked=<boolean>",
+   "gold_answer": "note_text=* Earmarked Contribution: See Below; receipt_for_primary_checked=true",
+   "gold_dict": {
+    "note_text": "* Earmarked Contribution: See Below",
+    "receipt_for_primary_checked": true
+   },
+   "capabilities": [
+    "column_alignment",
+    "handdrawn_check",
+    "repeated_records",
+    "row_binding"
+   ]
+  },
+  {
+   "question_id": "medical_healthcare_q1",
+   "source_file": "medical_healthcare_1",
+   "domain": "medical_healthcare",
+   "question": "From the document header, please provide the Study No. and the date the document was approved on.",
+   "response_format": "Return exactly: study_no=<text>; document_approved_on=<text>",
+   "gold_answer": "study_no=«ID»; document_approved_on=«ApproveDate»",
+   "gold_dict": {
+    "study_no": "«ID»",
+    "document_approved_on": "«ApproveDate»"
+   },
+   "capabilities": [
+    "field_value_pairing",
+    "parallel_columns"
+   ]
+  },
+  {
+   "question_id": "medical_healthcare_q2",
+   "source_file": "medical_healthcare_1",
+   "domain": "medical_healthcare",
+   "question": "In the 'Flow sheet and plan of treatment' diagram, what is the outcome label for the arrow pointing upwards from the '1-2 Induction Courses' block, and what is the text inside the box located at the bottom right with six upward-pointing arrows above it?",
+   "response_format": "Return exactly: induction_upward_outcome=<text>; bottom_right_maintenance_box=<text>",
+   "gold_answer": "induction_upward_outcome=NO CR; bottom_right_maintenance_box=Omacetaxine maintenance X6",
+   "gold_dict": {
+    "induction_upward_outcome": "NO CR",
+    "bottom_right_maintenance_box": "Omacetaxine maintenance X6"
+   },
+   "capabilities": [
+    "figure_content",
+    "form_region",
+    "line_binding"
+   ]
+  },
+  {
+   "question_id": "medical_healthcare_q164",
+   "source_file": "medical_healthcare_1",
+   "domain": "medical_healthcare",
+   "question": "According to the 'Flow sheet and plan of treatment' diagram, how many maintenance cycles of Omacetaxine are planned for the study?",
+   "response_format": "Return exactly: cycles=<integer>",
+   "gold_answer": "cycles=6",
+   "gold_dict": {
+    "cycles": 6
+   },
+   "capabilities": []
+  },
+  {
+   "question_id": "medical_healthcare_q46",
+   "source_file": "medical_healthcare_22",
+   "domain": "medical_healthcare",
+   "question": "In the box containing case number 2020-05405, what is the name of the decedent?",
+   "response_format": "Return exactly: decedent_name=<text>",
+   "gold_answer": "decedent_name=GUARDADO PINEDA, ANDRES",
+   "gold_dict": {
+    "decedent_name": "GUARDADO PINEDA, ANDRES"
+   },
+   "capabilities": [
+    "field_value_pairing",
+    "scanned_form"
+   ]
+  },
+  {
+   "question_id": "medical_healthcare_q47",
+   "source_file": "medical_healthcare_22",
+   "domain": "medical_healthcare",
+   "question": "On the front-facing body diagram, what are the texts of the handwritten notes pointing to the shaded area, specifically the upper note and the lower note directly below it?",
+   "response_format": "Return exactly: upper_handwritten_note=<text>; lower_handwritten_note=<text>",
+   "gold_answer": "upper_handwritten_note=superficial fragment wounds; lower_handwritten_note=Bullet fragment recovered at scene",
+   "gold_dict": {
+    "upper_handwritten_note": "superficial fragment wounds",
+    "lower_handwritten_note": "Bullet fragment recovered at scene"
+   },
+   "capabilities": [
+    "line_binding",
+    "small_text"
+   ]
+  },
+  {
+   "question_id": "medical_healthcare_q48",
+   "source_file": "medical_healthcare_22",
+   "domain": "medical_healthcare",
+   "question": "In the signature block at the bottom right, what is the degree abbreviation printed to the right of the Deputy Medical Examiner's name, Kevin Young?",
+   "response_format": "Return exactly: medical_examiner_degree=<text>",
+   "gold_answer": "medical_examiner_degree=M.D.",
+   "gold_dict": {
+    "medical_examiner_degree": "M.D."
+   },
+   "capabilities": [
+    "column_alignment",
+    "field_value_pairing",
+    "scanned_form"
+   ]
+  },
+  {
+   "question_id": "medical_healthcare_q53",
+   "source_file": "medical_healthcare_25",
+   "domain": "medical_healthcare",
+   "question": "In the header section of the report, is the 'PendingTox' checkbox marked?",
+   "response_format": "Return exactly: pending_tox_checkbox=<boolean>",
+   "gold_answer": "pending_tox_checkbox=false",
+   "gold_dict": {
+    "pending_tox_checkbox": false
+   },
+   "capabilities": [
+    "checkbox_state"
+   ]
+  },
+  {
+   "question_id": "medical_healthcare_q54",
+   "source_file": "medical_healthcare_25",
+   "domain": "medical_healthcare",
+   "question": "In the 'Drug Screen' section for the specimen 'Blood, Chest', what is the result listed for Fentanyl?",
+   "response_format": "Return exactly: fentanyl_result=<text>",
+   "gold_answer": "fentanyl_result=ND",
+   "gold_dict": {
+    "fentanyl_result": "ND"
+   },
+   "capabilities": [
+    "checkbox_state",
+    "form_region",
+    "row_binding",
+    "scanned_form"
+   ]
+  },
+  {
+   "question_id": "medical_healthcare_q55",
+   "source_file": "medical_healthcare_25",
+   "domain": "medical_healthcare",
+   "question": "From the 'Final Review By' section at the bottom of the page, provide the printed name and the handwritten date.",
+   "response_format": "Return exactly: final_review_by_name=<text>; final_review_date=<date>",
+   "gold_answer": "final_review_by_name=Sarah Buxton de Quintana; final_review_date=2020-07-07",
+   "gold_dict": {
+    "final_review_by_name": "Sarah Buxton de Quintana",
+    "final_review_date": "2020-07-07"
+   },
+   "capabilities": [
+    "field_value_pairing",
+    "row_binding",
+    "table_structure"
+   ]
+  },
+  {
+   "question_id": "medical_healthcare_q65",
+   "source_file": "medical_healthcare_30",
+   "domain": "medical_healthcare",
+   "question": "From the status grid located above the SYNOPSIS section, please provide the values for PA RPT and RCPT. NO.",
+   "response_format": "Return exactly: pa_rpt=<text>; rcpt_no=<text>",
+   "gold_answer": "pa_rpt=No; rcpt_no=319782",
+   "gold_dict": {
+    "pa_rpt": "No",
+    "rcpt_no": "319782"
+   },
+   "capabilities": [
+    "checkbox_state",
+    "field_value_pairing",
+    "multi_column_grid"
+   ]
+  },
+  {
+   "question_id": "medical_healthcare_q66",
+   "source_file": "medical_healthcare_30",
+   "domain": "medical_healthcare",
+   "question": "In the physical characteristics section of the report, what are the values recorded for TEETH and ID VIEW?",
+   "response_format": "Return exactly: teeth=<text>; id_view=<text>",
+   "gold_answer": "teeth=ALL NATURAL TEETH; id_view=Yes",
+   "gold_dict": {
+    "teeth": "ALL NATURAL TEETH",
+    "id_view": "Yes"
+   },
+   "capabilities": [
+    "column_alignment",
+    "multi_column_grid",
+    "small_text"
+   ]
+  },
+  {
+   "question_id": "medical_healthcare_q67",
+   "source_file": "medical_healthcare_30",
+   "domain": "medical_healthcare",
+   "question": "At the bottom of the form, is the checkbox for 'FORM #3 NARRATIVE TO FOLLOW?' marked?",
+   "response_format": "Return exactly: form_3_narrative_to_follow=<boolean>",
+   "gold_answer": "form_3_narrative_to_follow=true",
+   "gold_dict": {
+    "form_3_narrative_to_follow": true
+   },
+   "capabilities": [
+    "checkbox_state",
+    "handdrawn_check"
+   ]
+  },
+  {
+   "question_id": "medical_healthcare_q70",
+   "source_file": "medical_healthcare_32",
+   "domain": "medical_healthcare",
+   "question": "From the document header, what is the name of the department and the name of the Medical Examiner listed?",
+   "response_format": "Return exactly: department_name=<text>; medical_examiner_name=<text>",
+   "gold_answer": "department_name=DEPARTMENT OF MEDICAL EXAMINER; medical_examiner_name=Dr. Djabourian, Raffi",
+   "gold_dict": {
+    "department_name": "DEPARTMENT OF MEDICAL EXAMINER",
+    "medical_examiner_name": "Dr. Djabourian, Raffi"
+   },
+   "capabilities": [
+    "field_value_pairing",
+    "form_region",
+    "scanned_form"
+   ]
+  },
+  {
+   "question_id": "medical_healthcare_q71",
+   "source_file": "medical_healthcare_32",
+   "domain": "medical_healthcare",
+   "question": "Looking at the anatomical diagram, are the handwritten labels 'ant' (near the right knee) and 'L middle nail' circled?",
+   "response_format": "Return exactly: ant_label_circled=<boolean>; l_middle_nail_circled=<boolean>",
+   "gold_answer": "ant_label_circled=true; l_middle_nail_circled=false",
+   "gold_dict": {
+    "ant_label_circled": true,
+    "l_middle_nail_circled": false
+   },
+   "capabilities": [
+    "circled_choice"
+   ]
+  },
+  {
+   "question_id": "medical_healthcare_q72",
+   "source_file": "medical_healthcare_32",
+   "domain": "medical_healthcare",
+   "question": "What is the revision code printed in the footer of the document?",
+   "response_format": "Return exactly: revision_code=<text>",
+   "gold_answer": "revision_code=(REV. 9/23)",
+   "gold_dict": {
+    "revision_code": "(REV. 9/23)"
+   },
+   "capabilities": [
+    "field_value_pairing",
+    "scanned_form"
+   ]
+  },
+  {
+   "question_id": "medical_healthcare_q77",
+   "source_file": "medical_healthcare_35",
+   "domain": "medical_healthcare",
+   "question": "In the header of the MICROSCOPIC REPORT, is the arrow pointing to the case number (2023-14789) filled or unfilled?",
+   "response_format": "Return exactly: arrow_mark_status=<filled|unfilled>",
+   "gold_answer": "arrow_mark_status=filled",
+   "gold_dict": {
+    "arrow_mark_status": "filled"
+   },
+   "capabilities": [
+    "filled_bubble"
+   ]
+  },
+  {
+   "question_id": "medical_healthcare_q78",
+   "source_file": "medical_healthcare_35",
+   "domain": "medical_healthcare",
+   "question": "From the 'Slide Key' section, please provide the slide numbers listed for the Heart and the Lungs.",
+   "response_format": "Return exactly: heart_slide_number=<text>; lungs_slide_numbers=<text>",
+   "gold_answer": "heart_slide_number=5/5; lungs_slide_numbers=1-3/5",
+   "gold_dict": {
+    "heart_slide_number": "5/5",
+    "lungs_slide_numbers": "1-3/5"
+   },
+   "capabilities": [
+    "field_value_pairing",
+    "line_binding",
+    "repeated_records"
+   ]
+  },
+  {
+   "question_id": "medical_healthcare_q79",
+   "source_file": "medical_healthcare_35",
+   "domain": "medical_healthcare",
+   "question": "In the first bullet point of the Diagnosis section, what is the medical condition listed before the comma and what is the organ listed after the comma?",
+   "response_format": "Return exactly: first_diagnosis_condition=<text>; first_diagnosis_organ=<text>",
+   "gold_answer": "first_diagnosis_condition=Emphysema; first_diagnosis_organ=lungs",
+   "gold_dict": {
+    "first_diagnosis_condition": "Emphysema",
+    "first_diagnosis_organ": "lungs"
+   },
+   "capabilities": [
+    "column_alignment",
+    "field_value_pairing",
+    "line_binding"
+   ]
+  },
+  {
+   "question_id": "medical_healthcare_q86",
+   "source_file": "medical_healthcare_38",
+   "domain": "medical_healthcare",
+   "question": "From the header of the Patient Test Report, please provide the Patient ID and the Phone number.",
+   "response_format": "Return exactly: patient_id=<text>; phone_number=<text>",
+   "gold_answer": "patient_id=2023.14789; phone_number=323-343-0530",
+   "gold_dict": {
+    "patient_id": "2023.14789",
+    "phone_number": "323-343-0530"
+   },
+   "capabilities": [
+    "blank_field",
+    "field_value_pairing",
+    "parallel_columns",
+    "scanned_form"
+   ]
+  },
+  {
+   "question_id": "medical_healthcare_q87",
+   "source_file": "medical_healthcare_38",
+   "domain": "medical_healthcare",
+   "question": "In the results table of the Patient Test Report, what are the Reference Ranges listed for the K and Glu tests?",
+   "response_format": "Return exactly: k_reference_range=<text>; glu_reference_range=<text>",
+   "gold_answer": "k_reference_range=3.5 — 4.900; glu_reference_range=70 — 105",
+   "gold_dict": {
+    "k_reference_range": "3.5 — 4.900",
+    "glu_reference_range": "70 — 105"
+   },
+   "capabilities": [
+    "row_binding",
+    "table_structure"
+   ]
+  },
+  {
+   "question_id": "medical_healthcare_q5",
+   "source_file": "medical_healthcare_4",
+   "domain": "medical_healthcare",
+   "question": "In question 13, under the '(South Africa only)' section, please provide the circled value for item 'i. Self Pay'.",
+   "response_format": "Return exactly: self_pay_value=<0|1|null>",
+   "gold_answer": "self_pay_value=null",
+   "gold_dict": {
+    "self_pay_value": null
+   },
+   "capabilities": [
+    "filled_bubble"
+   ]
+  },
+  {
+   "question_id": "medical_healthcare_q6",
+   "source_file": "medical_healthcare_4",
+   "domain": "medical_healthcare",
+   "question": "In section 6, 'Do you currently have:', please provide the selection state for item 'a. Electricity' and indicate if the 'YES' option is circled for item 'b. Working phone service or cell phone service'.",
+   "response_format": "Return exactly: electricity_selection_state=<boolean>; phone_service_yes_circled=<boolean>",
+   "gold_answer": "electricity_selection_state=false; phone_service_yes_circled=false",
+   "gold_dict": {
+    "electricity_selection_state": false,
+    "phone_service_yes_circled": false
+   },
+   "capabilities": [
+    "filled_bubble"
+   ]
+  },
+  {
+   "question_id": "medical_healthcare_q165",
+   "source_file": "medical_healthcare_4",
+   "domain": "medical_healthcare",
+   "question": "In the 'Coding Key' box at the bottom right of the page, what are the three numeric codes and their corresponding meanings?",
+   "response_format": "Return exactly: code1=<integer>; meaning1=<text>; code2=<integer>; meaning2=<text>; code3=<integer>; meaning3=<text>",
+   "gold_answer": "code1=-7; meaning1=Don't Know; code2=-8; meaning2=Refused to Answer; code3=-9; meaning3=Does Not Apply",
+   "gold_dict": {
+    "code1": -7,
+    "meaning1": "Don't Know",
+    "code2": -8,
+    "meaning2": "Refused to Answer",
+    "code3": -9,
+    "meaning3": "Does Not Apply"
+   },
+   "capabilities": []
+  },
+  {
+   "question_id": "medical_healthcare_q89",
+   "source_file": "medical_healthcare_40",
+   "domain": "medical_healthcare",
+   "question": "From the Toxicology Report header, what is the date and time the report was issued and the complete address listed in the 'To:' field?",
+   "response_format": "Return exactly: report_issued_date_time=<text>; to_address=<text>",
+   "gold_answer": "report_issued_date_time=11/13/2023 18:19; to_address=10139 Los Angeles County Medical Examiner 1104 N. Mission Road Los Angeles, CA 90033",
+   "gold_dict": {
+    "report_issued_date_time": "11/13/2023 18:19",
+    "to_address": "10139 Los Angeles County Medical Examiner 1104 N. Mission Road Los Angeles, CA 90033"
+   },
+   "capabilities": [
+    "blank_field",
+    "field_value_pairing",
+    "parallel_columns"
+   ]
+  },
+  {
+   "question_id": "medical_healthcare_q90",
+   "source_file": "medical_healthcare_40",
+   "domain": "medical_healthcare",
+   "question": "In the 'Positive Findings:' table, what is the Matrix Source listed for the analyte Buprenorphine - Free?",
+   "response_format": "Return exactly: buprenorphine_free_matrix_source=<text>",
+   "gold_answer": "buprenorphine_free_matrix_source=001 - Heart Blood",
+   "gold_dict": {
+    "buprenorphine_free_matrix_source": "001 - Heart Blood"
+   },
+   "capabilities": [
+    "column_alignment",
+    "row_binding",
+    "table_structure"
+   ]
+  },
+  {
+   "question_id": "medical_healthcare_q91",
+   "source_file": "medical_healthcare_40",
+   "domain": "medical_healthcare",
+   "question": "In the 'Testing Requested:' table, what is the Test Name listed for test code 0801B?",
+   "response_format": "Return exactly: test_0801b_name=<text>",
+   "gold_answer": "test_0801b_name=Buprenorphine and Metabolite - Free (Unconjugated), Blood",
+   "gold_dict": {
+    "test_0801b_name": "Buprenorphine and Metabolite - Free (Unconjugated), Blood"
+   },
+   "capabilities": [
+    "column_alignment",
+    "field_value_pairing",
+    "line_binding"
+   ]
+  },
+  {
+   "question_id": "medical_healthcare_q92",
+   "source_file": "medical_healthcare_40",
+   "domain": "medical_healthcare",
+   "question": "In the 'Specimens Received:' table, what is the Volume/Mass listed for ID 001?",
+   "response_format": "Return exactly: specimen_001_volume_mass=<text>",
+   "gold_answer": "specimen_001_volume_mass=3 mL",
+   "gold_dict": {
+    "specimen_001_volume_mass": "3 mL"
+   },
+   "capabilities": [
+    "column_alignment",
+    "field_value_pairing",
+    "line_binding"
+   ]
+  },
+  {
+   "question_id": "medical_healthcare_q93",
+   "source_file": "medical_healthcare_41",
+   "domain": "medical_healthcare",
+   "question": "In the 'Multiplex Respiratory Panel PCR w/Reflex' section, please provide the test results and reference range for Adenovirus and Coronavirus 229E, as well as the result date and time for Coronavirus OC43.",
+   "response_format": "Return exactly: adenovirus_result_range=<text>; coronavirus_229e_result_range=<text>; coronavirus_oc43_date_time=<text>",
+   "gold_answer": "adenovirus_result_range=NOT DETECTED, NDETEC; coronavirus_229e_result_range=NOT DETECTED, NDETEC; coronavirus_oc43_date_time=10/30/2023,13:23",
+   "gold_dict": {
+    "adenovirus_result_range": "NOT DETECTED, NDETEC",
+    "coronavirus_229e_result_range": "NOT DETECTED, NDETEC",
+    "coronavirus_oc43_date_time": "10/30/2023,13:23"
+   },
+   "capabilities": [
+    "line_binding",
+    "repeated_labels",
+    "repeated_records",
+    "row_binding",
+    "table_structure"
+   ]
+  },
+  {
+   "question_id": "medical_healthcare_q94",
+   "source_file": "medical_healthcare_41",
+   "domain": "medical_healthcare",
+   "question": "For the 'SARS CoV 2 NAAT' test section, what is the full text listed under the 'TEST RESULTS' column?",
+   "response_format": "Return exactly: sars_cov_2_naat_results=<text>",
+   "gold_answer": "sars_cov_2_naat_results=REQUEST CREDITED. DUPLICATE ORDER.THE RESPIRATORY PCR PANEL ALSO TESTS FOR SARSCOV2.",
+   "gold_dict": {
+    "sars_cov_2_naat_results": "REQUEST CREDITED. DUPLICATE ORDER.THE RESPIRATORY PCR PANEL ALSO TESTS FOR SARSCOV2."
+   },
+   "capabilities": [
+    "column_alignment",
+    "multi_field_reasoning"
+   ]
+  },
+  {
+   "question_id": "medical_healthcare_q95",
+   "source_file": "medical_healthcare_41",
+   "domain": "medical_healthcare",
+   "question": "From the footer of the document, what is the value printed for 'ACCOUNT NO.:'?",
+   "response_format": "Return exactly: account_no=<text>",
+   "gold_answer": "account_no=LACCO20231",
+   "gold_dict": {
+    "account_no": "LACCO20231"
+   },
+   "capabilities": [
+    "field_value_pairing",
+    "form_region",
+    "parallel_columns"
+   ]
+  },
+  {
+   "question_id": "medical_healthcare_q96",
+   "source_file": "medical_healthcare_42",
+   "domain": "medical_healthcare",
+   "question": "From the first row of the substance collection list (buprenorphine collected on 2023-10-28), extract the substance name and the investigator's name.",
+   "response_format": "Return exactly: substance_name=<text>; investigator_name=<text>",
+   "gold_answer": "substance_name=buprenorphine; investigator_name=Hertzog, Jennifer",
+   "gold_dict": {
+    "substance_name": "buprenorphine",
+    "investigator_name": "Hertzog, Jennifer"
+   },
+   "capabilities": [
+    "field_value_pairing",
+    "line_binding",
+    "repeated_records"
+   ]
+  },
+  {
+   "question_id": "medical_healthcare_q97",
+   "source_file": "medical_healthcare_42",
+   "domain": "medical_healthcare",
+   "question": "In the reviewer section, what is the Reviewed Date/Time associated with Earl, Aimee?",
+   "response_format": "Return exactly: reviewed_date_time=<text>",
+   "gold_answer": "reviewed_date_time=10/29/2023 at 10:54:00",
+   "gold_dict": {
+    "reviewed_date_time": "10/29/2023 at 10:54:00"
+   },
+   "capabilities": [
+    "column_alignment",
+    "field_value_pairing",
+    "parallel_columns"
+   ]
+  },
+  {
+   "question_id": "medical_healthcare_q10",
+   "source_file": "medical_healthcare_7",
+   "domain": "medical_healthcare",
+   "question": "From the 'IRB use only' table located under the 'Emory University IRB' header, please provide the checkbox states for the following rows and columns:",
+   "response_format": "Return exactly: bone_marrow_aspirate_col_2=<boolean>; research_samples_col_4=<text>",
+   "gold_answer": "bone_marrow_aspirate_col_2=true; research_samples_col_4=X",
+   "gold_dict": {
+    "bone_marrow_aspirate_col_2": true,
+    "research_samples_col_4": "X"
+   },
+   "capabilities": [
+    "checkbox_state",
+    "multi_column_grid",
+    "row_binding"
+   ]
+  },
+  {
+   "question_id": "medical_healthcare_q11",
+   "source_file": "medical_healthcare_7",
+   "domain": "medical_healthcare",
+   "question": "From the footer of the document, please extract the protocol identifier and the IRB form number.",
+   "response_format": "Return exactly: protocol=<text>; irb_form_number=<text>",
+   "gold_answer": "protocol=Winship 2176-11; irb_form_number=02242012",
+   "gold_dict": {
+    "protocol": "Winship 2176-11",
+    "irb_form_number": "02242012"
+   },
+   "capabilities": [
+    "column_alignment",
+    "field_value_pairing",
+    "line_binding"
+   ]
+  },
+  {
+   "question_id": "mortgage_q108",
+   "source_file": "mortgage_46",
+   "domain": "mortgage",
+   "question": "In the 'Hazard Zone - USGS Lava Flow Zone' map within the Site Exhibits section, what is the title printed above the map, what text label indicates the property location, and what is the name of the body of water located south of the landmass?",
+   "response_format": "Return exactly: map_title=<text>; property_label=<text>; body_of_water=<text>",
+   "gold_answer": "map_title=Hazard Zone - USGS Lava Flow Zone; property_label=SUBJECT; body_of_water=PACIFIC OCEAN",
+   "gold_dict": {
+    "map_title": "Hazard Zone - USGS Lava Flow Zone",
+    "property_label": "SUBJECT",
+    "body_of_water": "PACIFIC OCEAN"
+   },
+   "capabilities": [
+    "figure_caption",
+    "figure_content"
+   ]
+  },
+  {
+   "question_id": "mortgage_q109",
+   "source_file": "mortgage_46",
+   "domain": "mortgage",
+   "question": "In the footer of the document, what is the number listed for the Appraisal Version?",
+   "response_format": "Return exactly: appraisal_version=<text>",
+   "gold_answer": "appraisal_version=#3",
+   "gold_dict": {
+    "appraisal_version": "#3"
+   },
+   "capabilities": [
+    "column_alignment",
+    "field_value_pairing",
+    "form_region"
+   ]
+  },
+  {
+   "question_id": "mortgage_q110",
+   "source_file": "mortgage_47",
+   "domain": "mortgage",
+   "question": "In the Mechanical System Details table, what is the Detail listed for the Heating system?",
+   "response_format": "Return exactly: heating_detail=<text>",
+   "gold_answer": "heating_detail=Typical for Market",
+   "gold_dict": {
+    "heating_detail": "Typical for Market"
+   },
+   "capabilities": [
+    "blank_field",
+    "column_alignment",
+    "multi_column_grid",
+    "row_binding"
+   ]
+  },
+  {
+   "question_id": "mortgage_q111",
+   "source_file": "mortgage_47",
+   "domain": "mortgage",
+   "question": "From the Exterior Features table, please provide the details for the Foundation and the Roof.",
+   "response_format": "Return exactly: foundation_detail=<text>; roof_detail=<text>",
+   "gold_answer": "foundation_detail=Metal | Post and Pier; roof_detail=Metal Estimated Age: 20 or more years",
+   "gold_dict": {
+    "foundation_detail": "Metal | Post and Pier",
+    "roof_detail": "Metal Estimated Age: 20 or more years"
+   },
+   "capabilities": [
+    "line_binding",
+    "parallel_columns",
+    "repeated_records",
+    "row_binding",
+    "table_structure"
+   ]
+  },
+  {
+   "question_id": "mortgage_q112",
+   "source_file": "mortgage_47",
+   "domain": "mortgage",
+   "question": "In the 'Subject Property Units in' table, what is the Year Built?",
+   "response_format": "Return exactly: year_built=<text>",
+   "gold_answer": "year_built=1985",
+   "gold_dict": {
+    "year_built": "1985"
+   },
+   "capabilities": [
+    "field_value_pairing",
+    "form_region",
+    "parallel_columns"
+   ]
+  },
+  {
+   "question_id": "mortgage_q122",
+   "source_file": "mortgage_52",
+   "domain": "mortgage",
+   "question": "In the Revision History table, for the revision dated 10/07/2019, what are the URAR Section and the Description?",
+   "response_format": "Return exactly: urar_section=<text>; description=<text>",
+   "gold_answer": "urar_section=Assignment Information; description=Corrected borrower name",
+   "gold_dict": {
+    "urar_section": "Assignment Information",
+    "description": "Corrected borrower name"
+   },
+   "capabilities": [
+    "column_alignment",
+    "row_binding"
+   ]
+  },
+  {
+   "question_id": "mortgage_q123",
+   "source_file": "mortgage_52",
+   "domain": "mortgage",
+   "question": "From the page footer, what are the Appraisal Version and the Appraiser Reference ID?",
+   "response_format": "Return exactly: appraisal_version=<text>; appraiser_reference_id=<text>",
+   "gold_answer": "appraisal_version=#3; appraiser_reference_id=12345HI",
+   "gold_dict": {
+    "appraisal_version": "#3",
+    "appraiser_reference_id": "12345HI"
+   },
+   "capabilities": [
+    "field_value_pairing",
+    "small_text"
+   ]
+  },
+  {
+   "question_id": "mortgage_q136",
+   "source_file": "mortgage_60",
+   "domain": "mortgage",
+   "question": "In the Assignment Information section, was a Property Data Report used in lieu of an inspection?",
+   "response_format": "Return exactly: property_data_report_used_in_lieu_of_inspection=<boolean>",
+   "gold_answer": "property_data_report_used_in_lieu_of_inspection=false",
+   "gold_dict": {
+    "property_data_report_used_in_lieu_of_inspection": false
+   },
+   "capabilities": [
+    "checkbox_state",
+    "handdrawn_check"
+   ]
+  },
+  {
+   "question_id": "mortgage_q137",
+   "source_file": "mortgage_60",
+   "domain": "mortgage",
+   "question": "In the Contact Information section under Lender, what is the full company address?",
+   "response_format": "Return exactly: lender_company_address=<text>",
+   "gold_answer": "lender_company_address=400 Apple Ln Anytown, IL 54321",
+   "gold_dict": {
+    "lender_company_address": "400 Apple Ln Anytown, IL 54321"
+   },
+   "capabilities": [
+    "field_value_pairing",
+    "multi_field_reasoning",
+    "parallel_columns",
+    "repeated_labels"
+   ]
+  },
+  {
+   "question_id": "mortgage_q138",
+   "source_file": "mortgage_60",
+   "domain": "mortgage",
+   "question": "In the Subject Property section, is the 'Yes' checkbox for 'New Construction' marked?",
+   "response_format": "Return exactly: new_construction_yes_marked=<boolean>",
+   "gold_answer": "new_construction_yes_marked=true",
+   "gold_dict": {
+    "new_construction_yes_marked": true
+   },
+   "capabilities": [
+    "checkbox_state",
+    "handdrawn_check"
+   ]
+  },
+  {
+   "question_id": "mortgage_q139",
+   "source_file": "mortgage_60",
+   "domain": "mortgage",
+   "question": "From the document footer, please provide the Client Reference ID and the Appraiser Reference ID.",
+   "response_format": "Return exactly: client_reference_id=<text>; appraiser_reference_id=<text>",
+   "gold_answer": "client_reference_id=AA-4456767; appraiser_reference_id=123456",
+   "gold_dict": {
+    "client_reference_id": "AA-4456767",
+    "appraiser_reference_id": "123456"
+   },
+   "capabilities": [
+    "field_value_pairing",
+    "multi_field_reasoning",
+    "parallel_columns",
+    "repeated_labels"
+   ]
+  },
+  {
+   "question_id": "mortgage_q149",
+   "source_file": "mortgage_65",
+   "domain": "mortgage",
+   "question": "In the 'Project Factors and Impact to Value/Marketability' table, please provide the Detail for the 'Incomplete Project' and 'Unit Transfer Fees' factors.",
+   "response_format": "Return exactly: incomplete_project_detail=<text>; unit_transfer_fees_detail=<number>",
+   "gold_answer": "incomplete_project_detail=Landscaping; unit_transfer_fees_detail=3000",
+   "gold_dict": {
+    "incomplete_project_detail": "Landscaping",
+    "unit_transfer_fees_detail": 3000
+   },
+   "capabilities": [
+    "column_alignment",
+    "row_binding"
+   ]
+  },
+  {
+   "question_id": "mortgage_q150",
+   "source_file": "mortgage_65",
+   "domain": "mortgage",
+   "question": "In the Cooperative Information section, is the 'Yes' checkbox for Project Blanket Financing marked?",
+   "response_format": "Return exactly: project_blanket_financing_yes_marked=<Yes|No|both|null>",
+   "gold_answer": "project_blanket_financing_yes_marked=Yes",
+   "gold_dict": {
+    "project_blanket_financing_yes_marked": "Yes"
+   },
+   "capabilities": [
+    "checkbox_state",
+    "handdrawn_check"
+   ]
+  },
+  {
+   "question_id": "mortgage_q157",
+   "source_file": "mortgage_69",
+   "domain": "mortgage",
+   "question": "In the 'Invoice Information' section, what is the retailer name and whether the home was purchased from a retailer?",
+   "response_format": "Return exactly: retailer_name=<text>; purchased_from_retailer=<boolean>",
+   "gold_answer": "retailer_name=Good Deal Manufactured Homes; purchased_from_retailer=true",
+   "gold_dict": {
+    "retailer_name": "Good Deal Manufactured Homes",
+    "purchased_from_retailer": true
+   },
+   "capabilities": [
+    "field_value_pairing",
+    "line_binding",
+    "multi_field_reasoning"
+   ]
+  },
+  {
+   "question_id": "mortgage_q158",
+   "source_file": "mortgage_69",
+   "domain": "mortgage",
+   "question": "In the 'HUD Data Plate' exhibit, which zone is shaded on the map labeled 'HOME CONSTRUCTED FOR'?",
+   "response_format": "Return exactly: home_constructed_for_zone=<Zone I|Zone II|Zone III>",
+   "gold_answer": "home_constructed_for_zone=Zone III",
+   "gold_dict": {
+    "home_constructed_for_zone": "Zone III"
+   },
+   "capabilities": [
+    "filled_bubble"
+   ]
+  },
+  {
+   "question_id": "mortgage_q159",
+   "source_file": "mortgage_69",
+   "domain": "mortgage",
+   "question": "In the Manufactured Home Exhibits section, what is the title printed above the second image of a red certification tag?",
+   "response_format": "Return exactly: bottom_right_exhibit_label=<text>",
+   "gold_answer": "bottom_right_exhibit_label=HUD Certification Label",
+   "gold_dict": {
+    "bottom_right_exhibit_label": "HUD Certification Label"
+   },
+   "capabilities": [
+    "multi_column_grid",
+    "parallel_columns",
+    "repeated_labels"
+   ]
+  },
+  {
+   "question_id": "mortgage_q182",
+   "source_file": "mortgage_82",
+   "domain": "mortgage",
+   "question": "From the 'Property Boundaries - Plat Map' section, please provide the title of the map figure, the lot number that is shaded as the subject property, the GF value for that specific parcel (67), and the vertical text printed along the alleyway to the left of parcels 67-72.",
+   "response_format": "Return exactly: map_title=<text>; shaded_lot_number=<text>; parcel_67_gf_value=<number>; alleyway_vertical_text=<text>",
+   "gold_answer": "map_title=Property Boundaries - Plat Map; shaded_lot_number=67; parcel_67_gf_value=353.5; alleyway_vertical_text=PRIVATE ALLEY",
+   "gold_dict": {
+    "map_title": "Property Boundaries - Plat Map",
+    "shaded_lot_number": "67",
+    "parcel_67_gf_value": 353.5,
+    "alleyway_vertical_text": "PRIVATE ALLEY"
+   },
+   "capabilities": [
+    "figure_caption",
+    "figure_content",
+    "filled_bubble"
+   ]
+  },
+  {
+   "question_id": "mortgage_q183",
+   "source_file": "mortgage_82",
+   "domain": "mortgage",
+   "question": "In the footer of the document, what date is printed directly below the 'Fannie Mae | Freddie Mac' label?",
+   "response_format": "Return exactly: fannie_mae_freddie_mac_date=<text>",
+   "gold_answer": "fannie_mae_freddie_mac_date=September 2024",
+   "gold_dict": {
+    "fannie_mae_freddie_mac_date": "September 2024"
+   },
+   "capabilities": [
+    "column_alignment",
+    "field_value_pairing",
+    "parallel_columns"
+   ]
+  },
+  {
+   "question_id": "mortgage_q184",
+   "source_file": "mortgage_83",
+   "domain": "mortgage",
+   "question": "From the Sketch section, what are the room labels listed within the Level 2 floor plan and what is the square footage listed for Level 1?",
+   "response_format": "Return exactly: level_2_room_labels=<text>; level_1_sq_ft=<number>",
+   "gold_answer": "level_2_room_labels=Bath, Bath, Bedroom, Bedroom, Bedroom, Bedroom; level_1_sq_ft=1960",
+   "gold_dict": {
+    "level_2_room_labels": "Bath, Bath, Bedroom, Bedroom, Bedroom, Bedroom",
+    "level_1_sq_ft": 1960
+   },
+   "capabilities": [
+    "figure_content",
+    "form_region",
+    "line_binding",
+    "small_text"
+   ]
+  },
+  {
+   "question_id": "mortgage_q185",
+   "source_file": "mortgage_83",
+   "domain": "mortgage",
+   "question": "In the footer, what is the number listed after 'Appraisal Version'?",
+   "response_format": "Return exactly: appraisal_version_number=<text>",
+   "gold_answer": "appraisal_version_number=#1",
+   "gold_dict": {
+    "appraisal_version_number": "#1"
+   },
+   "capabilities": [
+    "column_alignment",
+    "field_value_pairing",
+    "form_region"
+   ]
+  },
+  {
+   "question_id": "mortgage_q192",
+   "source_file": "mortgage_88",
+   "domain": "mortgage",
+   "question": "From the SUMMARY section, please provide the Appraiser Name.",
+   "response_format": "Return exactly: appraiser_name=<text>",
+   "gold_answer": "appraiser_name=John Appraiser",
+   "gold_dict": {
+    "appraiser_name": "John Appraiser"
+   },
+   "capabilities": [
+    "column_alignment",
+    "parallel_columns"
+   ]
+  },
+  {
+   "question_id": "mortgage_q193",
+   "source_file": "mortgage_88",
+   "domain": "mortgage",
+   "question": "In the Property Description section, what is the placeholder text in the photo box, and are the 'Yes' checkboxes marked for Condominium and Condop?",
+   "response_format": "Return exactly: photo_placeholder_text=<text>; condop_yes_checked=<boolean>; condominium_yes_checked=<boolean>",
+   "gold_answer": "photo_placeholder_text=This is where the Dwelling Front photo would display.; condop_yes_checked=false; condominium_yes_checked=false",
+   "gold_dict": {
+    "photo_placeholder_text": "This is where the Dwelling Front photo would display.",
+    "condop_yes_checked": false,
+    "condominium_yes_checked": false
+   },
+   "capabilities": [
+    "checkbox_state",
+    "field_value_pairing",
+    "form_region",
+    "parallel_columns",
+    "row_binding"
+   ]
+  },
+  {
+   "question_id": "mortgage_q208",
+   "source_file": "mortgage_95",
+   "domain": "mortgage",
+   "question": "In the Sales Comparison Approach grid, please provide the 'Baths - Full | Half' for the Subject and Comparable #1, the Year Built adjustment for Comparable #1, and the Net Adjustment (Total) for Comparable #3.",
+   "response_format": "Return exactly: subject_baths=<text>; comp1_baths=<text>; comp1_year_built_adjustment=<number>; comp3_net_adjustment_total=<text>",
+   "gold_answer": "subject_baths=2 | 0; comp1_baths=2 | 0; comp1_year_built_adjustment=0; comp3_net_adjustment_total=$(11,400)",
+   "gold_dict": {
+    "subject_baths": "2 | 0",
+    "comp1_baths": "2 | 0",
+    "comp1_year_built_adjustment": 0,
+    "comp3_net_adjustment_total": "$(11,400)"
+   },
+   "capabilities": [
+    "blank_field",
+    "column_alignment",
+    "field_value_pairing",
+    "multi_field_reasoning",
+    "row_binding",
+    "total_row"
+   ]
+  },
+  {
+   "question_id": "mortgage_q209",
+   "source_file": "mortgage_95",
+   "domain": "mortgage",
+   "question": "In the 'Quality and Condition' section for Comparable #1, what are the Quality and Condition ratings listed under the 'Exterior Quality and Condition' subsection?",
+   "response_format": "Return exactly: comp1_exterior_quality_condition=<text>",
+   "gold_answer": "comp1_exterior_quality_condition=Q4, C3",
+   "gold_dict": {
+    "comp1_exterior_quality_condition": "Q4, C3"
+   },
+   "capabilities": [
+    "repeated_labels",
+    "repeated_records",
+    "row_binding"
+   ]
+  },
+  {
+   "question_id": "mortgage_q210",
+   "source_file": "mortgage_96",
+   "domain": "mortgage",
+   "question": "From the 'Abbreviations Used in Data Standardization Text' table, provide the full name for 'CtySky', the abbreviation for 'Acres', and the details (Abbreviation, Full Name, and Fields) for the row immediately following 'WtrFr'.",
+   "response_format": "Return exactly: ctysky_full_name=<text>; acres_abbreviation=<text>; row_after_wtrfr_details=<text>",
+   "gold_answer": "ctysky_full_name=City View Skyline View; acres_abbreviation=ac; row_after_wtrfr_details=Wtr, Water View, View",
+   "gold_dict": {
+    "ctysky_full_name": "City View Skyline View",
+    "acres_abbreviation": "ac",
+    "row_after_wtrfr_details": "Wtr, Water View, View"
+   },
+   "capabilities": [
+    "column_alignment",
+    "form_region",
+    "repeated_labels",
+    "row_binding",
+    "small_text",
+    "table_structure"
+   ]
+  },
+  {
+   "question_id": "mortgage_q211",
+   "source_file": "mortgage_96",
+   "domain": "mortgage",
+   "question": "What are the UAD Version date and the full software information text printed in the footer?",
+   "response_format": "Return exactly: uad_version_date=<text>; software_info_text=<text>",
+   "gold_answer": "uad_version_date=9/2011; software_info_text=Form UADDEFINE - \"TOTAL\" appraisal software by a la mode, inc. - 1-800-ALAMODE",
+   "gold_dict": {
+    "uad_version_date": "9/2011",
+    "software_info_text": "Form UADDEFINE - \"TOTAL\" appraisal software by a la mode, inc. - 1-800-ALAMODE"
+   },
+   "capabilities": [
+    "field_value_pairing",
+    "small_text"
+   ]
+  },
+  {
+   "question_id": "mortgage_q215",
+   "source_file": "mortgage_98",
+   "domain": "mortgage",
+   "question": "In Section 8, under 'The Demographic Information was provided through:', which of the following options are selected?",
+   "response_format": "Return exactly: email_or_internet=<boolean>; fax_or_mail=<boolean>",
+   "gold_answer": "email_or_internet=false; fax_or_mail=false",
+   "gold_dict": {
+    "email_or_internet": false,
+    "fax_or_mail": false
+   },
+   "capabilities": [
+    "filled_bubble"
+   ]
+  },
+  {
+   "question_id": "mortgage_q216",
+   "source_file": "mortgage_98",
+   "domain": "mortgage",
+   "question": "In the section 'To Be Completed by Financial Institution', is the 'NO' bubble filled for the question 'Was the ethnicity of the Borrower collected on the basis of visual observation or surname?'?",
+   "response_format": "Return exactly: ethnicity_visual_observation_no=<Yes|No|both|null>",
+   "gold_answer": "ethnicity_visual_observation_no=No",
+   "gold_dict": {
+    "ethnicity_visual_observation_no": "No"
+   },
+   "capabilities": [
+    "filled_bubble"
+   ]
+  },
+  {
+   "question_id": "mortgage_q217",
+   "source_file": "mortgage_98",
+   "domain": "mortgage",
+   "question": "In Section 7: Military Service, is the 'NO' bubble filled for the question 'Did you (or your deceased spouse) ever serve, or are you currently serving, in the United States Armed Forces?'",
+   "response_format": "Return exactly: military_service_no=<Yes|No|both|null>",
+   "gold_answer": "military_service_no=null",
+   "gold_dict": {
+    "military_service_no": null
+   },
+   "capabilities": [
+    "filled_bubble"
+   ]
+  },
+  {
+   "question_id": "supply_chain_q46",
+   "source_file": "supply_chain_19",
+   "domain": "supply_chain",
+   "question": "From TABLE 3-4-3, what is the number of units to randomly select for inspection when the total number of inspectional units is 14-15 and 886-200,000?",
+   "response_format": "Return exactly: units_to_inspect_14_15=<number>; units_to_inspect_886_200000=<number>",
+   "gold_answer": "units_to_inspect_14_15=13; units_to_inspect_886_200000=29",
+   "gold_dict": {
+    "units_to_inspect_14_15": 13,
+    "units_to_inspect_886_200000": 29
+   },
+   "capabilities": [
+    "column_alignment",
+    "field_value_pairing",
+    "row_binding"
+   ]
+  },
+  {
+   "question_id": "supply_chain_q47",
+   "source_file": "supply_chain_19",
+   "domain": "supply_chain",
+   "question": "In the 'Seed' section, what is the blue bolded text link and its corresponding page number reference?",
+   "response_format": "Return exactly: blue_bolded_link_text=<text>; referenced_page_number=<text>",
+   "gold_answer": "blue_bolded_link_text=Commodity • Seed; referenced_page_number=page 4-4-1",
+   "gold_dict": {
+    "blue_bolded_link_text": "Commodity • Seed",
+    "referenced_page_number": "page 4-4-1"
+   },
+   "capabilities": [
+    "field_value_pairing",
+    "form_region",
+    "line_binding",
+    "multi_field_reasoning"
+   ]
+  },
+  {
+   "question_id": "supply_chain_q48",
+   "source_file": "supply_chain_19",
+   "domain": "supply_chain",
+   "question": "In the paragraph following the NOTICE box, what is the page reference number listed immediately after the link 'Step 3: Inspect the Commodity'?",
+   "response_format": "Return exactly: step_3_page_reference=<text>",
+   "gold_answer": "step_3_page_reference=page-3-4-5",
+   "gold_dict": {
+    "step_3_page_reference": "page-3-4-5"
+   },
+   "capabilities": [
+    "field_value_pairing",
+    "form_region",
+    "multi_field_reasoning"
+   ]
+  }
+ ]
+}

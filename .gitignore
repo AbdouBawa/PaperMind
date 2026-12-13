@@ -33,3 +33,13 @@ frontend/coverage/
 # KI-Setup wird eingecheckt (.claude/skills, settings.json), nur persönliche Einstellungen nicht
 .claude/settings.local.json
 CLAUDE.local.md
+
+# Testdaten (groß, Rechte teils ungeklärt), Beschreibung und JSON-Listen bleiben
+backend/data/testsets/realdoc-bench/docs/
+backend/data/testsets/fatura/images/
+backend/data/testsets/fatura/annotations/
+backend/data/testsets/real5-omnidocbench/Skew/
+backend/data/testsets/real5-omnidocbench/Illumination/
+
+# Messung (Zwischenstände, Docling-Dateien)
+backend/data/messung/

@@ -1,0 +1,816 @@
+[
+ {
+  "document_id": "finance_107",
+  "file_name": "docs/finance_107.pdf",
+  "category": "finance",
+  "sha256": "381ad8d4121591ab12cebfc66bd0422c09ca135ae241b13d2b1fab6deefebe50",
+  "collected_by": "Extend",
+  "source": {
+   "url": "https://archive.org/download/doc-cw-857/DOC-CW-857.pdf",
+   "type": "original_document",
+   "match": "collection_record",
+   "page": 3,
+   "availability": "accessible"
+  },
+  "ai_status": "collected_real_document",
+  "source_rights": {
+   "license": null,
+   "status": "not_established",
+   "url": null,
+   "scope": "original_source"
+  },
+  "document_license": null
+ },
+ {
+  "document_id": "finance_142",
+  "file_name": "docs/finance_142.pdf",
+  "category": "finance",
+  "sha256": "5c8c77b4eaf0d70b16c9f718d540bcf2a858da48f5a99de93b507e36ec1f58c8",
+  "collected_by": "Extend",
+  "source": {
+   "url": "https://www.oig.dhs.gov/sites/default/files/assets/Mgmt/OIG_11-114_Sep11.pdf",
+   "type": "original_document",
+   "match": "collection_record",
+   "page": 20,
+   "availability": "accessible"
+  },
+  "ai_status": "collected_real_document",
+  "source_rights": {
+   "license": null,
+   "status": "not_established",
+   "url": null,
+   "scope": "original_source"
+  },
+  "document_license": null
+ },
+ {
+  "document_id": "finance_143",
+  "file_name": "docs/finance_143.pdf",
+  "category": "finance",
+  "sha256": "ee3a7372571b5de85d16a3688325949af53a55982cf24edeeb6bd9203a0c868d",
+  "collected_by": "Extend",
+  "source": {
+   "url": "https://www.oig.dhs.gov/sites/default/files/assets/Mga/2017/oig-18-14-nov17.pdf",
+   "type": "original_document",
+   "match": "collection_record",
+   "page": 3,
+   "availability": "accessible"
+  },
+  "ai_status": "collected_real_document",
+  "source_rights": {
+   "license": null,
+   "status": "not_established",
+   "url": null,
+   "scope": "original_source"
+  },
+  "document_license": null
+ },
+ {
+  "document_id": "finance_155",
+  "file_name": "docs/finance_155.pdf",
+  "category": "finance",
+  "sha256": "8a1292418781b70444d7a3f6b6a92726caa12616986fb0ac31d3296a9590c07a",
+  "collected_by": "Extend",
+  "source": {
+   "url": "https://usdaoig.oversight.gov/sites/default/files/reports/2025-04/27801-0002-23_FR_508_FOIA_redacted_public.pdf",
+   "type": "original_document",
+   "match": "collection_record",
+   "page": 13,
+   "availability": "accessible"
+  },
+  "ai_status": "collected_real_document",
+  "source_rights": {
+   "license": null,
+   "status": "not_established",
+   "url": null,
+   "scope": "original_source"
+  },
+  "document_license": null
+ },
+ {
+  "document_id": "finance_165",
+  "file_name": "docs/finance_165.pdf",
+  "category": "finance",
+  "sha256": "ea67852178250456440946a00b36225fb14fa0636882f46394d5f9e649556ca7",
+  "collected_by": "Extend",
+  "source": {
+   "url": "https://www.berkshirehathaway.com/qtrly/1stqtr23.pdf",
+   "type": "original_document",
+   "match": "collection_record",
+   "page": 1,
+   "availability": "accessible"
+  },
+  "ai_status": "collected_real_document",
+  "source_rights": {
+   "license": null,
+   "status": "not_established",
+   "url": null,
+   "scope": "original_source"
+  },
+  "document_license": null
+ },
+ {
+  "document_id": "finance_58",
+  "file_name": "docs/finance_58.pdf",
+  "category": "finance",
+  "sha256": "e276943e29f73830c4a8b5bce0a0fa7ac4284a3aa2e370a1c775201d1151b85f",
+  "collected_by": "Extend",
+  "source": {
+   "url": "https://www.justice.gov/criminal/criminal-fraud/file/1315176/dl",
+   "type": "original_document",
+   "match": "collection_record",
+   "page": 9,
+   "availability": "accessible"
+  },
+  "ai_status": "collected_real_document",
+  "source_rights": {
+   "license": null,
+   "status": "not_established",
+   "url": null,
+   "scope": "original_source"
+  },
+  "document_license": null
+ },
+ {
+  "document_id": "finance_62",
+  "file_name": "docs/finance_62.pdf",
+  "category": "finance",
+  "sha256": "4a239838363544c02356f021193ff2b5d93377fd5cd14e829ae21499d4a2ae9b",
+  "collected_by": "Extend",
+  "source": {
+   "url": "https://www.justice.gov/criminal/criminal-fraud/file/1315226/dl",
+   "type": "original_document",
+   "match": "collection_record",
+   "page": 1,
+   "availability": "accessible"
+  },
+  "ai_status": "collected_real_document",
+  "source_rights": {
+   "license": null,
+   "status": "not_established",
+   "url": null,
+   "scope": "original_source"
+  },
+  "document_license": null
+ },
+ {
+  "document_id": "finance_73",
+  "file_name": "docs/finance_73.pdf",
+  "category": "finance",
+  "sha256": "8fe2678726762fe9d0883b4754ea1bcc3de40bff715c4996ded1dcfb91e8803f",
+  "collected_by": "Extend",
+  "source": {
+   "url": "https://cdn-dynmedia-1.microsoft.com/is/content/microsoftcorp/microsoft/msc/documents/presentations/CSR/Microsoft-2025-CDP-response.pdf",
+   "type": "original_document",
+   "match": "collection_record",
+   "page": 42,
+   "availability": "accessible"
+  },
+  "ai_status": "collected_real_document",
+  "source_rights": {
+   "license": null,
+   "status": "not_established",
+   "url": null,
+   "scope": "original_source"
+  },
+  "document_license": null
+ },
+ {
+  "document_id": "finance_82",
+  "file_name": "docs/finance_82.pdf",
+  "category": "finance",
+  "sha256": "5af50fcce51d8a2b41acc7c6a24e7d67795f2e14cb769189644c322e5b1a949a",
+  "collected_by": "Extend",
+  "source": {
+   "url": "https://docquery.fec.gov/pdf/152/202604159857696152/202604159857696152.pdf",
+   "type": "original_document",
+   "match": "collection_record",
+   "page": 18,
+   "availability": "accessible"
+  },
+  "ai_status": "collected_real_document",
+  "source_rights": {
+   "license": null,
+   "status": "not_established",
+   "url": null,
+   "scope": "original_source"
+  },
+  "document_license": null
+ },
+ {
+  "document_id": "finance_86",
+  "file_name": "docs/finance_86.pdf",
+  "category": "finance",
+  "sha256": "7e95718ba5155a9647dd8a11272489290412e11e2d4037490fdc21b191895bb5",
+  "collected_by": "Extend",
+  "source": {
+   "url": "https://docquery.fec.gov/pdf/152/202604159857696152/202604159857696152.pdf",
+   "type": "original_document",
+   "match": "collection_record",
+   "page": 46,
+   "availability": "accessible"
+  },
+  "ai_status": "collected_real_document",
+  "source_rights": {
+   "license": null,
+   "status": "not_established",
+   "url": null,
+   "scope": "original_source"
+  },
+  "document_license": null
+ },
+ {
+  "document_id": "finance_88",
+  "file_name": "docs/finance_88.pdf",
+  "category": "finance",
+  "sha256": "67fe9c3376b67db454f0c0bf46c6831afdde7f42398b0d20baa359d3f3e47ca1",
+  "collected_by": "Extend",
+  "source": {
+   "url": "https://docquery.fec.gov/pdf/152/202604159857696152/202604159857696152.pdf",
+   "type": "original_document",
+   "match": "collection_record",
+   "page": 113,
+   "availability": "accessible"
+  },
+  "ai_status": "collected_real_document",
+  "source_rights": {
+   "license": null,
+   "status": "not_established",
+   "url": null,
+   "scope": "original_source"
+  },
+  "document_license": null
+ },
+ {
+  "document_id": "finance_90",
+  "file_name": "docs/finance_90.pdf",
+  "category": "finance",
+  "sha256": "7e4a9d18689e8b4bff8640dfc14740dcd31bf4b93f039a4441afd55cdcc1d352",
+  "collected_by": "Extend",
+  "source": {
+   "url": "https://docquery.fec.gov/pdf/152/202604159857696152/202604159857696152.pdf",
+   "type": "original_document",
+   "match": "collection_record",
+   "page": 158,
+   "availability": "accessible"
+  },
+  "ai_status": "collected_real_document",
+  "source_rights": {
+   "license": null,
+   "status": "not_established",
+   "url": null,
+   "scope": "original_source"
+  },
+  "document_license": null
+ },
+ {
+  "document_id": "medical_healthcare_1",
+  "file_name": "docs/medical_healthcare_1.pdf",
+  "category": "medical_healthcare",
+  "sha256": "d04eed4431204336f3db5e0834a70d5320127c7d2edff6f72eda0b44883297fc",
+  "collected_by": "Extend",
+  "source": {
+   "url": "https://cdn.clinicaltrials.gov/large-docs/95/NCT01873495/ICF_001.pdf",
+   "type": "original_document",
+   "match": "collection_record",
+   "page": 3,
+   "availability": "accessible"
+  },
+  "ai_status": "collected_real_document",
+  "source_rights": {
+   "license": null,
+   "status": "not_established",
+   "url": null,
+   "scope": "original_source"
+  },
+  "document_license": null
+ },
+ {
+  "document_id": "medical_healthcare_22",
+  "file_name": "docs/medical_healthcare_22.pdf",
+  "category": "medical_healthcare",
+  "sha256": "633a32dd17a20363b31683d7274fba288d88122684da9d6d548d122374ab5830",
+  "collected_by": "Extend",
+  "source": {
+   "url": "https://me.lacounty.gov/wp-content/uploads/2022/03/2020-05405_Redacted.pdf",
+   "type": "original_document",
+   "match": "collection_record",
+   "page": 12,
+   "availability": "access_problem"
+  },
+  "ai_status": "collected_real_document",
+  "source_rights": {
+   "license": null,
+   "status": "not_established",
+   "url": null,
+   "scope": "original_source"
+  },
+  "document_license": null
+ },
+ {
+  "document_id": "medical_healthcare_25",
+  "file_name": "docs/medical_healthcare_25.pdf",
+  "category": "medical_healthcare",
+  "sha256": "846c020e56146785ffd0df42b7bbb07395cb0e5a8cbbfa6fb2005fb3a83573fb",
+  "collected_by": "Extend",
+  "source": {
+   "url": "https://me.lacounty.gov/wp-content/uploads/2022/03/2020-05405_Redacted.pdf",
+   "type": "original_document",
+   "match": "collection_record",
+   "page": 16,
+   "availability": "access_problem"
+  },
+  "ai_status": "collected_real_document",
+  "source_rights": {
+   "license": null,
+   "status": "not_established",
+   "url": null,
+   "scope": "original_source"
+  },
+  "document_license": null
+ },
+ {
+  "document_id": "medical_healthcare_30",
+  "file_name": "docs/medical_healthcare_30.pdf",
+  "category": "medical_healthcare",
+  "sha256": "2cf67e72c937f4ea64cd9980e9d3a84e7d2fc45fffc2dc6c9392c9add76a7f18",
+  "collected_by": "Extend",
+  "source": {
+   "url": "https://me.lacounty.gov/wp-content/uploads/2022/03/2020-05405_Redacted.pdf",
+   "type": "original_document",
+   "match": "collection_record",
+   "page": 17,
+   "availability": "access_problem"
+  },
+  "ai_status": "collected_real_document",
+  "source_rights": {
+   "license": null,
+   "status": "not_established",
+   "url": null,
+   "scope": "original_source"
+  },
+  "document_license": null
+ },
+ {
+  "document_id": "medical_healthcare_32",
+  "file_name": "docs/medical_healthcare_32.pdf",
+  "category": "medical_healthcare",
+  "sha256": "77381ceeae1c611d37c627ee91d6b0c0596a8a72f521dcae6d541b2e30f416f2",
+  "collected_by": "Extend",
+  "source": {
+   "url": "https://s3.documentcloud.org/documents/24225235/2023-14789_redacted.pdf",
+   "type": "original_document",
+   "match": "exact_page_match",
+   "page": 11,
+   "availability": "accessible"
+  },
+  "ai_status": "collected_real_document",
+  "source_rights": {
+   "license": null,
+   "status": "not_established",
+   "url": null,
+   "scope": "original_source"
+  },
+  "document_license": null
+ },
+ {
+  "document_id": "medical_healthcare_35",
+  "file_name": "docs/medical_healthcare_35.pdf",
+  "category": "medical_healthcare",
+  "sha256": "97bbe4c7826181ffba80ed6e56aaee2fbbf7f5209918d7558f7ba8ce0ee47a56",
+  "collected_by": "Extend",
+  "source": {
+   "url": "https://s3.documentcloud.org/documents/24225235/2023-14789_redacted.pdf",
+   "type": "original_document",
+   "match": "exact_page_match",
+   "page": 14,
+   "availability": "accessible"
+  },
+  "ai_status": "collected_real_document",
+  "source_rights": {
+   "license": null,
+   "status": "not_established",
+   "url": null,
+   "scope": "original_source"
+  },
+  "document_license": null
+ },
+ {
+  "document_id": "medical_healthcare_38",
+  "file_name": "docs/medical_healthcare_38.pdf",
+  "category": "medical_healthcare",
+  "sha256": "eaee19c2c42d1c59a7685a64da10948b9e8a4c2d314fa50d81ed636837b8c712",
+  "collected_by": "Extend",
+  "source": {
+   "url": "https://s3.documentcloud.org/documents/24225235/2023-14789_redacted.pdf",
+   "type": "original_document",
+   "match": "exact_page_match",
+   "page": 20,
+   "availability": "accessible"
+  },
+  "ai_status": "collected_real_document",
+  "source_rights": {
+   "license": null,
+   "status": "not_established",
+   "url": null,
+   "scope": "original_source"
+  },
+  "document_license": null
+ },
+ {
+  "document_id": "medical_healthcare_4",
+  "file_name": "docs/medical_healthcare_4.pdf",
+  "category": "medical_healthcare",
+  "sha256": "fd8ea061bc379074446b6eb96ca2a09686d6698c397422ebfef32e9049a7b219",
+  "collected_by": "Extend",
+  "source": {
+   "url": "https://www.bumc.bu.edu/crro/files/2021/11/BEDAC-CRF-Design.pdf",
+   "type": "original_document",
+   "match": "collection_record",
+   "page": 3,
+   "availability": "accessible"
+  },
+  "ai_status": "collected_real_document",
+  "source_rights": {
+   "license": null,
+   "status": "not_established",
+   "url": null,
+   "scope": "original_source"
+  },
+  "document_license": null
+ },
+ {
+  "document_id": "medical_healthcare_40",
+  "file_name": "docs/medical_healthcare_40.pdf",
+  "category": "medical_healthcare",
+  "sha256": "2ead7d9988400e5962d03e808971ccf08fe3af4bd34f6e249d17848f47a82aaf",
+  "collected_by": "Extend",
+  "source": {
+   "url": "https://s3.documentcloud.org/documents/24225235/2023-14789_redacted.pdf",
+   "type": "original_document",
+   "match": "exact_page_match",
+   "page": 17,
+   "availability": "accessible"
+  },
+  "ai_status": "collected_real_document",
+  "source_rights": {
+   "license": null,
+   "status": "not_established",
+   "url": null,
+   "scope": "original_source"
+  },
+  "document_license": null
+ },
+ {
+  "document_id": "medical_healthcare_41",
+  "file_name": "docs/medical_healthcare_41.pdf",
+  "category": "medical_healthcare",
+  "sha256": "bd6ba3f80d8db9a8163404c5017d5842d0ed276bf0c8a849f204bc752f4f3ecd",
+  "collected_by": "Extend",
+  "source": {
+   "url": "https://s3.documentcloud.org/documents/24225235/2023-14789_redacted.pdf",
+   "type": "original_document",
+   "match": "exact_page_match",
+   "page": 21,
+   "availability": "accessible"
+  },
+  "ai_status": "collected_real_document",
+  "source_rights": {
+   "license": null,
+   "status": "not_established",
+   "url": null,
+   "scope": "original_source"
+  },
+  "document_license": null
+ },
+ {
+  "document_id": "medical_healthcare_42",
+  "file_name": "docs/medical_healthcare_42.pdf",
+  "category": "medical_healthcare",
+  "sha256": "2ce745287a07fdb56abc468eceb98f83dd2e8fc5b3fc6f826bcd07c13c147f0d",
+  "collected_by": "Extend",
+  "source": {
+   "url": "https://s3.documentcloud.org/documents/24225235/2023-14789_redacted.pdf",
+   "type": "original_document",
+   "match": "exact_page_match",
+   "page": 29,
+   "availability": "accessible"
+  },
+  "ai_status": "collected_real_document",
+  "source_rights": {
+   "license": null,
+   "status": "not_established",
+   "url": null,
+   "scope": "original_source"
+  },
+  "document_license": null
+ },
+ {
+  "document_id": "medical_healthcare_7",
+  "file_name": "docs/medical_healthcare_7.pdf",
+  "category": "medical_healthcare",
+  "sha256": "9a1db5e06be927ff5c5b0d0d27346f1b20eccb845e6d0398b37528e5b23864f8",
+  "collected_by": "Extend",
+  "source": {
+   "url": "https://cdn.clinicaltrials.gov/large-docs/95/NCT01873495/ICF_001.pdf",
+   "type": "original_document",
+   "match": "collection_record",
+   "page": 5,
+   "availability": "accessible"
+  },
+  "ai_status": "collected_real_document",
+  "source_rights": {
+   "license": null,
+   "status": "not_established",
+   "url": null,
+   "scope": "original_source"
+  },
+  "document_license": null
+ },
+ {
+  "document_id": "mortgage_46",
+  "file_name": "docs/mortgage_46.pdf",
+  "category": "mortgage",
+  "sha256": "36461d7cb3b06d70d42bf105056357d458f39e527c4272c2c5163ac4b2f7b091",
+  "collected_by": "Extend",
+  "source": {
+   "url": "https://sf.freddiemac.com/docs/pdf/uad-sample-scenarios-combined.pdf",
+   "type": "original_document",
+   "match": "collection_record",
+   "page": 7,
+   "availability": "accessible"
+  },
+  "ai_status": "collected_real_document",
+  "source_rights": {
+   "license": null,
+   "status": "not_established",
+   "url": null,
+   "scope": "original_source"
+  },
+  "document_license": null
+ },
+ {
+  "document_id": "mortgage_47",
+  "file_name": "docs/mortgage_47.pdf",
+  "category": "mortgage",
+  "sha256": "d0eb73cf094b19eec696e8c30d124c1d60045f5d1456ddff095b798041d8b61e",
+  "collected_by": "Extend",
+  "source": {
+   "url": "https://sf.freddiemac.com/docs/pdf/uad-sample-scenarios-combined.pdf",
+   "type": "original_document",
+   "match": "collection_record",
+   "page": 9,
+   "availability": "accessible"
+  },
+  "ai_status": "collected_real_document",
+  "source_rights": {
+   "license": null,
+   "status": "not_established",
+   "url": null,
+   "scope": "original_source"
+  },
+  "document_license": null
+ },
+ {
+  "document_id": "mortgage_52",
+  "file_name": "docs/mortgage_52.pdf",
+  "category": "mortgage",
+  "sha256": "c430ad5d6c58a53ec6b06ba7eb653af011598853c0bae32cfe4ac92a1558943c",
+  "collected_by": "Extend",
+  "source": {
+   "url": "https://sf.freddiemac.com/docs/pdf/uad-sample-scenarios-combined.pdf",
+   "type": "original_document",
+   "match": "collection_record",
+   "page": 28,
+   "availability": "accessible"
+  },
+  "ai_status": "collected_real_document",
+  "source_rights": {
+   "license": null,
+   "status": "not_established",
+   "url": null,
+   "scope": "original_source"
+  },
+  "document_license": null
+ },
+ {
+  "document_id": "mortgage_60",
+  "file_name": "docs/mortgage_60.pdf",
+  "category": "mortgage",
+  "sha256": "85c4432fbe654cf594e26e222ae7ec817f198cbe0c327637530024e2f5ea5fd3",
+  "collected_by": "Extend",
+  "source": {
+   "url": "https://sf.freddiemac.com/docs/pdf/uad-sample-scenarios-combined.pdf",
+   "type": "original_document",
+   "match": "collection_record",
+   "page": 85,
+   "availability": "accessible"
+  },
+  "ai_status": "collected_real_document",
+  "source_rights": {
+   "license": null,
+   "status": "not_established",
+   "url": null,
+   "scope": "original_source"
+  },
+  "document_license": null
+ },
+ {
+  "document_id": "mortgage_65",
+  "file_name": "docs/mortgage_65.pdf",
+  "category": "mortgage",
+  "sha256": "99c463a780e703d799086775647324df0bd1eafa51a9baa15c1794c14e7e035a",
+  "collected_by": "Extend",
+  "source": {
+   "url": "https://sf.freddiemac.com/docs/pdf/uad-sample-scenarios-combined.pdf",
+   "type": "original_document",
+   "match": "collection_record",
+   "page": 118,
+   "availability": "accessible"
+  },
+  "ai_status": "collected_real_document",
+  "source_rights": {
+   "license": null,
+   "status": "not_established",
+   "url": null,
+   "scope": "original_source"
+  },
+  "document_license": null
+ },
+ {
+  "document_id": "mortgage_69",
+  "file_name": "docs/mortgage_69.pdf",
+  "category": "mortgage",
+  "sha256": "30b89de0c29ee9a3fda8c1e3851ab3ba38444f140c9030281015e1771325ac5e",
+  "collected_by": "Extend",
+  "source": {
+   "url": "https://sf.freddiemac.com/docs/pdf/uad-sample-scenarios-combined.pdf",
+   "type": "original_document",
+   "match": "collection_record",
+   "page": 135,
+   "availability": "accessible"
+  },
+  "ai_status": "collected_real_document",
+  "source_rights": {
+   "license": null,
+   "status": "not_established",
+   "url": null,
+   "scope": "original_source"
+  },
+  "document_license": null
+ },
+ {
+  "document_id": "mortgage_82",
+  "file_name": "docs/mortgage_82.pdf",
+  "category": "mortgage",
+  "sha256": "40d3646861aea3bd0885aa59b22121a2f3ef57b7141b70dd75d16b5c7b59ae34",
+  "collected_by": "Extend",
+  "source": {
+   "url": "https://sf.freddiemac.com/docs/pdf/uad-sample-scenarios-combined.pdf",
+   "type": "original_document",
+   "match": "collection_record",
+   "page": 205,
+   "availability": "accessible"
+  },
+  "ai_status": "collected_real_document",
+  "source_rights": {
+   "license": null,
+   "status": "not_established",
+   "url": null,
+   "scope": "original_source"
+  },
+  "document_license": null
+ },
+ {
+  "document_id": "mortgage_83",
+  "file_name": "docs/mortgage_83.pdf",
+  "category": "mortgage",
+  "sha256": "b08d6b1053ed6a95865f5bfd13d598fa09c70c94fcc059e489c2c7f2edacf318",
+  "collected_by": "Extend",
+  "source": {
+   "url": "https://sf.freddiemac.com/docs/pdf/uad-sample-scenarios-combined.pdf",
+   "type": "original_document",
+   "match": "collection_record",
+   "page": 230,
+   "availability": "accessible"
+  },
+  "ai_status": "collected_real_document",
+  "source_rights": {
+   "license": null,
+   "status": "not_established",
+   "url": null,
+   "scope": "original_source"
+  },
+  "document_license": null
+ },
+ {
+  "document_id": "mortgage_88",
+  "file_name": "docs/mortgage_88.pdf",
+  "category": "mortgage",
+  "sha256": "d6102ae38e37b5f495c3c2a48f19bf58f57e5726c6e4817c4b3f94bdb7d7ef2e",
+  "collected_by": "Extend",
+  "source": {
+   "url": "https://sf.freddiemac.com/docs/pdf/uad-sample-scenarios-combined.pdf",
+   "type": "original_document",
+   "match": "collection_record",
+   "page": 272,
+   "availability": "accessible"
+  },
+  "ai_status": "collected_real_document",
+  "source_rights": {
+   "license": null,
+   "status": "not_established",
+   "url": null,
+   "scope": "original_source"
+  },
+  "document_license": null
+ },
+ {
+  "document_id": "mortgage_95",
+  "file_name": "docs/mortgage_95.pdf",
+  "category": "mortgage",
+  "sha256": "4e910b43c4c1f5b20d6f7dec015f5705b64363059490c8d1bff53b90d3c2e6c5",
+  "collected_by": "Extend",
+  "source": {
+   "url": "https://sf.freddiemac.com/docs/pdf/uad-sample-scenarios-combined.pdf",
+   "type": "original_document",
+   "match": "collection_record",
+   "page": 281,
+   "availability": "accessible"
+  },
+  "ai_status": "collected_real_document",
+  "source_rights": {
+   "license": null,
+   "status": "not_established",
+   "url": null,
+   "scope": "original_source"
+  },
+  "document_license": null
+ },
+ {
+  "document_id": "mortgage_96",
+  "file_name": "docs/mortgage_96.pdf",
+  "category": "mortgage",
+  "sha256": "088ee95e464c29cc95bbb2f5fd099a14e24cdfeab8fd0b2cd7db58f7bcdb9f77",
+  "collected_by": "Extend",
+  "source": {
+   "url": "https://realvals.com/wp-content/uploads/2019/04/1004_Appraisal_Report_Sample.pdf",
+   "type": "original_document",
+   "match": "collection_record",
+   "page": 19,
+   "availability": "accessible"
+  },
+  "ai_status": "collected_real_document",
+  "source_rights": {
+   "license": null,
+   "status": "not_established",
+   "url": null,
+   "scope": "original_source"
+  },
+  "document_license": null
+ },
+ {
+  "document_id": "mortgage_98",
+  "file_name": "docs/mortgage_98.pdf",
+  "category": "mortgage",
+  "sha256": "af4767880946dff745b126ecfc647c4000cdd5635cc410d8849e1a233be37044",
+  "collected_by": "Extend",
+  "source": {
+   "url": "https://content.enactmi.com/documents/training/course/URLA.ExampleForm.0720.pdf",
+   "type": "original_document",
+   "match": "collection_record",
+   "page": 8,
+   "availability": "accessible"
+  },
+  "ai_status": "collected_real_document",
+  "source_rights": {
+   "license": null,
+   "status": "not_established",
+   "url": null,
+   "scope": "original_source"
+  },
+  "document_license": null
+ },
+ {
+  "document_id": "supply_chain_19",
+  "file_name": "docs/supply_chain_19.pdf",
+  "category": "supply_chain",
+  "sha256": "4328a9fdab0c1c24d709f6eb2a88164dfa5209e915fa6c546f3f92bc24014377",
+  "collected_by": "Extend",
+  "source": {
+   "url": "https://assets.ippc.int/static/media/uploads/resources/export_program_manual.pdf",
+   "type": "original_document",
+   "match": "collection_record",
+   "page": 1,
+   "availability": "accessible"
+  },
+  "ai_status": "collected_real_document",
+  "source_rights": {
+   "license": null,
+   "status": "not_established",
+   "url": null,
+   "scope": "original_source"
+  },
+  "document_license": null
+ }
+]
