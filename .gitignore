@@ -43,3 +43,6 @@ backend/data/testsets/real5-omnidocbench/Illumination/
 
 # Messung (Zwischenstände, Docling-Dateien)
 backend/data/messung/
+
+# ViDoRe V3 (Vergleichstest, groß)
+backend/data/testsets/vidore-v3-hr/

@@ -47,6 +47,18 @@ Skript: `chunk_probe.py` im Scratchpad der Sitzung, Tokenizer `BAAI/bge-m3`, `me
    - Neue Pakete (`sqlite-vec`, `transformers` für den Tokenizer) in `requirements.txt`, Docling-Versionen festschreiben.
 4. **Oberfläche** (später, Gestaltung vorher absprechen): Suchfeld, Trefferliste, Treffer auf dem Seitenbild markieren.
 
+## Ergebnis Schritt 1 (2026-12-13, Branch `m2-chunking-suche`)
+Skript `backend/tools/suche/prototyp.py`, Fragen und Ausgabe privat unter
+`/Users/abdullah/LokaleKI/ergebnisse/eigene/ocr_vergleich_2026-12-08/suche/`. BGE-M3 per sentence-transformers auf MPS (fp16).
+- 8 Varianten × 5 Suchen auf 26 Fragen mit und 3 ohne Antwort. Festgelegt nach Prinzip (nicht als „Sieger“, Unterschiede
+  liegen im Rauschen): 512 Tokens, Tabellen als Markdown, mit Überschriften, Vektor + FTS5 `unicode61` per RRF.
+  Damit Hit@1 20/26, Recall@3 22/26, MRR 0,82 (nur Vektor 18/22/0,77). FTS5 trigram bringt nichts.
+- Embedding 2–3 s je 30–60 Chunks. Das Chunking ist der langsame Teil, noch je Seite messen.
+- Fragen ohne Antwort lassen sich über den Kosinus nicht abtrennen (bis 0,61 gegen mindestens 0,43 bei Fragen mit Antwort).
+- Prüf-KI (Opus, high): „gut mit Korrekturen“. Offen: je Dokument chunken (heute gehen 2 Chunks über Briefgrenzen),
+  Reranker `bge-reranker-v2-m3` auf die Top 20 testen (auch als Schwelle für „keine Antwort“), Fragen von jemandem,
+  der den Text nicht kennt, und mehr Fragen ohne Antwort.
+
 ## Offene Entscheidungen für den Nutzer
 - Wo läuft BGE-M3? Auf dem Mac (LM Studio oder Ollama) oder über Ollama auf dem Windows-PC (dort schon vorhanden).
 - Vektorsuche allein oder hybrid mit FTS5? Empfehlung: hybrid, die Entscheidung fällt nach dem Prototyp.
