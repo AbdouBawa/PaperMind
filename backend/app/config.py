@@ -34,6 +34,9 @@ class Settings(BaseSettings):
     max_upload_mb: int = Field(default=50, gt=0)
     upload_title_prefix: str = ""
 
+    # Suche: Reranker (Modellname, z. B. BAAI/bge-reranker-v2-m3). Leer = aus, bis gemessen ist, ob er hilft.
+    reranker_model: str = ""
+
     # Eigene Datenbank (SQLite als Standard, PostgreSQL später über dieselbe URL möglich)
     database_url: str = DEFAULT_DATABASE_URL
 

@@ -14,7 +14,8 @@
 | Projekt-Doku (Architektur, API, Entscheidungen, Tests, Gestaltung) | `docs/` |
 | Backend-Code der App (FastAPI) | `backend/app/`: `api/` Endpunkte, `services/` Logik und Paperless-Client, `db/` Datenbank, `schemas/` Datenformate |
 | Backend-Tests | `backend/tests/` |
-| Messskripte für Meilenstein 2 (Lesewege A gegen B) | `backend/tools/messen/` |
+| Messwerkzeuge (Übersicht in `backend/tools/README.md`) | `backend/tools/messen/` Lesen A gegen B, `backend/tools/suche/` blinde Such-Auswertung |
+| Such-Auswertung: Dokumente, Fragen, Läufe, Berichte (privat) | `/Users/abdullah/LokaleKI/auswertung/` |
 | Messergebnisse | `backend/data/messung/` |
 | Testdaten (englisch, nicht eingecheckt) | `backend/data/testsets/` (Beschreibung dort in `README.md`) |
 | Lokale Datenbank | `backend/data/papermind.db` (nicht eingecheckt, nur nach Rückfrage löschen) |

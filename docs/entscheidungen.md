@@ -35,3 +35,6 @@ Kurze Begründungen für Stellen, an denen es mehrere Wege gab.
     `sqlite-vec` ist erst Version 0.1.x. Spalten und API bleiben so, dass ein Wechsel später ohne Umbau geht.
 16. **Suche: Vektorsuche und Stichwortsuche gemischt (RRF, k = 60).** FTS5 mit `unicode61` (Umlaute gefaltet), Trigram
     brachte nichts. Die Frage geht nie roh an `MATCH`. Auf dem Mac gemessen: Recall@3 22 von 26 Fragen auf 10 Seiten.
+17. **Suche: Reranker eingebaut, aber noch aus.** Erprobt `BAAI/bge-reranker-v2-m3` und `Qwen/Qwen3-Reranker-0.6B`
+    (beide Apache 2.0, laden ohne fremden Code). Beide verbessern die blinde Auswertung deutlich, vor allem Alltagsfragen.
+    Standard bleibt aus, weil eine Anfrage dann 1,4 bis 4,6 s statt 0,07 s dauert. Wahl offen (siehe `docs/messungen.md`).

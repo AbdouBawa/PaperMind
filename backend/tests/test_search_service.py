@@ -117,5 +117,42 @@ def test_stichwortanfrage_ohne_stoppwoerter_und_ohne_rohe_frage():
     assert build_match_query("wie ist das?") == ""
 
 
+def test_stichwortsuche_behaelt_eszett():
+    # „ß“ darf nicht zu „ss“ werden, sonst findet die Stichwortsuche „Straße“ nicht
+    assert '"straße"*' in build_match_query("Welche Straße?")
+
+
+class FakeReranker:
+    """Bevorzugt Abschnitte, die das Wort ``ziel`` enthalten, und merkt sich, was er bekam."""
+
+    model_name = "fake-reranker"
+
+    def __init__(self, ziel: str) -> None:
+        self.ziel = ziel
+        self.calls: list[tuple[str, list[str]]] = []
+
+    def score(self, query, texts):
+        self.calls.append((query, texts))
+        return [1.0 if self.ziel in t.lower() else 0.0 for t in texts]
+
+
+def test_reranker_ordnet_die_kandidaten_neu(engine, embedder):
+    reranker = FakeReranker("widerspruch")
+    service = SearchService(create_session_factory(engine), embedder, reranker)
+    service.index_document(1, make_letter(heading="Heizkosten", paragraph="Die Heizkosten werden monatlich gezahlt."))
+    service.index_document(2, make_letter(heading="Rechtsbehelf", paragraph="Der Widerspruch ist innerhalb eines Monats einzulegen."))
+    hits = service.search("Heizkosten monatlich", limit=2)
+    assert hits[0].upload_id == 2 and hits[0].score == 1.0  # ohne Reranker stünde Upload 1 vorn
+    query, texts = reranker.calls[0]
+    assert query == "Heizkosten monatlich"
+    assert any("Rechtsbehelf" in t for t in texts)  # Eingabe mit Überschrift (embed_text)
+
+
+def test_ohne_reranker_bleibt_die_reihenfolge(service):
+    service.index_document(1, make_letter(heading="Heizkosten", paragraph="Die Heizkosten werden monatlich gezahlt."))
+    service.index_document(2, make_letter(heading="Rechtsbehelf", paragraph="Der Widerspruch ist innerhalb eines Monats einzulegen."))
+    assert service.search("Heizkosten monatlich", limit=2)[0].upload_id == 1
+
+
 def test_rrf_bevorzugt_treffer_in_beiden_listen():
     assert reciprocal_rank_fusion([1, 2, 3], [3, 4])[0] == 3

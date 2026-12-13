@@ -104,7 +104,9 @@ keine CORS-Freigaben.
   dessen Chunks in einer Transaktion (Chunks und Stichwortindex). Schlägt das Einbetten fehl, bleibt der alte Stand.
 - `GET /api/search` ruft `SearchService.search` auf. Das Lesen (OCR) hängt noch **nicht** am Upload: Bisher wird nichts
   automatisch indexiert, der Aufruf von `index_document` fehlt im Importablauf.
-- Einschränkungen: keine Erkennung von Fragen ohne Antwort (Ähnlichkeitswerte trennen sie nicht), kein Reranker,
+- Optional ordnet ein Reranker (`app/services/reranking.py`, Einstellung `RERANKER_MODEL`, Standard aus) die 20 besten
+  Kandidaten neu. Gemessen hilft er deutlich (siehe `docs/messungen.md`), kostet aber 1,4 s (bge) bis 4,6 s (Qwen) je Anfrage.
+- Einschränkungen: keine sichere Erkennung von Fragen ohne Antwort (auch der Reranker-Score trennt sie nur grob),
   Stichwortsuche nur auf SQLite, alle Vektoren werden je Anfrage geladen (numpy statt `sqlite-vec`, bei wenigen tausend
   Chunks ausreichend), Kontakt-Chunk und Fußzeilen-Erkennung sind eine Heuristik für Jobcenter-Briefe, Listenpunkte
   und Teile fett gedruckter Zeilen haben im `DoclingDocument` keinen eigenen Rahmen (Chunk-Rahmen kommen von den

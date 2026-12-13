@@ -9,8 +9,11 @@ Hier liegen Übergaben, Prompts und Pläne. Nicht in den Projektordner oder nach
 | `plaene/` | Pläne für größere Vorhaben | `PLAN-<Thema>.md` |
 
 ## Aktuell
-- `uebergabe/UEBERGABE-M2-Suche-Backend.md`: **neuester Stand** (Suche im Backend gebaut und gemessen, Verträge als Test, offene Schritte)
-- `prompts/PROMPT-M2-Suche-Weiter.md`: **Start der nächsten Sitzung** (zum Einfügen in einen neuen Chat)
+- `uebergabe/UEBERGABE-M2-Such-Auswertung-Reranker.md`: **neuester Stand** (blinde Such-Auswertung, Reranker gebaut und gemessen, Recherche, offene Schritte)
+- `prompts/PROMPT-M2-Reranker-Weiter.md`: **Start der nächsten Sitzung** (zum Einfügen in einen neuen Chat)
+- `plaene/PLAN-M2-Such-Auswertung.md`: Plan der blinden Auswertung
+- `uebergabe/UEBERGABE-M2-Suche-Backend.md`: davor (Suche im Backend gebaut)
+- `prompts/PROMPT-M2-Suche-Weiter.md`: älterer Start
 - `uebergabe/UEBERGABE-M2-OCR-Docling.md`: davor (OCR-Wahl, Docling, Nachtrag zu fehlenden Rahmen) (LightOnOCR-3 und Granite-Docling V2 gemessen, Docling eingebunden, Testset-Auswahl, Regeln des Nutzers; Nachtrag 13.12.: fehlende Rahmen und Reparaturplan)
 - `uebergabe/UEBERGABE-M2-Leser-Vergleich.md`: Stand davor (Prüfung des Messskripts, erster Vergleich der Leser)
 - `uebergabe/UEBERGABE-Meilenstein2.md`: Start von Meilenstein 2 (KI im Backend)
@@ -20,6 +23,7 @@ Hier liegen Übergaben, Prompts und Pläne. Nicht in den Projektordner oder nach
 - `prompts/PROMPT-Pruefung-M2.md`: Auftrag zur unabhängigen Prüfung des Gebauten
 - `plaene/PLAN-Redesign.md`: Redesign „Karteikarte“
 - `plaene/PLAN-M2-Chunking-Suche.md`: Chunks, Embedding und Suche (Prototyp, Messung)
-- `plaene/PLAN-M2-Backend-Suche.md`: Umsetzung der Suche im Backend (gebaut, nicht committet)
+- `plaene/PLAN-M2-Backend-Suche.md`: Umsetzung der Suche im Backend (gebaut, committet in `124f358`)
 
-Außerhalb: Testdaten in `backend/data/testsets/`, Messergebnisse in `backend/data/messung/`.
+Außerhalb: Testdaten in `backend/data/testsets/`, Messergebnisse in `backend/data/messung/`, Messzahlen gesammelt in `docs/messungen.md`,
+private Daten der Such-Auswertung in `/Users/abdullah/LokaleKI/auswertung/`.

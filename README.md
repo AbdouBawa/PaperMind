@@ -7,6 +7,9 @@ Eigene, zu Paperless-ngx kompatible Dokumenten-App. Uni-Projekt im Modul
 Dokumenttyp selbst wählen, an Paperless-ngx weitergeben, Importstatus verfolgen,
 Dokumente ansehen, Aufgaben von Hand führen.
 
+**Meilenstein 2 (KI) in Arbeit:** Leser gewählt und gemessen, Suche als Backend-Baustein gebaut
+(noch nicht am Upload, keine Oberfläche). Alle Messergebnisse: [docs/messungen.md](docs/messungen.md).
+
 ## Voraussetzungen
 
 - Eine laufende Paperless-ngx-Instanz mit API-Token (entwickelt gegen Version 3.4.2)
@@ -77,6 +80,7 @@ stehen in [docs/tests.md](docs/tests.md).
 | `MAX_UPLOAD_MB` | Höchstgröße je Datei | `50` |
 | `UPLOAD_TITLE_PREFIX` | Präfix für Titel neuer Uploads, z. B. `"[PaperMind-Test] "` | leer |
 | `DATABASE_URL` | Eigene Datenbank | SQLite in `backend/data/` |
+| `RERANKER_MODEL` | Reranker für die Suche, z. B. `BAAI/bge-reranker-v2-m3` (siehe `docs/messungen.md`) | leer = aus |
 
 `backend/.env` steht in `.gitignore` und wird nie eingecheckt.
 
@@ -128,7 +132,8 @@ Paperless-Token und reicht auch Vorschau und Download durch. Mehr dazu:
   Der Absender in der Liste stammt aus Paperless.
 - **Suche (`GET /api/search`) ist nur ein Baustein:** Es wird nichts automatisch indexiert, das Lesen (OCR)
   hängt noch nicht am Upload. Ohne indexierte Dokumente liefert sie nichts. Sie erkennt keine Fragen ohne Antwort,
-  hat keinen Reranker und nutzt die Stichwortsuche nur auf SQLite. Das Modell BGE-M3 (ca. 2,3 GB) lädt bei der
+  nutzt die Stichwortsuche nur auf SQLite. Ein Reranker ist eingebaut, aber aus (`RERANKER_MODEL`, siehe
+  [docs/messungen.md](docs/messungen.md)). Das Modell BGE-M3 (ca. 2,3 GB) lädt bei der
   ersten Suche (ca. 8 s). Einzelheiten in [docs/architektur.md](docs/architektur.md).
 - **Keine Anmeldung.** Das Backend ist für den Betrieb auf dem eigenen Rechner gedacht
   (`127.0.0.1`). Nicht ins Netz stellen.

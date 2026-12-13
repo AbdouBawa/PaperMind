@@ -1,0 +1,135 @@
+# Messungen Meilenstein 2 (Stand 2026-12-13)
+
+Alle Messergebnisse an einem Ort, nur als Zahlen. Die Dokumente sind privat (Jobcenter-Briefe, zwei Verträge),
+Texte, Fragen und Einzelberichte liegen deshalb außerhalb des Projekts unter `/Users/abdullah/LokaleKI/`.
+Gerät: MacBook (Apple Silicon), Modelle lokal über LM Studio bzw. sentence-transformers (MPS).
+
+Kurz: Das **Lesen ist gelöst** (LightOnOCR-3 0.8B über Docling). Die **Suche findet Fakten gut, Alltagsfragen schlecht**,
+und ähnliche Dokumente stören sich. Ein **Reranker** hebt Hit@1 von 31 auf 35 bis 41 von 53, kostet aber 1,4 bis 4,6 s je Anfrage.
+Fragen ohne Antwort erkennt die Suche nicht sicher.
+
+## 1. Lesen (OCR): welcher Leser?
+
+10 echte Seiten (Jobcenter-Bescheide), 52 Soll-Werte. Felder füllt in Messung 1a immer Gemma 4 26B.
+Quellen: `ki/uebergabe/UEBERGABE-M2-Leser-Vergleich.md`, `UEBERGABE-M2-OCR-Docling.md`.
+
+### 1a. Leser + Gemma (2026-12-08)
+| Leser | Felder richtig | Wert im gelesenen Text | s je Seite |
+|---|---|---|---|
+| LightOnOCR-2 1B | 52 | 52 | 25 (12 bei 4 parallel) |
+| Qwen3.5 9B (liest Bild) | 52 | 52 | 48 |
+| PaddleOCR-VL 1.8 | 50 | 52 | 14 |
+| Gemma 4 26B liest selbst | 48 | 50 | 56 |
+| GLM-OCR | 44 | 45 | 14 |
+| Weg A: Docling + Apple Vision | 42 | 51 | 4 |
+| Granite-Docling 258M | 34 | 39 | 19 |
+
+Schluss: Der Engpass ist der Aufbau (Tabellen), nicht das Erkennen der Buchstaben. Gemma soll nicht selbst lesen.
+
+### 1b. Nur Lesen, neue Modelle (2026-12-09)
+| Leser | s je Seite | Werte im Text | DoclingDocument |
+|---|---|---|---|
+| LightOnOCR-3 0.8B, reiner Text | 9,7 | 52 | nein |
+| **LightOnOCR-3 0.8B über Docling (gewählt)** | 14,6 | 52 | ja, Tabellen korrekt |
+| LightOnOCR-3 1B | 17,2 | 52 | nein |
+| Granite-Docling V2 2B (MLX) | 19,9 | 52 | ja, 1 Tabellenkopf verschoben |
+| LightOnOCR-3 4B | 28,6 | 52 | nein |
+
+Neu gemessen und alle parallel (4 gleichzeitig). Alte Modelle liefen einzeln, deshalb nicht ganz fair.
+
+### 1c. Lesen in der Such-Auswertung (2026-12-13, LightOnOCR-3 0.8B über Docling, 4 parallel)
+| Dokument | Art | Seiten | Zeit | s je Seite | Textstücke ohne Position |
+|---|---|---|---|---|---|
+| dok1 Jobcenter-Brief | Fotos | 7 | 98 s | 14,0 | 23 |
+| dok2 Jobcenter-Brief | Fotos | 3 | 38 s | 12,5 | 17 |
+| dok3 Jobcenter-Brief | Fotos | 11 | 160 s | 14,5 | 45 |
+| dok4 Fitnessvertrag | PDF, zweispaltig | 11 | 141 s | 12,8 | 73 |
+| dok5 Arbeitsvertrag | Handyfotos | 7 | 67 s | 9,5 | 106 |
+| gesamt | | 39 | 503 s | 12,9 | |
+
+„Ohne Position“: Docling vergibt den Rahmen eines Blocks nur einmal (Listenpunkte, fette Teile bleiben ohne).
+Folge für die Suche: 13 von 185 Chunks haben keine Seite und keinen Rahmen. Reparatur ist geplant.
+
+## 2. Suche: blinde Auswertung (2026-12-13, Lauf `2026-12-13_1357`)
+
+Methode: `backend/tools/suche/README.md`. Fragen schrieb ein frischer Claude-Sonnet-Agent nur aus den Seitenbildern
+(72 Fragen, 53 mit und 19 ohne Antwort). Ein zweiter frischer Sonnet-Agent beurteilte ohne Rang und Suchart, ob ein
+Abschnitt die Antwort belegt. Treffer zählt nur im richtigen Dokument. Alle 5 Dokumente in einem Index.
+Kette: LightOnOCR-3 0.8B → Docling → HybridChunker (512 Tokens) → BGE-M3 → SQLite (Vektor + FTS5, RRF k = 60).
+
+### Alle Fragen (Hit@1 · Recall@3 · Recall@5 · MRR@5, von 53)
+| Suchart | über alle Dokumente | nur im eigenen Dokument |
+|---|---|---|
+| gemischt (Backend) | 31 · 39 · 41 · 0,67 | 38 · 46 · 46 · 0,79 |
+| nur Vektor | 25 · 34 · 41 · 0,58 | 38 · 46 · 48 · 0,79 |
+| nur Stichwort | 25 · 34 · 36 · 0,56 | 35 · 39 · 43 · 0,71 |
+
+Obergrenze, wenn ein wörtlicher Beleg im Abschnitt immer zählt: gemischt 33 · 42 · 44 · 0,71.
+Die echte Zahl liegt dazwischen (Richter bei Tabellen ohne Zeitraum uneinheitlich streng).
+
+### Gemischt, über alle Dokumente
+| Gruppe | Hit@1 | Recall@3 | Recall@5 | erster Treffer im richtigen Dokument |
+|---|---|---|---|---|
+| dok1 | 6/11 | 7/11 | 7/11 | 9/11 |
+| dok2 | 3/9 | 5/9 | 6/9 | 3/9 |
+| dok3 | 8/11 | 8/11 | 8/11 | 10/11 |
+| dok4 | 7/11 | 9/11 | 10/11 | 11/11 |
+| dok5 | 7/11 | 10/11 | 10/11 | 8/11 |
+| Wörter wie auf der Seite | 10/14 | 13/14 | 14/14 | 11/14 |
+| Alltagssprache | 9/20 | 12/20 | 13/20 | 14/20 |
+| Zahl oder Datum | 10/15 | 11/15 | 11/15 | 13/15 |
+| Tabelle | 2/4 | 3/4 | 3/4 | 3/4 |
+
+### Weitere Befunde
+- Verfehlt (nicht in Top 5): 12 Fragen, davon 11 Suchfehler (Beleg steht im gelesenen Text), 1 Lese- oder Abschreibfehler.
+- Fragen ohne Antwort: bester Kosinus Median 0,58 (Spanne 0,41 bis 0,70), mit Antwort Median 0,61 (0,45 bis 0,78). Nicht trennbar.
+- Mischen von Vektor und Stichwort bringt über alle Dokumente +6 bei Hit@1. Innerhalb eines Dokuments sind Vektor und gemischt gleich.
+- Ähnliche Dokumente (drei Jobcenter-Briefe) stören sich am meisten: dok2 hat nur 5 Chunks und verliert gegen die anderen Briefe.
+- Richter-Gegenprobe: 0 von 52 fremden Abschnitten fälschlich „enthält“ (leichte Probe). Bei wörtlichem Beleg 67 von 75 „enthält“.
+
+### Zeiten der Suche
+| Schritt | Zeit |
+|---|---|
+| BGE-M3 laden | 7,2 s |
+| Indexieren (Chunking + Einbetten) | 0,2 bis 0,5 s je Seite (185 Chunks in 13,3 s) |
+| Suchanfrage (alle 6 Sucharten) | 0,07 s je Frage |
+
+### Grenzen
+- 5 Dokumente, 53 Fragen: Unterschiede von 1 bis 2 Fragen sind Zufall.
+- Schreiber und Richter sind beide Claude Sonnet (getrennte Sitzungen). Ähnliche, aber falsche Abschnitte wurden nicht gezielt gegengeprüft.
+- Nicht vergleichbar mit den früheren Such-Zahlen (Jobcenter 19/26, Verträge 2/9 und 5/9): andere Fragen, anderes Treffermaß.
+- Aufwand: Fragen-Schreiber rund 370k Tokens, Richter rund 660k. Urteile werden jetzt zwischengespeichert.
+
+## 3. Reranker (2026-12-13, Lauf `2026-12-13_1421`)
+
+Gleiche Fragen, gleiche Chunks, gleicher Richter. Der Reranker ordnet die 20 besten Kandidaten der gemischten Suche neu
+(Eingabe: Text mit Überschriften). Grundlinie im selben Lauf identisch mit Abschnitt 2 (31 · 39 · 41).
+
+| Suchart (Hit@1 · Recall@3 · Recall@5 · MRR@5, von 53) | über alle Dokumente | nur im eigenen Dokument |
+|---|---|---|
+| gemischt, ohne Reranker | 31 · 39 · 41 · 0,67 | 38 · 46 · 46 · 0,79 |
+| + bge-reranker-v2-m3 (568M) | 35 · **47** · **49** · 0,78 | 43 · 48 · 49 · 0,86 |
+| + Qwen3-Reranker-0.6B | **41** · 44 · 48 · **0,82** | 45 · 47 · 48 · 0,87 |
+
+Je Frage gegen ohne Reranker (über alle Dokumente, besser / schlechter / gleich):
+| Gruppe | bge-reranker-v2-m3 | Qwen3-Reranker-0.6B |
+|---|---|---|
+| alle 53 | 16 / 5 / 32 | 15 / 3 / 35 |
+| Alltagssprache (20) | 11 / 1 / 8 | 9 / 3 / 8 |
+| dok2, kurzer Brief (9) | 6 / 1 / 2 | 6 / 0 / 3 |
+
+- Der Reranker holt vor allem Alltagsfragen und den kurzen Brief nach vorn, den die anderen Briefe verdrängt hatten.
+- Bei 11 der 12 vorher verfehlten Fragen stand der Beleg schon unter den 20 Kandidaten, deshalb kann ein Reranker hier viel bewirken.
+- Fragen ohne Antwort: Der Reranker-Score trennt besser als der Kosinus, aber nicht sicher. bge: Median 0,11 ohne gegen
+  0,87 mit Antwort. Mit Schwelle 0,3 würden 11 von 19 Fragen ohne Antwort erkannt, aber 17 von 53 mit Antwort abgewiesen.
+- Zeiten: Laden 3 s je Modell (Download einmalig ca. 1 bis 1,5 min), Neuordnen von 20 Kandidaten **1,35 s** (bge) bzw.
+  **4,55 s** (Qwen) je Suche, ohne Reranker 0,07 s.
+  Allein im Speicher nachgemessen: 1,37 s und 4,57 s, also gleich (Top 5 dabei 72 von 72 identisch). Die umgebaute Fassung
+  `tomaarsen/Qwen3-Reranker-0.6B-seq-cls` ist mit 3,96 s kaum schneller und liefert andere Top 5 (0 von 72 gleich): verworfen.
+  Gemessen auf dem MacBook (MPS, fp16), 20 Kandidaten mit Überschriften, höchstens 1024 Tokens je Paar.
+- Richter-Aufwand: nur 149 neue Paare (677 aus dem Zwischenspeicher), rund 146k Tokens.
+- Nicht erprobt: Jina Reranker v3/v3.5 (CC-BY-NC, nur nicht-kommerziell), Qwen3-Reranker-4B (größer, langsamer).
+
+## 4. Ältere Such-Messungen (überholt)
+In `ki/plaene/PLAN-M2-Chunking-Suche.md` und `PLAN-M2-Backend-Suche.md`. Fragen dort teils nach Kenntnis des gelesenen
+Textes geschrieben und Dokumente mit `doc.filter` geteilt (verliert Text). Nur noch als Verlauf.

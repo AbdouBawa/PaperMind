@@ -16,6 +16,7 @@ from app.config import Settings, get_settings
 from app.db.session import create_db_engine, create_session_factory, init_db
 from app.errors import PaperlessError, register_error_handlers
 from app.services.embedding import BgeM3Embedder, Embedder
+from app.services.reranking import CrossEncoderReranker
 from app.services.lookups import CorrespondentLookup
 from app.services.paperless import PaperlessClient
 from app.services.search import SearchService
@@ -38,7 +39,8 @@ def create_app(settings: Settings | None = None, embedder: Embedder | None = Non
         engine = create_db_engine(settings.database_url)
         init_db(engine)
         app.state.session_factory = create_session_factory(engine)
-        app.state.search_service = SearchService(app.state.session_factory, embedder)
+        reranker = CrossEncoderReranker(settings.reranker_model) if settings.reranker_model else None
+        app.state.search_service = SearchService(app.state.session_factory, embedder, reranker)
 
         # Verbindung zu Paperless
         app.state.paperless = PaperlessClient(

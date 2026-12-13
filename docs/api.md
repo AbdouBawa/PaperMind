@@ -64,6 +64,7 @@ Aufgabe: `{id, paperless_doc_id, description, due_date, priority, status, source
 Antwort: `{query, hits: [{chunk_id, upload_id, text, headings, pages, boxes, is_contact, score}]}`.
 `boxes` ordnet jeder Seite Rahmen `[links, oben, rechts, unten]` als Anteil 0..1 zu (Ursprung oben links).
 `upload_id` verweist auf den Eingang (`uploads.id`). Ohne indexierte Dokumente ist `hits` leer.
+`score` ist ohne Reranker der RRF-Wert, mit Reranker (`RERANKER_MODEL`) dessen Wert. Beide sind nur innerhalb einer Antwort vergleichbar.
 
 ## Genutzte Paperless-Endpunkte
 
