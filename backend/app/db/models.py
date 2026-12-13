@@ -8,7 +8,7 @@ Datenbanksystem lesbar bleiben.
 from datetime import date, datetime, timezone
 from enum import StrEnum
 
-from sqlalchemy import Date, DateTime, Integer, String, Text
+from sqlalchemy import Boolean, Date, DateTime, Integer, LargeBinary, String, Text
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 from sqlalchemy.types import TypeDecorator
 
@@ -109,3 +109,27 @@ class ChangeLogEntry(Base):
     new_value: Mapped[str | None] = mapped_column("neuer_wert", Text)
     source: Mapped[str] = mapped_column("quelle", String(10))
     changed_at: Mapped[datetime] = mapped_column("zeitpunkt", UtcDateTime, default=utc_now)
+
+
+class DocumentChunk(Base):
+    """Ein Textabschnitt eines Dokuments für die Suche (M2).
+
+    ``upload_id`` verweist auf den Eingang (``uploads.id``), denn der Eingang liegt vor Paperless.
+    Überschriften, Seiten und Rahmen stehen als JSON-Text da. Der Vektor ist ein normierter float32-Block.
+    Zu jedem Chunk gehört eine Zeile in der FTS5-Tabelle ``chunk_fts`` (nur SQLite, siehe ``session.py``).
+    """
+
+    __tablename__ = "chunks"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    upload_id: Mapped[int] = mapped_column(Integer, index=True)
+    position: Mapped[int] = mapped_column("laufende_nummer", Integer)
+    text: Mapped[str] = mapped_column(Text)
+    embed_text: Mapped[str] = mapped_column("einbettungstext", Text)
+    headings_json: Mapped[str] = mapped_column("ueberschriften", Text, default="[]")
+    pages_json: Mapped[str] = mapped_column("seiten", Text, default="[]")
+    boxes_json: Mapped[str] = mapped_column("rahmen", Text, default="{}")
+    is_contact: Mapped[bool] = mapped_column("ist_kontakt", Boolean, default=False)
+    embedding: Mapped[bytes] = mapped_column("vektor", LargeBinary)
+    embedding_model: Mapped[str] = mapped_column("modell", String(100))
+    created_at: Mapped[datetime] = mapped_column("erstellt_am", UtcDateTime, default=utc_now)

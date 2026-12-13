@@ -124,8 +124,12 @@ Paperless-Token und reicht auch Vorschau und Download durch. Mehr dazu:
 
 ## Bekannte Einschränkungen
 
-- Es gibt **keine KI-Aufrufe**. Typ, Absender und Fristen erkennt PaperMind nicht selbst.
+- Es gibt **keine KI-Aufrufe** im normalen Ablauf. Typ, Absender und Fristen erkennt PaperMind nicht selbst.
   Der Absender in der Liste stammt aus Paperless.
+- **Suche (`GET /api/search`) ist nur ein Baustein:** Es wird nichts automatisch indexiert, das Lesen (OCR)
+  hängt noch nicht am Upload. Ohne indexierte Dokumente liefert sie nichts. Sie erkennt keine Fragen ohne Antwort,
+  hat keinen Reranker und nutzt die Stichwortsuche nur auf SQLite. Das Modell BGE-M3 (ca. 2,3 GB) lädt bei der
+  ersten Suche (ca. 8 s). Einzelheiten in [docs/architektur.md](docs/architektur.md).
 - **Keine Anmeldung.** Das Backend ist für den Betrieb auf dem eigenen Rechner gedacht
   (`127.0.0.1`). Nicht ins Netz stellen.
 - **Nur Python 3.12 getestet.** Der Code nutzt `X | None` und `StrEnum` und läuft deshalb

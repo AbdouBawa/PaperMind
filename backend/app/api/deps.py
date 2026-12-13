@@ -9,6 +9,7 @@ from app.config import Settings
 from app.db.repositories import TaskRepository, UploadRepository
 from app.services.lookups import CorrespondentLookup
 from app.services.paperless import PaperlessClient
+from app.services.search import SearchService
 from app.services.type_registry import DocumentTypeRegistry
 
 
@@ -43,3 +44,7 @@ def get_upload_repository(session: Session = Depends(get_session)) -> UploadRepo
 
 def get_task_repository(session: Session = Depends(get_session)) -> TaskRepository:
     return TaskRepository(session)
+
+
+def get_search_service(request: Request) -> SearchService:
+    return request.app.state.search_service

@@ -11,20 +11,24 @@ from contextlib import asynccontextmanager
 
 from fastapi import APIRouter, FastAPI
 
-from app.api import document_types, documents, health, stats, tasks, uploads
+from app.api import document_types, documents, health, search, stats, tasks, uploads
 from app.config import Settings, get_settings
 from app.db.session import create_db_engine, create_session_factory, init_db
 from app.errors import PaperlessError, register_error_handlers
+from app.services.embedding import BgeM3Embedder, Embedder
 from app.services.lookups import CorrespondentLookup
 from app.services.paperless import PaperlessClient
+from app.services.search import SearchService
 from app.services.type_registry import DocumentTypeRegistry
 
 logger = logging.getLogger("papermind")
 
 
-def create_app(settings: Settings | None = None) -> FastAPI:
-    """Baut die Anwendung. Tests übergeben eigene Einstellungen."""
+def create_app(settings: Settings | None = None, embedder: Embedder | None = None) -> FastAPI:
+    """Baut die Anwendung. Tests übergeben eigene Einstellungen und einen unechten Embedder."""
     settings = settings or get_settings()
+    # BGE-M3 wird erst bei der ersten Suche geladen, nicht beim Start
+    embedder = embedder or BgeM3Embedder()
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
@@ -34,6 +38,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         engine = create_db_engine(settings.database_url)
         init_db(engine)
         app.state.session_factory = create_session_factory(engine)
+        app.state.search_service = SearchService(app.state.session_factory, embedder)
 
         # Verbindung zu Paperless
         app.state.paperless = PaperlessClient(
@@ -74,6 +79,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     api.include_router(uploads.router)
     api.include_router(documents.router)
     api.include_router(tasks.router)
+    api.include_router(search.router)
     api.include_router(stats.router)
     app.include_router(api)
     return app

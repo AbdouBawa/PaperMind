@@ -53,7 +53,8 @@ Skript `backend/tools/suche/prototyp.py`, Fragen und Ausgabe privat unter
 - 8 Varianten × 5 Suchen auf 26 Fragen mit und 3 ohne Antwort. Festgelegt nach Prinzip (nicht als „Sieger“, Unterschiede
   liegen im Rauschen): 512 Tokens, Tabellen als Markdown, mit Überschriften, Vektor + FTS5 `unicode61` per RRF.
   Damit Hit@1 20/26, Recall@3 22/26, MRR 0,82 (nur Vektor 18/22/0,77). FTS5 trigram bringt nichts.
-- Embedding 2–3 s je 30–60 Chunks. Das Chunking ist der langsame Teil, noch je Seite messen.
+- Embedding 2–3 s je 30–60 Chunks. **Korrektur (später gemessen):** Das Chunking ist schnell, 0,01 s je Seite. Die 2:43 min
+  des Gesamtlaufs waren Wartezeit (nur 20 % CPU), kein Chunking. Langsam ist nur das erste Laden des Modells (ca. 8 bis 10 s).
 - Fragen ohne Antwort lassen sich über den Kosinus nicht abtrennen (bis 0,61 gegen mindestens 0,43 bei Fragen mit Antwort).
 - Prüf-KI (Opus, high): „gut mit Korrekturen“. Offen: je Dokument chunken (heute gehen 2 Chunks über Briefgrenzen),
   Reranker `bge-reranker-v2-m3` auf die Top 20 testen (auch als Schwelle für „keine Antwort“), Fragen von jemandem,

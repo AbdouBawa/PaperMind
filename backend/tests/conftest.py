@@ -52,3 +52,13 @@ def client(settings, paperless_mock):
     paperless_mock.get("/api/document_types/").respond(200, json=existing_types_payload())
     with TestClient(create_app(settings)) as test_client:
         yield test_client
+
+
+@pytest.fixture
+def search_client(settings, paperless_mock):
+    """Test-Client mit unechtem Embedder (kein Modell). ``app.state.search_service`` zum Indexieren nutzen."""
+    from tests.test_search_service import FakeEmbedder
+
+    paperless_mock.get("/api/document_types/").respond(200, json=existing_types_payload())
+    with TestClient(create_app(settings, embedder=FakeEmbedder())) as test_client:
+        yield test_client

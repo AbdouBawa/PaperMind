@@ -55,6 +55,16 @@ document_type_id, correspondent, created, added, mime_type, page_count, original
 Aufgabe: `{id, paperless_doc_id, description, due_date, priority, status, source, created_at}`.
 `priority`: `niedrig`, `mittel`, `hoch`. `source`: `manuell` (in Meilenstein 1 immer), `ki`.
 
+## Suche (Meilenstein 2)
+
+| Methode | Pfad | Beschreibung |
+|---|---|---|
+| GET | `/search?q=…&limit=5&upload_id=` | Sucht in den indexierten Dokumenten. `q` darf nicht leer sein (422), `limit` 1 bis 20. |
+
+Antwort: `{query, hits: [{chunk_id, upload_id, text, headings, pages, boxes, is_contact, score}]}`.
+`boxes` ordnet jeder Seite Rahmen `[links, oben, rechts, unten]` als Anteil 0..1 zu (Ursprung oben links).
+`upload_id` verweist auf den Eingang (`uploads.id`). Ohne indexierte Dokumente ist `hits` leer.
+
 ## Genutzte Paperless-Endpunkte
 
 Geprüft am Schema der laufenden Instanz (Paperless-ngx 3.4.2, API-Version 10):

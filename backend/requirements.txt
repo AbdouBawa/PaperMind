@@ -8,7 +8,9 @@ sqlalchemy>=2.0
 python-multipart>=0.0.9
 
 # Meilenstein 2 (KI-Pipeline)
-docling>=2.151
+docling==2.157.0
+docling-core==2.110.0
+numpy>=2.0
 sqlite-vec>=0.1.9
 sentence-transformers>=5.0
 ocrmac>=1.0; sys_platform == "darwin"

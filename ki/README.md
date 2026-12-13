@@ -9,14 +9,17 @@ Hier liegen Übergaben, Prompts und Pläne. Nicht in den Projektordner oder nach
 | `plaene/` | Pläne für größere Vorhaben | `PLAN-<Thema>.md` |
 
 ## Aktuell
-- `uebergabe/UEBERGABE-M2-OCR-Docling.md`: **neuester Stand** (LightOnOCR-3 und Granite-Docling V2 gemessen, Docling eingebunden, Testset-Auswahl, Regeln des Nutzers; Nachtrag 13.12.: fehlende Rahmen und Reparaturplan)
+- `uebergabe/UEBERGABE-M2-Suche-Backend.md`: **neuester Stand** (Suche im Backend gebaut und gemessen, Verträge als Test, offene Schritte)
+- `prompts/PROMPT-M2-Suche-Weiter.md`: **Start der nächsten Sitzung** (zum Einfügen in einen neuen Chat)
+- `uebergabe/UEBERGABE-M2-OCR-Docling.md`: davor (OCR-Wahl, Docling, Nachtrag zu fehlenden Rahmen) (LightOnOCR-3 und Granite-Docling V2 gemessen, Docling eingebunden, Testset-Auswahl, Regeln des Nutzers; Nachtrag 13.12.: fehlende Rahmen und Reparaturplan)
 - `uebergabe/UEBERGABE-M2-Leser-Vergleich.md`: Stand davor (Prüfung des Messskripts, erster Vergleich der Leser)
 - `uebergabe/UEBERGABE-Meilenstein2.md`: Start von Meilenstein 2 (KI im Backend)
 - `uebergabe/UEBERGABE-Refactoring.md`: ältere Übergabe (M1, Setup)
-- `prompts/PROMPT-M2-Docling-Boxen.md`: **Start der nächsten Sitzung** (fehlende Rahmen in Docling reparieren)
+- `prompts/PROMPT-M2-Docling-Boxen.md`: älterer Start (fehlende Rahmen in Docling reparieren, jetzt in der neuen Übergabe enthalten)
 - `prompts/PROMPT-M2-Pipeline.md`: Auftrag zum Bauen der Pipeline (Branch zuerst)
 - `prompts/PROMPT-Pruefung-M2.md`: Auftrag zur unabhängigen Prüfung des Gebauten
 - `plaene/PLAN-Redesign.md`: Redesign „Karteikarte“
-- `plaene/PLAN-M2-Chunking-Suche.md`: Chunks, Embedding und Suche (noch nicht freigegeben)
+- `plaene/PLAN-M2-Chunking-Suche.md`: Chunks, Embedding und Suche (Prototyp, Messung)
+- `plaene/PLAN-M2-Backend-Suche.md`: Umsetzung der Suche im Backend (gebaut, nicht committet)
 
 Außerhalb: Testdaten in `backend/data/testsets/`, Messergebnisse in `backend/data/messung/`.

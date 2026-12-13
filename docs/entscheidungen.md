@@ -29,3 +29,9 @@ Kurze Begründungen für Stellen, an denen es mehrere Wege gab.
     nicht in der Tab-Reihenfolge. Sie sind über Enter, E und Entf auf der Zeile erreichbar.
 13. **Titelpräfix per Einstellung.** `UPLOAD_TITLE_PREFIX` kennzeichnet Testuploads
     (`[PaperMind-Test] `), ohne dass der Code einen Testmodus braucht.
+14. **Suche: Chunks hängen an der Upload-ID.** Der Eingang liegt vor Paperless. Die Paperless-ID steht
+    in `uploads.paperless_doc_id`.
+15. **Suche: Vektoren als BLOB mit numpy statt `sqlite-vec`.** Bei wenigen tausend Chunks reicht ein Matrixprodukt,
+    `sqlite-vec` ist erst Version 0.1.x. Spalten und API bleiben so, dass ein Wechsel später ohne Umbau geht.
+16. **Suche: Vektorsuche und Stichwortsuche gemischt (RRF, k = 60).** FTS5 mit `unicode61` (Umlaute gefaltet), Trigram
+    brachte nichts. Die Frage geht nie roh an `MATCH`. Auf dem Mac gemessen: Recall@3 22 von 26 Fragen auf 10 Seiten.

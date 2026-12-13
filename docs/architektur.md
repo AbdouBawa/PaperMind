@@ -26,13 +26,16 @@ Browser (React)  ──/api──▶  PaperMind-Backend (FastAPI)  ──REST + 
 | `config.py` | Einstellungen aus `backend/.env`, Token als `SecretStr` |
 | `errors.py` | Eigene Fehlerklassen und einheitliches Fehlerformat `{detail, code}` |
 | `document_types.py` | Die zwölf festen Dokumenttypen |
-| `api/` | Je ein Router: `health`, `document_types`, `uploads`, `documents`, `tasks`, `stats` |
+| `api/` | Je ein Router: `health`, `document_types`, `uploads`, `documents`, `tasks`, `stats`, `search` |
 | `services/paperless.py` | Einziger Zugriff auf Paperless (httpx, feste API-Version 10) |
 | `services/type_registry.py` | Legt fehlende Typen in Paperless an, hält Name → Paperless-ID |
 | `services/file_validation.py` | Endung, Dateisignatur, Größe |
 | `services/upload_status.py` | Übersetzt den Stand der Paperless-Aufgabe in den eigenen Status |
 | `services/lookups.py` | Kurzer Zwischenspeicher für Absendernamen |
-| `db/models.py` | Tabellen `uploads`, `tasks`, `aenderungsverlauf` |
+| `services/chunking.py` | `DoclingDocument` → Chunks (HybridChunker, Markdown-Tabellen, keine Bilder, Kontakt-Chunk, Rahmen 0..1) |
+| `services/embedding.py` | BGE-M3 lokal (sentence-transformers, MPS), lädt erst bei der ersten Suche |
+| `services/search.py` | Indexieren je Dokument, Suche: Vektor + Stichwort (FTS5), gemischt per RRF |
+| `db/models.py` | Tabellen `uploads`, `tasks`, `aenderungsverlauf`, `chunks` (dazu `chunk_fts`, FTS5, nur SQLite) |
 | `db/repositories.py` | Datenzugriff. Die Endpunkte enthalten kein SQL |
 | `db/session.py` | Engine und Sitzungen, SQLite-Sonderfälle an einer Stelle |
 | `schemas/` | Pydantic-Formate der API |
@@ -94,3 +97,15 @@ keine CORS-Freigaben.
 - `aenderungsverlauf` ist angelegt und wartet auf „Rückgängig“.
 - Die Prüfansicht liest ihre Daten aus `lib/reviewSamples.ts` im Format `ReviewDocument`.
   In Meilenstein 2 kommt dieselbe Struktur aus einem Endpunkt.
+
+### Suche (Meilenstein 2, Stand: Baustein ohne Anbindung an den Upload)
+
+- `SearchService.index_document(upload_id, doc)` nimmt ein fertiges `DoclingDocument` **eines** Dokuments und ersetzt
+  dessen Chunks in einer Transaktion (Chunks und Stichwortindex). Schlägt das Einbetten fehl, bleibt der alte Stand.
+- `GET /api/search` ruft `SearchService.search` auf. Das Lesen (OCR) hängt noch **nicht** am Upload: Bisher wird nichts
+  automatisch indexiert, der Aufruf von `index_document` fehlt im Importablauf.
+- Einschränkungen: keine Erkennung von Fragen ohne Antwort (Ähnlichkeitswerte trennen sie nicht), kein Reranker,
+  Stichwortsuche nur auf SQLite, alle Vektoren werden je Anfrage geladen (numpy statt `sqlite-vec`, bei wenigen tausend
+  Chunks ausreichend), Kontakt-Chunk und Fußzeilen-Erkennung sind eine Heuristik für Jobcenter-Briefe, Listenpunkte
+  und Teile fett gedruckter Zeilen haben im `DoclingDocument` keinen eigenen Rahmen (Chunk-Rahmen kommen von den
+  übrigen Blöcken, die Überschrift eines Chunks hat keinen Rahmen).

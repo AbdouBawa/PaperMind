@@ -7,7 +7,7 @@ dann nicht mehr.
 
 from pathlib import Path
 
-from sqlalchemy import Engine, create_engine
+from sqlalchemy import Engine, create_engine, text
 from sqlalchemy.engine import make_url
 from sqlalchemy.orm import Session, sessionmaker
 from sqlalchemy.pool import StaticPool
@@ -33,6 +33,15 @@ def create_db_engine(database_url: str) -> Engine:
 def init_db(engine: Engine) -> None:
     """Legt fehlende Tabellen an. Vorhandene Daten bleiben unberührt."""
     Base.metadata.create_all(engine)
+    if engine.dialect.name == "sqlite":
+        # Stichwortindex für die Suche. ``rowid`` ist die ID aus ``chunks``. Umlaute werden gefaltet.
+        with engine.begin() as connection:
+            connection.execute(
+                text(
+                    "CREATE VIRTUAL TABLE IF NOT EXISTS chunk_fts USING fts5("
+                    "embed_text, tokenize='unicode61 remove_diacritics 2')"
+                )
+            )
 
 
 def create_session_factory(engine: Engine) -> sessionmaker[Session]:
