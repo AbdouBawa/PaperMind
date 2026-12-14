@@ -14,6 +14,7 @@ import { Button, IconButton, PageHeader } from "../components/ui";
 import { type UploadItem, UploadRow } from "../components/UploadRow";
 import { useDocumentTypes, useUploadConfig } from "../hooks/queries";
 import { cn } from "../lib/cn";
+import { type PollMeta, keepPolling } from "../lib/polling";
 import {
   DEFAULT_ALLOWED_EXTENSIONS,
   DEFAULT_MAX_UPLOAD_MB,
@@ -58,7 +59,13 @@ function reducer(items: UploadItem[], action: Action): UploadItem[] {
 
 /** Übersetzt den Stand aus dem Backend in die Phase der Zeile. */
 function changesFromUpload(upload: Upload): Partial<UploadItem> {
-  const read = { readStatus: upload.read_status, readError: upload.read_error, readSeconds: upload.read_seconds };
+  const read = {
+    readStatus: upload.read_status,
+    readError: upload.read_error,
+    readSeconds: upload.read_seconds,
+    extractStatus: upload.extract_status,
+    extractError: upload.extract_error,
+  };
   if (upload.status === "fertig") return { phase: "fertig", documentId: upload.paperless_doc_id, ...read };
   if (upload.status === "fehler") {
     return { phase: "fehler", error: upload.error_text ?? "Der Import ist fehlgeschlagen." };
@@ -66,11 +73,14 @@ function changesFromUpload(upload: Upload): Partial<UploadItem> {
   return { phase: "verarbeitung", ...read };
 }
 
-/** Solange Paperless importiert oder das Backend noch liest, wird nachgefragt. */
+/** Solange Paperless importiert oder das Backend noch liest oder auswertet, wird nachgefragt. */
 function needsPolling(item: UploadItem): boolean {
-  if (item.uploadId === undefined) return false;
+  if (item.uploadId === undefined || item.pollStopped) return false;
   if (item.phase === "verarbeitung") return true;
-  return item.phase === "fertig" && (item.readStatus === "wartet" || item.readStatus === "liest");
+  return (
+    item.phase === "fertig" &&
+    (item.readStatus === "wartet" || item.readStatus === "liest" || item.extractStatus === "laeuft")
+  );
 }
 
 export function UploadPage() {
@@ -104,15 +114,39 @@ export function UploadPage() {
 
   // Stand regelmäßig abfragen, solange Paperless importiert oder das Backend liest
   const processing = items.filter(needsPolling);
-  const processingKey = processing.map((item) => `${item.key}:${item.uploadId}:${item.phase}:${item.readStatus}`).join(",");
+  // Zeit seit der letzten Änderung und Fehlversuche je Datei, für die Grenze beim Nachfragen
+  const pollMeta = useRef(new Map<string, PollMeta & { stateKey: string }>());
+  const processingKey = processing
+    .map((item) => `${item.key}:${item.uploadId}:${item.phase}:${item.readStatus}:${item.extractStatus}`)
+    .join(",");
   useEffect(() => {
     if (!processingKey) return;
     const timer = window.setInterval(() => {
+      const now = Date.now();
       for (const item of processing) {
+        // Neuer Stand (processingKey hat sich geändert): Zeit neu starten
+        const stateKey = `${item.phase}:${item.readStatus}:${item.extractStatus}`;
+        let meta = pollMeta.current.get(item.key);
+        if (!meta || meta.stateKey !== stateKey) {
+          meta = { lastChangeAt: now, failures: 0, stateKey };
+          pollMeta.current.set(item.key, meta);
+        }
+        if (!keepPolling(meta, now)) {
+          dispatch({ type: "patch", key: item.key, changes: { pollStopped: true } });
+          continue;
+        }
+        const current = meta;
         getUpload(item.uploadId!)
           .then((upload) => {
+            current.failures = 0;
             const changes = changesFromUpload(upload);
-            if (changes.readStatus !== item.readStatus) dispatch({ type: "patch", key: item.key, changes });
+            if (changes.readStatus !== item.readStatus || changes.extractStatus !== item.extractStatus) {
+              dispatch({ type: "patch", key: item.key, changes });
+            }
+            // Fertig ausgewertet: die Prüfliste hat jetzt einen Eintrag mehr
+            if (changes.extractStatus === "fertig" && item.extractStatus !== "fertig") {
+              void queryClient.invalidateQueries({ queryKey: ["review"] });
+            }
             if (changes.phase !== "verarbeitung" && item.phase === "verarbeitung") {
               dispatch({ type: "patch", key: item.key, changes });
               // Dokumentliste, Kennzahlen und „Zuletzt hochgeladen“ sind jetzt veraltet
@@ -122,7 +156,8 @@ export function UploadPage() {
             }
           })
           .catch(() => {
-            // Vorübergehender Ausfall: beim nächsten Durchlauf erneut versuchen
+            // Vorübergehender Ausfall: beim nächsten Durchlauf erneut versuchen, aber nicht endlos
+            current.failures += 1;
           });
       }
     }, POLL_INTERVAL_MS);

@@ -14,6 +14,7 @@ import type {
   UploadConfig,
   ChatAnswer,
   SearchResult,
+  ReviewItem,
 } from "./types";
 
 // ---------------------------------------------------------------- Allgemein
@@ -95,5 +96,6 @@ export const deleteTask = (id: number) => api<void>(`/tasks/${id}`, { method: "D
 // ------------------------------------------------------------ Suche und Chat
 
 export const searchDocuments = (q: string, limit = 10) => api<SearchResult>(`/search${toQuery({ q, limit })}`);
+export const getReview = (limit = 20) => api<ReviewItem[]>(`/review${toQuery({ limit })}`);
 export const askDocuments = (question: string) =>
   api<ChatAnswer>("/chat", { method: "POST", body: JSON.stringify({ question }) });

@@ -113,7 +113,7 @@ function TasksSection() {
         <ErrorState title="Die Aufgaben konnten nicht geladen werden" error={tasks.error} onRetry={() => void tasks.refetch()} />
       ) : tasks.data.length === 0 ? (
         <EmptyState title={showDone ? "Noch keine Aufgaben" : "Keine offenen Aufgaben"}>
-          Aufgaben legst du unten von Hand an. Ab Meilenstein 2 schlägt die KI Fristen aus den Dokumenten vor.
+          Aufgaben legst du unten von Hand an. Fristen, die die KI erkennt, stehen auf der Prüfen-Seite, Aufgaben entstehen daraus noch nicht.
         </EmptyState>
       ) : (
         <TaskList tasks={tasks.data} intro={intro} />

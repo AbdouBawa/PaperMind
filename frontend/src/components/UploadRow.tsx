@@ -1,7 +1,7 @@
 /** Eine Zeile der Upload-Liste: Datei, Typ-Auswahl und der Stand des Vorgangs. */
 
 import { AlertTriangle, Check, FileText, Image as ImageIcon, LoaderCircle, RotateCw, X } from "lucide-react";
-import type { ReadStatus } from "../api/types";
+import type { ExtractStatus, ReadStatus } from "../api/types";
 import { Link } from "react-router-dom";
 import { cn } from "../lib/cn";
 import { fileExtension } from "../lib/fileValidation";
@@ -31,6 +31,11 @@ export interface UploadItem {
   readStatus?: ReadStatus | null;
   readError?: string | null;
   readSeconds?: number | null;
+  /** KI-Auswertung (Typ, Felder, Fristen), läuft nach dem Lesen */
+  extractStatus?: ExtractStatus | null;
+  extractError?: string | null;
+  /** Die Seite hat aufgehört nachzufragen (Stand hängt oder Backend antwortet nicht) */
+  pollStopped?: boolean;
 }
 
 interface UploadRowProps {
@@ -124,6 +129,16 @@ export function UploadRow({ item, typeOptions, onTypeChange, onRemove, onRetry }
           {(phase === "verarbeitung" || phase === "fertig") && item.readStatus && (
             <ReadLine status={item.readStatus} error={item.readError} seconds={item.readSeconds} />
           )}
+          {(phase === "verarbeitung" || phase === "fertig") && item.readStatus === "fertig" && item.extractStatus && (
+            <ExtractLine status={item.extractStatus} error={item.extractError} />
+          )}
+
+          {item.pollStopped && (
+            <p className="mt-1 text-[0.867rem] text-muted">
+              Keine neue Rückmeldung, die Seite fragt nicht mehr nach. Was noch läuft, geht im Hintergrund weiter; den
+              Stand zeigen Dokumentliste und Prüfen-Seite nach dem Neuladen.
+            </p>
+          )}
 
           {phase === "fehler" && (
             <div className={cn("flex flex-wrap items-center justify-between gap-3 rounded-lg border-l-2 border-danger bg-danger-soft px-3 py-2")}>
@@ -140,6 +155,35 @@ export function UploadRow({ item, typeOptions, onTypeChange, onRemove, onRetry }
         </div>
       )}
     </li>
+  );
+}
+
+/** Stand der KI-Auswertung für die Prüfen-Seite. Ein Fehler hier ändert nichts an der Suche. */
+function ExtractLine({ status, error }: { status: ExtractStatus; error?: string | null }) {
+  if (status === "fehler") {
+    return (
+      <p className="mt-1 flex items-start gap-1.5 text-[0.867rem] text-warn">
+        <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+        <span>Nicht ausgewertet. {error ?? "Die Auswertung ist gescheitert."} Suche und Chat gehen trotzdem.</span>
+      </p>
+    );
+  }
+  if (status === "fertig") {
+    return (
+      <p className="mt-1 flex items-center gap-1.5 text-[0.867rem] text-ok">
+        <Check className="h-3.5 w-3.5" aria-hidden="true" />
+        Ausgewertet ·{" "}
+        <Link to="/pruefen" className="text-accent underline underline-offset-4 hover:text-accent-strong">
+          auf der Prüfen-Seite ansehen
+        </Link>
+      </p>
+    );
+  }
+  return (
+    <p className="mt-1 flex items-center gap-1.5 text-[0.867rem] text-warn">
+      <LoaderCircle className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+      Wird ausgewertet (Typ, Beträge, Fristen), kann 1 bis 2 Minuten dauern
+    </p>
   );
 }
 

@@ -109,3 +109,20 @@ describe("Feld der Prüfansicht", () => {
     expect(screen.getByRole("button", { name: "Übernehmen" })).toHaveAttribute("tabindex", "-1");
   });
 });
+
+describe("Feste Auswahl in der Prüfansicht", () => {
+  it("bietet beim Dokumenttyp eine Auswahl statt freiem Text an", async () => {
+    const onDecide = vi.fn();
+    const field = makeField({ key: "typ", label: "Dokumenttyp", wert: "Vertrag", konfidenz: 0.5 });
+    render(<ReviewFieldRow field={field} decision={OPEN} onDecide={onDecide} options={["Vertrag", "Rechnung"]} />);
+    const user = userEvent.setup();
+
+    await user.click(screen.getByRole("button", { name: /Ändern/ }));
+    expect(screen.queryByRole("textbox", { name: "Dokumenttyp ändern" })).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Dokumenttyp wählen: Vertrag" }));
+    await user.click(screen.getByRole("option", { name: /Rechnung/ }));
+    await user.click(screen.getByRole("button", { name: "Speichern" }));
+
+    expect(onDecide).toHaveBeenCalledWith("typ", { art: "geaendert", wert: "Rechnung" });
+  });
+});

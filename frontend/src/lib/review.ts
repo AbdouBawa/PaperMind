@@ -1,9 +1,10 @@
 /**
  * Datenmodell der Prüfansicht (Review).
  *
- * In Meilenstein 1 kommen die Daten aus festen Beispielen (reviewSamples.ts).
- * In Meilenstein 2 liefert das Backend dieselbe Struktur aus der KI-Extraktion.
+ * Die Daten kommen aus der KI-Extraktion des Backends (GET /api/review).
  * Die Feldnamen `wert`, `konfidenz` und `quelle` stammen aus dem Konzept.
+ * `konfidenz` ist eine feste Regel des Backends, keine Wahrscheinlichkeit: 0,95 im gelesenen Text belegt,
+ * 0,7 von der KI formuliert oder berechnet, 0,5 nicht belegt, 0 leer.
  */
 
 export interface ReviewField {
@@ -20,18 +21,26 @@ export interface ReviewField {
 export interface ReviewDeadline {
   key: string;
   beschreibung: string;
-  faellig_am: string;
+  /** ISO-Datum. `null`: Frist ohne Datum oder nicht berechenbar */
+  faellig_am: string | null;
   quelle: string | null;
+  /** Regel aus dem Text, z. B. „innerhalb eines Monats nach Bekanntgabe“ */
+  regel?: string | null;
+  /** Wie das Backend eine relative Frist berechnet hat (Richtwert) */
+  berechnung?: string | null;
 }
 
 export interface ReviewDocument {
   id: string;
   titel: string;
   dateiname: string;
-  /** Zeilen der gezeichneten Beispielseite (statt eines echten Scans) */
-  vorschau: string[];
+  /** Dokument in Paperless für die Vorschau, `null` solange Paperless noch importiert */
+  paperlessDocId: number | null;
   felder: ReviewField[];
   fristen: ReviewDeadline[];
+  /** Langer Text wurde für das Modell gekürzt */
+  gekuerzt?: boolean;
+  modell?: string | null;
 }
 
 export type Ampel = "gruen" | "gelb" | "rot";

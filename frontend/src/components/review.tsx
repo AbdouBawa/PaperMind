@@ -8,6 +8,7 @@ import { Check, Pencil, Undo2, X } from "lucide-react";
 import { type KeyboardEvent, forwardRef, useState } from "react";
 import { cn } from "../lib/cn";
 import { AMPEL_LABEL, type Ampel, type Decision, type ReviewField, ampelFor, formatConfidence } from "../lib/review";
+import { TypeSelect } from "./TypeSelect";
 import { Button, TextInput } from "./ui";
 
 const DOT_CLASS: Record<Ampel, string> = {
@@ -38,6 +39,8 @@ interface ReviewFieldRowProps {
   field: ReviewField;
   decision: Decision;
   onDecide: (key: string, decision: Decision) => void;
+  /** Feste Auswahl statt freiem Text, z. B. die Dokumenttypen. Andere Werte lassen sich dann nicht speichern. */
+  options?: string[];
   /** Wird nach „Übernehmen“ per Enter aufgerufen, um zum nächsten offenen Feld zu springen */
   onAdvance?: (key: string) => void;
 }
@@ -47,7 +50,7 @@ interface ReviewFieldRowProps {
  * Enter übernimmt, E ändert, Entf verwirft. Tab springt zur nächsten Zeile.
  */
 export const ReviewFieldRow = forwardRef<HTMLDivElement, ReviewFieldRowProps>(function ReviewFieldRow(
-  { field, decision, onDecide, onAdvance },
+  { field, decision, onDecide, onAdvance, options },
   ref,
 ) {
   const ampel = ampelFor(field);
@@ -68,7 +71,7 @@ export const ReviewFieldRow = forwardRef<HTMLDivElement, ReviewFieldRowProps>(fu
 
   function saveDraft() {
     const value = draft.trim();
-    if (!value) return;
+    if (!value || (options && !options.includes(value))) return;
     onDecide(field.key, value === field.wert ? { art: "uebernommen" } : { art: "geaendert", wert: value });
     setEditing(false);
     onAdvance?.(field.key);
@@ -117,20 +120,35 @@ export const ReviewFieldRow = forwardRef<HTMLDivElement, ReviewFieldRowProps>(fu
               saveDraft();
             }}
           >
-            <TextInput
-              autoFocus
-              aria-label={`${field.label} ändern`}
-              value={draft}
-              onChange={(event) => setDraft(event.target.value)}
-              onKeyDown={(event) => {
-                if (event.key === "Escape") {
-                  event.stopPropagation();
-                  setEditing(false);
-                }
-              }}
-              className="h-9"
-            />
-            <Button type="submit" size="sm" variant="primary" disabled={!draft.trim()}>
+            {options ? (
+              <TypeSelect
+                label={`${field.label} wählen`}
+                value={options.includes(draft) ? draft : null}
+                options={options}
+                onChange={setDraft}
+                className="min-w-0 flex-1"
+              />
+            ) : (
+              <TextInput
+                autoFocus
+                aria-label={`${field.label} ändern`}
+                value={draft}
+                onChange={(event) => setDraft(event.target.value)}
+                onKeyDown={(event) => {
+                  if (event.key === "Escape") {
+                    event.stopPropagation();
+                    setEditing(false);
+                  }
+                }}
+                className="h-9"
+              />
+            )}
+            <Button
+              type="submit"
+              size="sm"
+              variant="primary"
+              disabled={!draft.trim() || (options !== undefined && !options.includes(draft.trim()))}
+            >
               Speichern
             </Button>
             <Button size="sm" variant="ghost" onClick={() => setEditing(false)}>

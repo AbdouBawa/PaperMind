@@ -10,7 +10,7 @@ import { useIntroOnce } from "../components/motion";
 import { EmptyState, ErrorState, LoadingState } from "../components/states";
 import { TaskForm, TaskList } from "../components/tasks";
 import { TypeSelect } from "../components/TypeSelect";
-import { Button, IconButton, SectionTitle, TextInput, buttonClass } from "../components/ui";
+import { IconButton, SectionTitle, TextInput, buttonClass } from "../components/ui";
 import { useDocument, useDocumentTypes, useTasks, useUpdateDocument } from "../hooks/queries";
 import { formatDate, formatDateTime } from "../lib/format";
 
@@ -61,7 +61,6 @@ export function DocumentDetailPage() {
 function DocumentView({ document }: { document: DocumentItem }) {
   const types = useDocumentTypes();
   const update = useUpdateDocument(document.id);
-  const isImage = document.mime_type?.startsWith("image/") ?? false;
 
   return (
     <>
@@ -75,11 +74,8 @@ function DocumentView({ document }: { document: DocumentItem }) {
       <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_21rem]">
         <section aria-label="Vorschau">
           <div className="overflow-hidden border border-line bg-surface">
-            {isImage ? (
-              <img src={documentFileUrl(document.id)} alt={`Vorschau von ${document.title}`} className="mx-auto max-h-[75vh] w-auto" />
-            ) : (
-              <iframe src={documentFileUrl(document.id)} title={`Vorschau von ${document.title}`} className="h-[75vh] min-h-96 w-full" />
-            )}
+            {/* Immer iframe: Paperless liefert für Bilder ein Archiv-PDF, das ein <img> nicht zeigt */}
+            <iframe src={documentFileUrl(document.id)} title={`Vorschau von ${document.title}`} className="h-[75vh] min-h-96 w-full" />
           </div>
           <p className="mt-2 text-[0.867rem] text-muted">
             Wird die Vorschau nicht angezeigt?{" "}
@@ -113,7 +109,7 @@ function DocumentView({ document }: { document: DocumentItem }) {
               <span className="num">{formatDate(document.created)}</span>
             </MetaRow>
             <MetaRow label="Zusammenfassung">
-              <span className="text-faint">Noch leer. Kommt mit KI in Meilenstein 2.</span>
+              <span className="text-faint">Kommt in Meilenstein 3. Bei neuen Uploads stehen die erkannten Angaben auf der Prüfen-Seite.</span>
             </MetaRow>
             <MetaRow label="Hinzugefügt">
               <span className="num">{formatDateTime(document.added)}</span>
@@ -131,11 +127,11 @@ function DocumentView({ document }: { document: DocumentItem }) {
               <Download className="h-4 w-4" aria-hidden="true" />
               Original herunterladen
             </a>
-            <Button disabled title="Der Chat kommt in Meilenstein 2">
+            <Link to="/chat" className={buttonClass("secondary")}>
               <MessageSquare className="h-4 w-4" aria-hidden="true" />
               Im Chat befragen
-            </Button>
-            <p className="text-[0.8rem] text-faint">„Im Chat befragen“ kommt in Meilenstein 2.</p>
+            </Link>
+            <p className="text-[0.8rem] text-faint">Der Chat fragt alle Dokumente, nicht nur dieses.</p>
           </div>
         </aside>
       </div>
@@ -237,7 +233,7 @@ function DocumentTasks({ documentId }: { documentId: number }) {
         <ErrorState title="Die Aufgaben konnten nicht geladen werden" error={tasks.error} onRetry={() => void tasks.refetch()} />
       ) : tasks.data.length === 0 ? (
         <p className="border-y border-line py-4 text-[0.933rem] text-muted">
-          Noch keine Aufgabe. Fristen aus dem Dokument erkennt die KI erst in Meilenstein 2, bis dahin lassen sie sich hier von Hand anlegen.
+          Noch keine Aufgabe. Bei neuen Uploads zeigt die Prüfen-Seite erkannte Fristen, Aufgaben entstehen daraus noch nicht. Hier von Hand anlegen.
         </p>
       ) : (
         <TaskList tasks={tasks.data} showDocumentLink={false} intro={intro} />

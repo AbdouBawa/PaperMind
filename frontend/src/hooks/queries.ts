@@ -9,6 +9,7 @@ import {
   getDocumentTypes,
   getDocuments,
   getHealth,
+  getReview,
   getStats,
   getTasks,
   getUploadConfig,
@@ -17,6 +18,7 @@ import {
   updateTask,
 } from "../api/endpoints";
 import type { DocumentQuery, TaskChanges, TaskInput } from "../api/types";
+import { isRecentlyBusy } from "../lib/polling";
 
 export const queryKeys = {
   health: ["health"] as const,
@@ -27,10 +29,14 @@ export const queryKeys = {
   documents: (query: DocumentQuery) => ["documents", "list", query] as const,
   document: (id: number) => ["documents", "detail", id] as const,
   tasks: (filter: TaskFilter) => ["tasks", filter] as const,
+  review: ["review"] as const,
 };
 
 export const useHealth = () =>
   useQuery({ queryKey: queryKeys.health, queryFn: getHealth, refetchInterval: 30_000, retry: false });
+
+/** Von der KI ausgewertete Uploads für die Prüfansicht. */
+export const useReview = () => useQuery({ queryKey: queryKeys.review, queryFn: () => getReview() });
 
 export const useStats = () => useQuery({ queryKey: queryKeys.stats, queryFn: getStats });
 
@@ -41,13 +47,16 @@ export const useDocumentTypes = () =>
 export const useUploadConfig = () =>
   useQuery({ queryKey: queryKeys.uploadConfig, queryFn: getUploadConfig, staleTime: 5 * 60_000 });
 
-/** Letzte Uploads. Solange noch Importe laufen, wird regelmäßig nachgefragt. */
+/** Letzte Uploads. Solange Import, Lesen oder Auswerten laufen, wird regelmäßig nachgefragt. */
 export const useUploads = (limit = 5) =>
   useQuery({
     queryKey: queryKeys.uploads(limit),
     queryFn: () => getUploads(limit),
     refetchInterval: (query) =>
-      query.state.data?.some((upload) => upload.status === "wird_verarbeitet") ? 2500 : false,
+      // Höchstens wenige Fehlversuche in Folge, und hängende alte Uploads lösen kein Nachfragen aus
+      query.state.fetchFailureCount < 3 && query.state.data?.some((upload) => isRecentlyBusy(upload, Date.now()))
+        ? 2500
+        : false,
   });
 
 export const useDocuments = (query: DocumentQuery) =>

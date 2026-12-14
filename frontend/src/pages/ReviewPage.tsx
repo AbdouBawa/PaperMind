@@ -1,26 +1,100 @@
 /**
- * Prüfen (Review): Hülle mit Beispieldaten.
- * Zeigt, wie erkannte Felder in Meilenstein 2 geprüft werden. Nichts wird gespeichert.
+ * Prüfen (Review): von der KI erkannte Angaben kontrollieren.
+ * Die Daten kommen aus GET /api/review (Typ, Felder, Fristen je gelesenem Upload).
+ * Entscheidungen leben nur in dieser Seite: Speichern und Rückschreiben nach Paperless folgen in Meilenstein 3.
  */
 
-import { CalendarPlus, CheckCheck, ChevronLeft, ChevronRight } from "lucide-react";
-import { useMemo, useRef, useState } from "react";
+import { CalendarPlus, CheckCheck, ChevronLeft, ChevronRight, ExternalLink, LoaderCircle } from "lucide-react";
+import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
+import { documentFileUrl } from "../api/endpoints";
+import type { ReviewItem } from "../api/types";
 import { ReviewFieldRow } from "../components/review";
+import { EmptyState, ErrorState, LoadingState } from "../components/states";
 import { Button, PageHeader, SectionTitle } from "../components/ui";
+import { useDocumentTypes, useReview, useUploads } from "../hooks/queries";
 import { cn } from "../lib/cn";
 import { URGENCY_TEXT_CLASS, dueLabel, dueUrgency } from "../lib/due";
 import { formatDate } from "../lib/format";
+import { isRecentlyBusy } from "../lib/polling";
 import { type Decision, OPEN, type ReviewDocument, ampelFor, sortByAttention } from "../lib/review";
-import { REVIEW_SAMPLES } from "../lib/reviewSamples";
 
 type Decisions = Record<string, Record<string, Decision>>;
 
+
+/** Antwort des Backends in das Datenmodell der Prüfansicht übersetzen. */
+export function toReviewDocument(item: ReviewItem): ReviewDocument {
+  return {
+    id: String(item.upload_id),
+    titel: item.titel,
+    dateiname: item.filename,
+    paperlessDocId: item.paperless_doc_id,
+    felder: item.felder,
+    fristen: item.fristen.map((deadline, index) => ({
+      key: `${index}`,
+      beschreibung: deadline.beschreibung,
+      faellig_am: deadline.faellig_am,
+      quelle: deadline.quelle,
+      regel: deadline.regel,
+      berechnung: deadline.berechnung,
+    })),
+    gekuerzt: item.truncated,
+    modell: item.model,
+  };
+}
+
 export function ReviewPage() {
-  const queue = REVIEW_SAMPLES;
-  const [index, setIndex] = useState(0);
+  const review = useReview();
+  // Was noch gelesen oder ausgewertet wird, steht nicht in /api/review. Die Uploads fragen nach, solange etwas läuft.
+  const uploads = useUploads(20);
+  const busy = uploads.data?.filter((upload) => isRecentlyBusy(upload, Date.now())).length ?? 0;
+  const lastBusy = useRef(busy);
+  useEffect(() => {
+    // Eine Auswertung ist fertig geworden: Prüfliste neu laden
+    if (busy < lastBusy.current) void review.refetch();
+    lastBusy.current = busy;
+  }, [busy, review]);
+  const busyNote =
+    busy > 0 ? (
+      <p role="status" className="mb-6 flex items-center gap-1.5 text-[0.867rem] text-warn">
+        <LoaderCircle className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+        {busy === 1
+          ? "1 Dokument wird noch gelesen oder ausgewertet und erscheint danach hier von selbst."
+          : `${busy} Dokumente werden noch gelesen oder ausgewertet und erscheinen danach hier von selbst.`}
+      </p>
+    ) : null;
+
+  if (review.isPending) return <LoadingState label="Lädt die erkannten Angaben" />;
+  // Scheitert nur ein späteres Neuladen, bleiben Liste und Entscheidungen stehen (sonst gingen sie verloren)
+  if (review.isError && !review.data) {
+    return <ErrorState error={review.error} title="Die Prüfliste konnte nicht geladen werden" onRetry={() => review.refetch()} />;
+  }
+  if (review.data.length === 0) {
+    return (
+      <>
+        <PageHeader title="Zu prüfen (0)" description="Erkannte Angaben kontrollieren, bevor sie ins Archiv geschrieben werden." />
+        {busyNote}
+        <EmptyState title="Noch nichts zu prüfen">
+          Nach dem Hochladen liest die App das Dokument und erkennt Typ, Absender, Datum, Beträge und Fristen. Fertige
+          Dokumente erscheinen hier.
+        </EmptyState>
+      </>
+    );
+  }
+  return <ReviewQueue queue={review.data.map(toReviewDocument)} note={busyNote} />;
+}
+
+function ReviewQueue({ queue, note }: { queue: ReviewDocument[]; note: ReactNode }) {
+  // Position über die ID merken, nicht über den Index: neue Auswertungen kommen vorne dazu
+  const [currentId, setCurrentId] = useState<string>(() => queue[0].id);
+  const found = queue.findIndex((document) => document.id === currentId);
+  const index = found === -1 ? 0 : found;
   const [decisions, setDecisions] = useState<Decisions>({});
   const [calendarNote, setCalendarNote] = useState<string | null>(null);
   const rowRefs = useRef(new Map<string, HTMLDivElement>());
+  // Der Dokumenttyp ist eine feste Auswahl, kein freier Text
+  const typeNames = useDocumentTypes().data?.types.map((entry) => entry.name);
+  // Ohne geladene Typliste bleibt das Feld vorübergehend Freitext, statt sich gar nicht bestätigen zu lassen
+  const optionsFor = (key: string) => (key === "typ" ? typeNames : undefined);
 
   const current = queue[index];
   const currentDecisions = decisions[current.id] ?? {};
@@ -57,7 +131,7 @@ export function ReviewPage() {
   }
 
   function go(step: number) {
-    setIndex((value) => Math.min(queue.length - 1, Math.max(0, value + step)));
+    setCurrentId(queue[Math.min(queue.length - 1, Math.max(0, index + step))].id);
     setCalendarNote(null);
   }
 
@@ -88,16 +162,18 @@ export function ReviewPage() {
         }
       />
 
+      {note}
       <p role="note" className="text-[0.9rem] text-muted">
-        <span className="font-semibold text-ink">Vorschau:</span> frei erfundene Beispieldaten. Die Erkennung kommt mit KI in
-        Meilenstein 2, Entscheidungen werden nicht gespeichert und ändern nichts in Paperless.
+        Von der KI erkannt{current.modell ? ` (${current.modell})` : ""}. Entscheidungen werden noch nicht gespeichert und
+        ändern nichts in Paperless.
+        {current.gekuerzt && " Das Dokument war lang, die KI hat nur den Anfang gesehen."}
       </p>
 
       <div className="mt-8 grid gap-10 lg:grid-cols-[minmax(0,4fr)_minmax(0,6fr)]">
         <section aria-label="Original">
           <p className="font-semibold">{current.titel}</p>
           <p className="num mb-3 text-[0.875rem] text-muted">{current.dateiname}</p>
-          <SamplePage document={current} />
+          <OriginalPreview document={current} />
         </section>
 
         <section aria-label="Erkannte Felder">
@@ -121,6 +197,7 @@ export function ReviewPage() {
                 decision={decisionFor(field.key)}
                 onDecide={decide}
                 onAdvance={focusNextOpen}
+                options={optionsFor(field.key)}
               />
             ))}
           </div>
@@ -137,7 +214,13 @@ export function ReviewPage() {
               </span>
             </summary>
             {safe.map((field) => (
-              <ReviewFieldRow key={`${current.id}-${field.key}`} field={field} decision={decisionFor(field.key)} onDecide={decide} />
+              <ReviewFieldRow
+                key={`${current.id}-${field.key}`}
+                field={field}
+                decision={decisionFor(field.key)}
+                onDecide={decide}
+                options={optionsFor(field.key)}
+              />
             ))}
           </details>
 
@@ -157,6 +240,7 @@ export function ReviewPage() {
       <section className="mt-14" aria-label="Erkannte Fristen">
         <SectionTitle>Erkannte Fristen</SectionTitle>
         <ul className="border-t border-line">
+          {current.fristen.length === 0 && <li className="border-b border-line py-3 text-muted">Keine Fristen erkannt.</li>}
           {current.fristen.map((deadline) => {
             const urgency = dueUrgency(deadline.faellig_am);
             return (
@@ -164,15 +248,23 @@ export function ReviewPage() {
                 <div className="min-w-0">
                   <p>{deadline.beschreibung}</p>
                   <p className="mt-0.5 text-[0.867rem]">
-                    <span className={cn("num", URGENCY_TEXT_CLASS[urgency])}>
-                      {formatDate(deadline.faellig_am)} · {dueLabel(deadline.faellig_am)}
-                    </span>
+                    {deadline.faellig_am ? (
+                      <span className={cn("num", URGENCY_TEXT_CLASS[urgency])}>
+                        {formatDate(deadline.faellig_am)} · {dueLabel(deadline.faellig_am)}
+                      </span>
+                    ) : (
+                      <span className="text-muted">{deadline.regel ?? "ohne Datum"}</span>
+                    )}
                     {deadline.quelle && <span className="text-faint"> · {deadline.quelle}</span>}
                   </p>
+                  {deadline.berechnung && (
+                    <p className="mt-0.5 text-[0.8rem] text-faint">Berechnet: {deadline.berechnung}</p>
+                  )}
                 </div>
                 <Button
                   size="sm"
-                  onClick={() => setCalendarNote(`„${deadline.beschreibung}“: Der Kalender-Export (.ics) ist noch eine Attrappe und kommt in Meilenstein 2.`)}
+                  disabled={!deadline.faellig_am}
+                  onClick={() => setCalendarNote(`„${deadline.beschreibung}“: Der Kalender-Export (.ics) kommt in Meilenstein 3.`)}
                 >
                   <CalendarPlus className="h-3.5 w-3.5" aria-hidden="true" />
                   In Kalender
@@ -189,33 +281,27 @@ export function ReviewPage() {
   );
 }
 
-/** Gezeichnete Beispielseite anstelle eines echten Scans. */
-function SamplePage({ document }: { document: ReviewDocument }) {
+/** Das echte Dokument aus Paperless (über das eigene Backend), wie in der Detailansicht. */
+function OriginalPreview({ document }: { document: ReviewDocument }) {
+  if (document.paperlessDocId === null) {
+    return <p className="border border-line bg-surface p-6 text-muted">Paperless importiert das Dokument noch. Die Vorschau folgt.</p>;
+  }
+  const url = documentFileUrl(document.paperlessDocId);
   return (
     <figure>
-      <div className="mx-auto aspect-[1/1.414] w-full max-w-md overflow-hidden rounded-md bg-paper px-[9%] py-[10%] text-paper-ink shadow-[0_6px_16px_rgb(25_40_20/0.22)]">
-        {document.vorschau.map((line, lineIndex) =>
-          line === "" ? (
-            <div key={lineIndex} className="h-[4%]" />
-          ) : (
-            <p
-              key={lineIndex}
-              className={cn(
-                "leading-snug",
-                lineIndex === 0 ? "text-[0.933rem] font-semibold" : "text-[0.733rem]",
-                lineIndex === 3 && "text-[0.867rem] font-semibold",
-              )}
-            >
-              {line}
-            </p>
-          ),
-        )}
-        <div className="mt-[8%] space-y-[3%]" aria-hidden="true">
-          {[92, 100, 96, 78, 100, 88, 60].map((width, barIndex) => (
-            <div key={barIndex} className="h-1.5 rounded-full bg-paper-line" style={{ width: `${width}%` }} />
-          ))}
-        </div>
+      <div className="overflow-hidden border border-line bg-surface">
+        {/* Immer iframe: Paperless liefert für Bilder ein Archiv-PDF, das ein <img> nicht zeigt */}
+        <iframe src={url} title={`Vorschau von ${document.titel}`} className="h-[70vh] min-h-96 w-full" />
       </div>
+      <a
+        href={url}
+        target="_blank"
+        rel="noreferrer"
+        className="mt-2 inline-flex min-h-11 items-center gap-1 text-[0.867rem] text-accent underline underline-offset-4"
+      >
+        In neuem Tab öffnen
+        <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+      </a>
     </figure>
   );
 }

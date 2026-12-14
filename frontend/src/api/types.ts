@@ -16,9 +16,21 @@ export interface Upload {
   read_error: string | null;
   read_pages: number | null;
   read_seconds: number | null;
+  /** KI-Auswertung (Typ, Felder, Fristen) nach dem Lesen. null: nie gestartet. */
+  extract_status: ExtractStatus | null;
+  extract_error: string | null;
+  extract_seconds: number | null;
 }
 
 export type ReadStatus = "wartet" | "liest" | "fertig" | "fehler";
+export type ExtractStatus = "laeuft" | "fertig" | "fehler";
+
+/** Noch in Arbeit: Import, Lesen oder Auswerten läuft. */
+export const isUploadBusy = (upload: Upload) =>
+  upload.status === "wird_verarbeitet" ||
+  upload.read_status === "wartet" ||
+  upload.read_status === "liest" ||
+  upload.extract_status === "laeuft";
 
 export interface SearchHit {
   chunk_id: number;
@@ -137,4 +149,27 @@ export interface Stats {
 export interface Health {
   status: string;
   paperless: { reachable: boolean; version: string | null; detail: string | null };
+}
+
+/** Ein von der KI ausgewertetes Dokument für die Prüfansicht (GET /api/review). */
+export interface ReviewItem {
+  upload_id: number;
+  filename: string;
+  paperless_doc_id: number | null;
+  chosen_type: string;
+  ai_type: string | null;
+  type_matches: boolean | null;
+  titel: string;
+  felder: { key: string; label: string; wert: string | null; konfidenz: number; quelle: string | null }[];
+  fristen: {
+    beschreibung: string;
+    art: "festes_datum" | "relativ" | "ohne_datum";
+    faellig_am: string | null;
+    regel: string | null;
+    quelle: string | null;
+    konfidenz: number;
+    berechnung: string | null;
+  }[];
+  truncated: boolean;
+  model: string | null;
 }
