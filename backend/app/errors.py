@@ -12,6 +12,7 @@ import logging
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
+from starlette.exceptions import HTTPException as StarletteHTTPException
 
 logger = logging.getLogger(__name__)
 
@@ -54,6 +55,20 @@ class EmptyFileError(AppError):
     code = "empty_file"
 
 
+class ModelUnavailableError(AppError):
+    """Ein lokales Modell (Suchmodell, Reranker) ließ sich nicht laden, z. B. ohne Internet beim ersten Start."""
+
+    status_code = 503
+    code = "model_unavailable"
+
+
+# Deutsche Meldungen für Fehler, die FastAPI selbst erzeugt (sonst käme z. B. „Not Found“ in der Oberfläche an)
+HTTP_MESSAGES = {
+    404: "Diese Adresse gibt es im Backend nicht. Läuft das Backend mit dem aktuellen Stand?",
+    405: "Diese Aktion ist an dieser Adresse nicht erlaubt.",
+}
+
+
 class PaperlessError(AppError):
     """Paperless hat geantwortet, aber nicht wie erwartet (z. B. Fehler 500)."""
 
@@ -84,6 +99,26 @@ def register_error_handlers(app: FastAPI) -> None:
         return JSONResponse(
             status_code=error.status_code,
             content={"detail": error.detail, "code": error.code, **error.extra},
+        )
+
+    @app.exception_handler(StarletteHTTPException)
+    async def handle_http_error(_: Request, error: StarletteHTTPException) -> JSONResponse:
+        """404, 405 usw. von FastAPI selbst: deutsche Meldung im gewohnten Format."""
+        detail = HTTP_MESSAGES.get(error.status_code, f"Anfrage nicht möglich (HTTP {error.status_code}).")
+        return JSONResponse(
+            status_code=error.status_code,
+            content={"detail": detail, "code": "not_found" if error.status_code == 404 else "http_error"},
+            headers=getattr(error, "headers", None),
+        )
+
+    @app.exception_handler(Exception)
+    async def handle_unexpected(_: Request, error: Exception) -> JSONResponse:
+        """Unerwartete Fehler: protokollieren und als JSON melden. Ohne JSON hielte die Oberfläche das Backend für aus."""
+        logger.exception("Unerwarteter Fehler: %s", error)
+        return JSONResponse(
+            status_code=500,
+            content={"detail": "Interner Fehler im Backend. Details stehen im Protokoll des Servers.",
+                     "code": "internal_error"},
         )
 
     @app.exception_handler(RequestValidationError)

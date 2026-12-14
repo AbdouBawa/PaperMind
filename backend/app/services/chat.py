@@ -19,7 +19,7 @@ import httpx
 from app.errors import AppError
 from app.services.search import SearchHit, SearchService
 
-TOP_K = 5
+TOP_K = 5  # Vorgabe; in der App aus der Einstellung ``CHAT_TOP_K``
 NO_ANSWER = "Dazu habe ich in deinen Dokumenten nichts gefunden."
 
 SYSTEM_PROMPT = (
@@ -97,14 +97,15 @@ def cited_numbers(answer: str, count: int) -> list[int]:
 
 
 class ChatService:
-    def __init__(self, search: SearchService, model: ChatModel) -> None:
+    def __init__(self, search: SearchService, model: ChatModel, top_k: int = TOP_K) -> None:
         self._search = search
         self._model = model
+        self._top_k = top_k
         self.model_name = model.model_name
 
     def ask(self, question: str) -> ChatAnswer:
         question = question.strip()
-        hits = self._search.search(question, limit=TOP_K)
+        hits = self._search.search(question, limit=self._top_k)
         if not hits:
             # Ohne Abschnitte gibt es nichts, woraus das Modell antworten dürfte
             return ChatAnswer(answer=NO_ANSWER, hits=[], cited=[])

@@ -41,7 +41,17 @@ class Settings(BaseSettings):
     # Lokale KI über LM Studio (OpenAI-kompatibel): Lesen (Vision-Modell) und Chat (Sprachmodell)
     lmstudio_url: str = "http://127.0.0.1:1234"
     reader_model: str = "lightonocr-3-0.8b"
-    chat_model: str = "qwen/qwen3.5-9b"
+    # Ein großes Modell für Chat und Extraktion, damit nur eines geladen sein muss (32 GB Arbeitsspeicher).
+    # Gemma 4 26B-A4B in LM Studio mit 16.384 Tokens Kontext laden (Kurztest und Messung: docs/messungen.md).
+    chat_model: str = "google/gemma-4-26b-a4b"
+    # So viele gefundene Abschnitte bekommt der Chat. Mehr findet öfter die richtige Stelle, kostet aber Antwortzeit.
+    # Höchstens 20 (so viele Kandidaten liefert die Suche); 10 Abschnitte sind etwa 5.000 Tokens, passt in 16.384.
+    chat_top_k: int = Field(default=5, ge=1, le=20)
+    # KI-Extraktion (Typ und Felder) nach dem Lesen. Modell nach Messung wählen (docs/messungen.md).
+    extraction_model: str = "google/gemma-4-26b-a4b"
+    extract_after_read: bool = True
+    # Höchstens so viele Zeichen gelesener Text gehen in den Prompt. 36.000 Zeichen passen in 16.384 Tokens Kontext
+    extraction_max_chars: int = Field(default=36000, gt=1000)
     # Nach dem Upload lesen und indexieren. Aus = Verhalten wie in Meilenstein 1.
     read_after_upload: bool = True
     inbox_dir: Path = BACKEND_DIR / "data" / "eingang"

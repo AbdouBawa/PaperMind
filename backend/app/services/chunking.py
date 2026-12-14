@@ -20,7 +20,7 @@ if TYPE_CHECKING:
     from docling_core.transforms.chunker.tokenizer.base import BaseTokenizer
     from docling_core.types.doc import DoclingDocument
 
-# Heuristik für Behördenbriefe (Jobcenter): Zeilen des Kontaktblocks am Seitenende, die das Lesemodell
+# Heuristik für Behördenbriefe: Zeilen des Kontaktblocks am Seitenende, die das Lesemodell
 # nicht als Fußzeile erkannt hat. Für andere Absender greift sie nicht, dann entsteht eben kein Kontakt-Chunk.
 FOOTER_PATTERN = re.compile(
     r"^(Dienstgebäude|Öffnungszeiten|Telefon \+|Bankverbindung|Wir sind auf vielen Wegen)"

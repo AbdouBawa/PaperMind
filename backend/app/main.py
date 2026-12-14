@@ -11,11 +11,12 @@ from contextlib import asynccontextmanager
 
 from fastapi import APIRouter, FastAPI
 
-from app.api import chat, document_types, documents, health, search, stats, tasks, uploads
+from app.api import chat, document_types, documents, extraction, health, search, stats, tasks, uploads
 from app.config import Settings, get_settings
 from app.db.session import create_db_engine, create_session_factory, init_db
 from app.errors import PaperlessError, register_error_handlers
 from app.services.embedding import BgeM3Embedder, Embedder
+from app.services.extraction import ExtractionService, JsonModel, LmStudioJsonModel
 from app.services.chat import ChatModel, ChatService, LmStudioChatModel
 from app.services.lookups import CorrespondentLookup
 from app.services.paperless import PaperlessClient
@@ -33,8 +34,9 @@ def create_app(
     embedder: Embedder | None = None,
     reader: Reader | None = None,
     chat_model: ChatModel | None = None,
+    extraction_model: JsonModel | None = None,
 ) -> FastAPI:
-    """Baut die Anwendung. Tests übergeben eigene Einstellungen und unechte Modelle (Embedder, Leser, Chat)."""
+    """Baut die Anwendung. Tests übergeben eigene Einstellungen und unechte Modelle (Embedder, Leser, Chat, Extraktion)."""
     settings = settings or get_settings()
     # BGE-M3 wird erst bei der ersten Suche geladen, nicht beim Start
     embedder = embedder or BgeM3Embedder()
@@ -50,7 +52,14 @@ def create_app(
         reranker = CrossEncoderReranker(settings.reranker_model) if settings.reranker_model else None
         app.state.search_service = SearchService(app.state.session_factory, embedder, reranker)
         app.state.chat_service = ChatService(
-            app.state.search_service, chat_model or LmStudioChatModel(settings.lmstudio_url, settings.chat_model)
+            app.state.search_service,
+            chat_model or LmStudioChatModel(settings.lmstudio_url, settings.chat_model),
+            settings.chat_top_k,
+        )
+        app.state.extraction_service = ExtractionService(
+            app.state.session_factory,
+            extraction_model or LmStudioJsonModel(settings.lmstudio_url, settings.extraction_model),
+            settings.extraction_max_chars,
         )
         # Lesen nach dem Upload: ein Hintergrund-Thread, Unfertiges vom letzten Lauf wird neu eingereiht
         app.state.reading_queue = None
@@ -60,6 +69,7 @@ def create_app(
                 reader or LmStudioReader(settings.reader_model),
                 app.state.search_service,
                 settings.inbox_dir,
+                app.state.extraction_service if settings.extract_after_read else None,
             )
             app.state.reading_queue.start()
 
@@ -106,6 +116,7 @@ def create_app(
     api.include_router(tasks.router)
     api.include_router(search.router)
     api.include_router(chat.router)
+    api.include_router(extraction.router)
     api.include_router(stats.router)
     app.include_router(api)
     return app

@@ -6,8 +6,9 @@ from fastapi import Depends, Request
 from sqlalchemy.orm import Session
 
 from app.config import Settings
-from app.db.repositories import ReadStateRepository, TaskRepository, UploadRepository
+from app.db.repositories import ExtractionRepository, ReadStateRepository, TaskRepository, UploadRepository
 from app.services.chat import ChatService
+from app.services.extraction import ExtractionService
 from app.services.lookups import CorrespondentLookup
 from app.services.reading_queue import ReadingQueue
 from app.services.paperless import PaperlessClient
@@ -63,3 +64,11 @@ def get_reading_queue(request: Request) -> ReadingQueue | None:
 
 def get_chat_service(request: Request) -> ChatService:
     return request.app.state.chat_service
+
+
+def get_extraction_service(request: Request) -> ExtractionService:
+    return request.app.state.extraction_service
+
+
+def get_extraction_repository(session: Session = Depends(get_session)) -> ExtractionRepository:
+    return ExtractionRepository(session)

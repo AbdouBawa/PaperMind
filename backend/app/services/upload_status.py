@@ -12,6 +12,7 @@ from app.db.models import Upload, UploadStatus
 from app.db.repositories import UploadRepository
 from app.errors import PaperlessError
 from app.services.paperless import PaperlessClient
+from app.services.reading_queue import IMPORT_FAILED_TEXT
 
 logger = logging.getLogger(__name__)
 
@@ -43,6 +44,9 @@ async def refresh_uploads(
     for item, task in zip(open_items, tasks):
         if task is not None and _apply(item, task):
             uploads.save(item)
+            if item.status == UploadStatus.FAILED.value:
+                # Das Lesen läuft unabhängig von Paperless und kann schon fertig sein
+                uploads.discard_derived(item.id, IMPORT_FAILED_TEXT)
     return items
 
 

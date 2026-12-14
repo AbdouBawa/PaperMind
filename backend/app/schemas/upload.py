@@ -4,7 +4,7 @@ from datetime import datetime
 
 from pydantic import BaseModel, ConfigDict
 
-from app.db.models import ReadState, ReadStatus, Upload, UploadStatus
+from app.db.models import Extraction, ExtractionStatus, ReadState, ReadStatus, Upload, UploadStatus
 
 
 class UploadOut(BaseModel):
@@ -23,6 +23,10 @@ class UploadOut(BaseModel):
     read_error: str | None = None
     read_pages: int | None = None
     read_seconds: float | None = None
+    # KI-Auswertung nach dem Lesen (Tabelle ``extraktion``). ``None``: nie gestartet (z. B. ``EXTRACT_AFTER_READ`` aus)
+    extract_status: ExtractionStatus | None = None
+    extract_error: str | None = None
+    extract_seconds: float | None = None
 
 
 class UploadConfig(BaseModel):
@@ -32,11 +36,15 @@ class UploadConfig(BaseModel):
     allowed_extensions: list[str]
 
 
-def upload_out(upload: Upload, state: ReadState | None) -> UploadOut:
+def upload_out(upload: Upload, state: ReadState | None, extraction: Extraction | None = None) -> UploadOut:
     out = UploadOut.model_validate(upload)
     if state is not None:
         out.read_status = ReadStatus(state.status)
         out.read_error = state.error_text
         out.read_pages = state.pages
         out.read_seconds = state.seconds
+    if extraction is not None:
+        out.extract_status = ExtractionStatus(extraction.status)
+        out.extract_error = extraction.error_text
+        out.extract_seconds = extraction.seconds
     return out

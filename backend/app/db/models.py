@@ -158,3 +158,28 @@ class ReadState(Base):
     seconds: Mapped[float | None] = mapped_column("sekunden", Float)
     error_text: Mapped[str | None] = mapped_column("fehlertext", Text)
     updated_at: Mapped[datetime] = mapped_column("geaendert_am", UtcDateTime, default=utc_now, onupdate=utc_now)
+
+
+class ExtractionStatus(StrEnum):
+    RUNNING = "laeuft"
+    DONE = "fertig"
+    FAILED = "fehler"
+
+
+class Extraction(Base):
+    """Ergebnis der KI-Extraktion (Typ und Felder) eines Uploads (M2).
+
+    Eigene Tabelle wie ``lesestand`` (``create_all`` reicht). ``uploads.gewaehlter_typ`` bleibt unverändert, er ist
+    die Musterlösung. Nach Paperless wird nichts geschrieben. ``ergebnis`` ist JSON (``ExtractionResult.to_json``).
+    """
+
+    __tablename__ = "extraktion"
+
+    upload_id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    status: Mapped[str] = mapped_column(String(10), default=ExtractionStatus.RUNNING.value)
+    doc_type: Mapped[str | None] = mapped_column("ki_typ", String(100))
+    result_json: Mapped[str | None] = mapped_column("ergebnis", Text)
+    model_name: Mapped[str | None] = mapped_column("modell", String(100))
+    seconds: Mapped[float | None] = mapped_column("sekunden", Float)
+    error_text: Mapped[str | None] = mapped_column("fehlertext", Text)
+    updated_at: Mapped[datetime] = mapped_column("geaendert_am", UtcDateTime, default=utc_now, onupdate=utc_now)

@@ -12,7 +12,17 @@ from sqlalchemy import delete, func, select, text
 from sqlalchemy.exc import OperationalError
 from sqlalchemy.orm import Session
 
-from app.db.models import DocumentChunk, ReadState, ReadStatus, Task, TaskStatus, Upload, UploadStatus
+from app.db.models import (
+    DocumentChunk,
+    Extraction,
+    ExtractionStatus,
+    ReadState,
+    ReadStatus,
+    Task,
+    TaskStatus,
+    Upload,
+    UploadStatus,
+)
 
 
 class UploadRepository:
@@ -36,6 +46,22 @@ class UploadRepository:
         self._session.add(upload)
         self._session.commit()
         return upload
+
+    def discard_derived(self, upload_id: int, reason: str) -> None:
+        """Entfernt, was aus der Datei entstanden ist (Abschnitte, Auswertung), z. B. wenn Paperless den Import ablehnt.
+
+        Sonst stünde ein Dokument in Suche, Chat und Prüfen, das es in Paperless nicht gibt. Der Lesestand bleibt mit
+        Begründung stehen, damit die Oberfläche zeigt, warum.
+        """
+        ChunkRepository(self._session).delete_for_upload(upload_id)
+        extraction = self._session.get(Extraction, upload_id)
+        if extraction is not None:
+            self._session.delete(extraction)
+        state = self._session.get(ReadState, upload_id)
+        if state is not None:
+            state.status = ReadStatus.FAILED.value
+            state.error_text = reason
+        self._session.commit()
 
     def count_since(self, since: datetime) -> int:
         query = select(func.count()).select_from(Upload).where(Upload.created_at >= since)
@@ -208,6 +234,11 @@ class ChunkRepository:
         except OperationalError:
             return []
 
+    def for_upload(self, upload_id: int) -> list[DocumentChunk]:
+        """Alle Chunks eines Uploads in Lesereihenfolge."""
+        query = select(DocumentChunk).where(DocumentChunk.upload_id == upload_id).order_by(DocumentChunk.position)
+        return list(self._session.scalars(query))
+
     def get_many(self, chunk_ids: list[int]) -> dict[int, DocumentChunk]:
         if not chunk_ids:
             return {}
@@ -220,6 +251,13 @@ class ReadStateRepository:
 
     def __init__(self, session: Session) -> None:
         self._session = session
+
+    def refreshed(self, upload_id: int) -> ReadState | None:
+        """Wie ``get``, aber frisch aus der Datenbank (der Stand wurde in einer anderen Sitzung geändert)."""
+        state = self.get(upload_id)
+        if state is not None:
+            self._session.refresh(state)
+        return state
 
     def get(self, upload_id: int) -> ReadState | None:
         return self._session.get(ReadState, upload_id)
@@ -245,3 +283,47 @@ class ReadStateRepository:
             ReadState.status.in_([ReadStatus.WAITING.value, ReadStatus.READING.value])
         ).order_by(ReadState.upload_id)
         return list(self._session.scalars(query))
+
+
+class ExtractionRepository:
+    """Ergebnis der KI-Extraktion je Upload (Tabelle ``extraktion``)."""
+
+    def __init__(self, session: Session) -> None:
+        self._session = session
+
+    def get(self, upload_id: int) -> Extraction | None:
+        return self._session.get(Extraction, upload_id)
+
+    def get_many(self, upload_ids: list[int]) -> dict[int, Extraction]:
+        if not upload_ids:
+            return {}
+        rows = self._session.scalars(select(Extraction).where(Extraction.upload_id.in_(upload_ids)))
+        return {row.upload_id: row for row in rows}
+
+    def fail_running(self, error_text: str) -> int:
+        """Setzt alle laufenden Auswertungen auf Fehler (nach einem Neustart läuft keine mehr)."""
+        rows = list(self._session.scalars(select(Extraction).where(Extraction.status == ExtractionStatus.RUNNING.value)))
+        for row in rows:
+            row.status = ExtractionStatus.FAILED.value
+            row.error_text = error_text
+        self._session.commit()
+        return len(rows)
+
+    def list_done(self, limit: int) -> list[Extraction]:
+        """Fertige Auswertungen, neueste zuerst."""
+        query = (
+            select(Extraction)
+            .where(Extraction.status == ExtractionStatus.DONE.value)
+            .order_by(Extraction.updated_at.desc())
+            .limit(limit)
+        )
+        return list(self._session.scalars(query))
+
+    def set(self, upload_id: int, status: ExtractionStatus, **fields) -> Extraction:
+        row = self.get(upload_id) or Extraction(upload_id=upload_id)
+        row.status = status.value
+        for key, value in fields.items():
+            setattr(row, key, value)
+        self._session.add(row)
+        self._session.commit()
+        return row

@@ -9,6 +9,7 @@ werden je Anfrage in den Arbeitsspeicher geladen (reicht für wenige tausend Chu
 from __future__ import annotations
 
 import json
+import logging
 import re
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
@@ -17,12 +18,15 @@ import numpy as np
 from sqlalchemy.orm import Session, sessionmaker
 
 from app.db.repositories import ChunkRepository, StoredChunk
+from app.errors import ModelUnavailableError
 from app.services.chunking import chunk_document, prepare_document
 from app.services.embedding import Embedder
 from app.services.reranking import Reranker
 
 if TYPE_CHECKING:
     from docling_core.types.doc import DoclingDocument
+
+logger = logging.getLogger(__name__)
 
 RRF_K = 60
 CANDIDATES = 20
@@ -111,12 +115,18 @@ class SearchService:
             by_vector = [ids[i] for i in order]
             by_keyword = repo.keyword_search(build_match_query(question), CANDIDATES, upload_id)
             fused = reciprocal_rank_fusion(by_vector, by_keyword)
+            reranked = None
             if self._reranker is not None:
                 # Die besten Kandidaten neu ordnen. Eingabe ist derselbe Text wie fürs Embedding (mit Überschriften).
                 candidates = fused[:CANDIDATES]
                 chunks = repo.get_many(candidates)
-                values = self._reranker.score(question, [chunks[c].embed_text for c in candidates])
-                scores = dict(zip(candidates, values))
+                try:
+                    reranked = self._reranker.score(question, [chunks[c].embed_text for c in candidates])
+                except ModelUnavailableError as error:
+                    # Ohne Reranker bleibt die Reihenfolge der gemischten Suche: schlechter, aber kein Ausfall
+                    logger.warning("Suche ohne Reranker: %s", error.detail)
+            if reranked is not None:
+                scores = dict(zip(candidates, reranked))
                 fused = sorted(candidates, key=lambda c: -scores[c])[:limit]
             else:
                 fused = fused[:limit]

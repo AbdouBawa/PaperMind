@@ -3,13 +3,16 @@
 ``Reranker`` ist die Schnittstelle, die der Suchdienst kennt. Tests setzen einen unechten Reranker ein.
 ``CrossEncoderReranker`` lädt das Modell erst bei der ersten Nutzung. Erprobt (Lizenz Apache 2.0, ohne fremden Code):
 ``BAAI/bge-reranker-v2-m3`` (568M) und ``Qwen/Qwen3-Reranker-0.6B``. Ob einer die Suche verbessert, misst
-``backend/tools/suche/auswertung.py`` (``suchen --reranker``). In der App ist er aus, bis das gemessen ist.
+``backend/tools/suche/auswertung.py`` (``suchen --reranker``). In der App an (``RERANKER_MODEL``, gemessen in
+``docs/messungen.md``). Lädt er nicht, sucht die App ohne ihn weiter (``SearchService``).
 """
 
 from __future__ import annotations
 
 import threading
 from typing import Protocol
+
+from app.errors import ModelUnavailableError
 
 
 class Reranker(Protocol):
@@ -25,19 +28,30 @@ class CrossEncoderReranker:
         self._max_length = max_length
         self._lock = threading.Lock()
         self._model = None
+        # Gescheitertes Laden merken: nicht bei jeder Suche erneut versuchen (ohne Netz dauert jeder Versuch)
+        self._failed: str | None = None
 
     def _load(self) -> None:
         with self._lock:
             if self._model is not None:
                 return
+            if self._failed:
+                raise ModelUnavailableError(self._failed)
             import torch
             from sentence_transformers import CrossEncoder
 
             device = "mps" if torch.backends.mps.is_available() else "cpu"
             kwargs = {"torch_dtype": torch.float16} if device == "mps" else {}
-            self._model = CrossEncoder(
-                self.model_name, device=device, max_length=self._max_length, model_kwargs=kwargs
-            )
+            try:
+                self._model = CrossEncoder(
+                    self.model_name, device=device, max_length=self._max_length, model_kwargs=kwargs
+                )
+            except Exception as error:  # noqa: BLE001  Download, Speicher oder Datei kaputt
+                self._failed = (
+                    f"Der Reranker {self.model_name} ließ sich nicht laden, die Suche läuft ohne ihn. "
+                    f"Beim ersten Start braucht er Internet. Neu versuchen: Backend neu starten. ({type(error).__name__})"
+                )
+                raise ModelUnavailableError(self._failed) from error
 
     def score(self, query: str, texts: list[str]) -> list[float]:
         if not texts:

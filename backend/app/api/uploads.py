@@ -7,6 +7,7 @@ from fastapi import APIRouter, Depends, File, Form, Query, UploadFile
 from app.api.deps import (
     get_app_settings,
     get_paperless,
+    get_extraction_repository,
     get_read_state_repository,
     get_reading_queue,
     get_type_registry,
@@ -14,7 +15,7 @@ from app.api.deps import (
 )
 from app.config import Settings
 from app.db.models import ReadStatus, UploadStatus
-from app.db.repositories import ReadStateRepository, UploadRepository
+from app.db.repositories import ExtractionRepository, ReadStateRepository, UploadRepository
 from app.document_types import DEFAULT_DOCUMENT_TYPE, DOCUMENT_TYPES
 from app.errors import NotFoundError, PaperlessError, ValidationError
 from app.schemas.upload import UploadConfig, UploadOut, upload_out
@@ -102,11 +103,13 @@ async def list_uploads(
     paperless: PaperlessClient = Depends(get_paperless),
     uploads: UploadRepository = Depends(get_upload_repository),
     states: ReadStateRepository = Depends(get_read_state_repository),
+    extractions: ExtractionRepository = Depends(get_extraction_repository),
 ) -> list[UploadOut]:
     """Die neuesten Uploads. Laufende Importe werden dabei mit Paperless abgeglichen."""
     items = await refresh_uploads(uploads.list_recent(limit), paperless, uploads)
-    by_id = states.get_many([item.id for item in items])
-    return [upload_out(item, by_id.get(item.id)) for item in items]
+    ids = [item.id for item in items]
+    by_id, extracted = states.get_many(ids), extractions.get_many(ids)
+    return [upload_out(item, by_id.get(item.id), extracted.get(item.id)) for item in items]
 
 
 @router.get("/uploads/{upload_id}", response_model=UploadOut)
@@ -115,11 +118,12 @@ async def get_upload(
     paperless: PaperlessClient = Depends(get_paperless),
     uploads: UploadRepository = Depends(get_upload_repository),
     states: ReadStateRepository = Depends(get_read_state_repository),
+    extractions: ExtractionRepository = Depends(get_extraction_repository),
 ) -> UploadOut:
     upload = uploads.get(upload_id)
     if upload is None:
         raise NotFoundError(f"Upload {upload_id} gibt es nicht.")
-    return upload_out(await refresh_upload(upload, paperless, uploads), states.get(upload_id))
+    return upload_out(await refresh_upload(upload, paperless, uploads), states.get(upload_id), extractions.get(upload_id))
 
 
 @router.post("/uploads/{upload_id}/read", response_model=UploadOut)
@@ -128,6 +132,7 @@ async def read_upload(
     paperless: PaperlessClient = Depends(get_paperless),
     uploads: UploadRepository = Depends(get_upload_repository),
     states: ReadStateRepository = Depends(get_read_state_repository),
+    extractions: ExtractionRepository = Depends(get_extraction_repository),
     reading: ReadingQueue | None = Depends(get_reading_queue),
 ) -> UploadOut:
     """Liest einen Upload (erneut) für Suche und Chat, z. B. ältere Uploads oder nach einem Lesefehler.
@@ -139,9 +144,11 @@ async def read_upload(
         raise NotFoundError(f"Upload {upload_id} gibt es nicht.")
     if reading is None:
         raise ValidationError("Das Lesen ist ausgeschaltet (Einstellung READ_AFTER_UPLOAD).")
+    if upload.status == UploadStatus.FAILED.value:
+        raise ValidationError("Der Import in Paperless ist gescheitert, darum wird das Dokument nicht gelesen.")
     state = states.get(upload_id)
     if state is not None and state.status in (ReadStatus.WAITING.value, ReadStatus.READING.value):
-        return upload_out(upload, state)
+        return upload_out(upload, state, extractions.get(upload_id))
     if not reading.has_file(upload_id):
         upload = await refresh_upload(upload, paperless, uploads)
         if upload.paperless_doc_id is None:
@@ -150,4 +157,5 @@ async def read_upload(
             content = await response.aread()
         reading.store(upload_id, upload.filename, content)
     reading.enqueue(upload_id)
-    return upload_out(upload, states.get(upload_id))
+    # ``enqueue`` schreibt in einer eigenen Sitzung, darum frisch lesen (sonst käme der alte Stand zurück)
+    return upload_out(upload, states.refreshed(upload_id), extractions.get(upload_id))

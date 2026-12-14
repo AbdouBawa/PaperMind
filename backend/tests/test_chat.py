@@ -6,7 +6,7 @@ import respx
 from fastapi.testclient import TestClient
 
 from app.main import create_app
-from app.services.chat import NO_ANSWER, ChatUnavailableError, LmStudioChatModel, cited_numbers
+from app.services.chat import NO_ANSWER, ChatService, ChatUnavailableError, LmStudioChatModel, cited_numbers
 from tests.conftest import existing_types_payload
 from tests.doc_helpers import make_letter
 from tests.test_search_service import FakeEmbedder
@@ -104,3 +104,16 @@ def test_lmstudio_modell_verbindungsfehler_und_denkteil():
     route.mock(return_value=httpx.Response(200, json={"unerwartet": True}))
     with pytest.raises(ChatUnavailableError):
         model.complete("s", "u")
+
+
+def test_chat_nimmt_so_viele_abschnitte_wie_eingestellt():
+    class CountingSearch:
+        limits: list[int] = []
+
+        def search(self, question, limit=5, upload_id=None):
+            self.limits.append(limit)
+            return []
+
+    search = CountingSearch()
+    ChatService(search, FakeChatModel(), top_k=10).ask("Frage")
+    assert search.limits == [10]

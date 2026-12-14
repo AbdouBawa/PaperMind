@@ -12,6 +12,8 @@ from typing import TYPE_CHECKING, Protocol
 
 import numpy as np
 
+from app.errors import ModelUnavailableError
+
 if TYPE_CHECKING:
     from docling_core.transforms.chunker.tokenizer.base import BaseTokenizer
 
@@ -46,7 +48,13 @@ class BgeM3Embedder:
 
             device = "mps" if torch.backends.mps.is_available() else "cpu"
             kwargs = {"torch_dtype": torch.float16} if device == "mps" else {}
-            self._model = SentenceTransformer(MODEL_NAME, device=device, model_kwargs=kwargs)
+            try:
+                self._model = SentenceTransformer(MODEL_NAME, device=device, model_kwargs=kwargs)
+            except Exception as error:  # noqa: BLE001  Download, Speicher oder Datei kaputt: alles heißt „nicht geladen“
+                raise ModelUnavailableError(
+                    f"Das Suchmodell {MODEL_NAME} ließ sich nicht laden. Beim ersten Start lädt es aus dem Internet "
+                    f"(etwa 2 GB). ({type(error).__name__})"
+                ) from error
 
     def embed(self, texts: list[str]) -> np.ndarray:
         if self._model is None:
