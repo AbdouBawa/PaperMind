@@ -74,3 +74,17 @@ Ein helles Schema ist als zweiter Variablensatz vorbereitet (`data-theme="light"
   weitere gefundene Stellen eingeklappt. Status nur als Text mit Symbol.
 - Upload-Zeile: zweite Statuszeile „Wird gelesen / Durchsuchbar / Nicht durchsuchbar“ in `warn`, `ok`, `danger`.
 - Noch nicht im Browser bei 1280 und 375 px angesehen.
+
+## Prüfen mit echten Daten (Meilenstein 2, 2026-12-14)
+
+- Die Prüfen-Seite zeigt echte KI-Auswertungen (`GET /api/review`), links das Original aus Paperless (immer als `iframe`,
+  weil Paperless auch Bilder als Archiv-PDF ausliefert), rechts die Felder nach Ampel sortiert. Hinweis oben: Entscheidungen
+  werden **nicht gespeichert** und ändern nichts in Paperless.
+- Der Dokumenttyp wird mit derselben Auswahl wie beim Hochladen geändert (12 feste Typen), alle anderen Felder als Text.
+- „x % sicher“ ist eine feste Regel (siehe `docs/api.md`), keine Wahrscheinlichkeit.
+- Läuft noch etwas, steht oben „1 Dokument wird noch gelesen oder ausgewertet …“, neue Einträge kommen von selbst; die
+  Ansicht bleibt beim geöffneten Dokument.
+- Upload-Zeile: dritte Statuszeile „Wird ausgewertet (Typ, Beträge, Fristen) … / Ausgewertet · auf der Prüfen-Seite ansehen /
+  Nicht ausgewertet“. Nach 15 Minuten ohne Änderung hört die Seite auf nachzufragen und sagt das.
+- Detailansicht: „Im Chat befragen“ führt zur Chat-Seite (fragt alle Dokumente, nicht nur dieses).
+- Nur teilweise im Browser angesehen (Screenshots des Nutzers bei Desktop-Breite). 375 px nicht geprüft.

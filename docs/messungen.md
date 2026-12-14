@@ -1,7 +1,7 @@
-# Messungen Meilenstein 2 (Stand 2026-12-13)
+# Messungen Meilenstein 2 (Stand 2026-12-14)
 
-Alle Messergebnisse an einem Ort, nur als Zahlen. Die Dokumente sind privat (Jobcenter-Briefe, zwei Verträge),
-Texte, Fragen und Einzelberichte liegen deshalb außerhalb des Projekts unter `/Users/abdullah/LokaleKI/`.
+Alle Messergebnisse an einem Ort, nur als Zahlen. Die Dokumente sind privat (Behördenbriefe, zwei Verträge),
+Texte, Fragen und Einzelberichte liegen deshalb außerhalb des Projekts (nicht im Repository, nicht im Zip).
 Gerät: MacBook (Apple Silicon), Modelle lokal über LM Studio bzw. sentence-transformers (MPS).
 
 Kurz: Das **Lesen ist gelöst** (LightOnOCR-3 0.8B über Docling). Die **Suche findet Fakten gut, Alltagsfragen schlecht**,
@@ -10,7 +10,7 @@ Fragen ohne Antwort erkennt die Suche nicht sicher.
 
 ## 1. Lesen (OCR): welcher Leser?
 
-10 echte Seiten (Jobcenter-Bescheide), 52 Soll-Werte. Felder füllt in Messung 1a immer Gemma 4 26B.
+10 echte Seiten (Behördenbescheide), 52 Soll-Werte. Felder füllt in Messung 1a immer Gemma 4 26B.
 Quellen: `ki/uebergabe/UEBERGABE-M2-Leser-Vergleich.md`, `UEBERGABE-M2-OCR-Docling.md`.
 
 ### 1a. Leser + Gemma (2026-12-08)
@@ -40,9 +40,9 @@ Neu gemessen und alle parallel (4 gleichzeitig). Alte Modelle liefen einzeln, de
 ### 1c. Lesen in der Such-Auswertung (2026-12-13, LightOnOCR-3 0.8B über Docling, 4 parallel)
 | Dokument | Art | Seiten | Zeit | s je Seite | Textstücke ohne Position |
 |---|---|---|---|---|---|
-| dok1 Jobcenter-Brief | Fotos | 7 | 98 s | 14,0 | 23 |
-| dok2 Jobcenter-Brief | Fotos | 3 | 38 s | 12,5 | 17 |
-| dok3 Jobcenter-Brief | Fotos | 11 | 160 s | 14,5 | 45 |
+| dok1 Behördenbrief | Fotos | 7 | 98 s | 14,0 | 23 |
+| dok2 Behördenbrief | Fotos | 3 | 38 s | 12,5 | 17 |
+| dok3 Behördenbrief | Fotos | 11 | 160 s | 14,5 | 45 |
 | dok4 Fitnessvertrag | PDF, zweispaltig | 11 | 141 s | 12,8 | 73 |
 | dok5 Arbeitsvertrag | Handyfotos | 7 | 67 s | 9,5 | 106 |
 | gesamt | | 39 | 503 s | 12,9 | |
@@ -84,7 +84,7 @@ Die echte Zahl liegt dazwischen (Richter bei Tabellen ohne Zeitraum uneinheitlic
 - Verfehlt (nicht in Top 5): 12 Fragen, davon 11 Suchfehler (Beleg steht im gelesenen Text), 1 Lese- oder Abschreibfehler.
 - Fragen ohne Antwort: bester Kosinus Median 0,58 (Spanne 0,41 bis 0,70), mit Antwort Median 0,61 (0,45 bis 0,78). Nicht trennbar.
 - Mischen von Vektor und Stichwort bringt über alle Dokumente +6 bei Hit@1. Innerhalb eines Dokuments sind Vektor und gemischt gleich.
-- Ähnliche Dokumente (drei Jobcenter-Briefe) stören sich am meisten: dok2 hat nur 5 Chunks und verliert gegen die anderen Briefe.
+- Ähnliche Dokumente (drei Behördenbriefe) stören sich am meisten: dok2 hat nur 5 Chunks und verliert gegen die anderen Briefe.
 - Richter-Gegenprobe: 0 von 52 fremden Abschnitten fälschlich „enthält“ (leichte Probe). Bei wörtlichem Beleg 67 von 75 „enthält“.
 
 ### Zeiten der Suche
@@ -97,7 +97,7 @@ Die echte Zahl liegt dazwischen (Richter bei Tabellen ohne Zeitraum uneinheitlic
 ### Grenzen
 - 5 Dokumente, 53 Fragen: Unterschiede von 1 bis 2 Fragen sind Zufall.
 - Schreiber und Richter sind beide Claude Sonnet (getrennte Sitzungen). Ähnliche, aber falsche Abschnitte wurden nicht gezielt gegengeprüft.
-- Nicht vergleichbar mit den früheren Such-Zahlen (Jobcenter 19/26, Verträge 2/9 und 5/9): andere Fragen, anderes Treffermaß.
+- Nicht vergleichbar mit den früheren Such-Zahlen (Behördenbriefe 19/26, Verträge 2/9 und 5/9): andere Fragen, anderes Treffermaß.
 - Aufwand: Fragen-Schreiber rund 370k Tokens, Richter rund 660k. Urteile werden jetzt zwischengespeichert.
 
 ## 3. Reranker (2026-12-13, Lauf `2026-12-13_1421`)
@@ -184,3 +184,68 @@ Jina-v4 + zerank-2 (Reranker) 63,6.
   Dokument und Frage meist beide deutsch, der Fall „Frage und Dokument in anderer Sprache“ ist dort selten.
 - Zeiten: Indexieren 314 s (1.110 Seiten, 12 ohne Text, 2.517 Abschnitte), ganze Seiten einbetten 324 s, Fragen einbetten
   13 s, Suche gesamt 1.320 s mit Reranker.
+
+## 6. KI-Auswertung: Typ und Felder (2026-12-13)
+
+Werkzeug `backend/tools/extraktion/messen.py` (lokal, keine Cloud-Tokens). Vier Musterbescheide, 34 Prüfungen inklusive
+Typ, Lösungen von Hand. **Nicht blind:** Frühere Prompts wurden an denselben Mustern abgestimmt. Die Muster sind privat
+und liegen nur in `backend/data/privat/` (nicht eingecheckt).
+
+| Modell | Ergebnis | Zeit je Bescheid | Bemerkung |
+|---|---|---|---|
+| qwen3.5-9b, 16.000 Zeichen | 23/34, Typ 3/4 | 53 bis 62 s | ein Bescheid: kaputtes JSON (0/7), einer gekürzt |
+| Gemma 4 26B-A4B, 16.000 Zeichen | 26/34, Typ 3/4 | 26 bis 38 s | 3 von 4 gekürzt |
+| **Gemma 4 26B-A4B, 36.000 Zeichen** (in der App) | **28/34**, Typ 3/4 | 29 bis 45 s | „Steuer“ statt „Behördenbescheid“ ist eigentlich richtig → fair 29/34 |
+| Früherer Versuch (Gemma mit Seitenbildern, abgestimmte Prompts) | 31/34 | 40 bis 120 s | nicht vergleichbar |
+
+Verbliebene Fehler: ein Datum fehlt, ein Betreff zu lang, ein Fälligkeitstermin aus einem Zahlungsplan fehlt, ein Absender
+als Postfach-Adresse, eine Frist ohne Datum („Unterlagen nachreichen“) nicht erkannt.
+Kurztest (ein Satz, 3 Läufe): qwen3.5-9b erfand eine Kundennummer aus Nullen und las einen Betrag mit Tausenderpunkt (Art „1.234,56“) als 1,234. Deshalb rechnet
+jetzt der Code Datum und Betrag um. qwen3-30b und Gemma lasen richtig. Große Modelle laden in 13 bis 14 s.
+Entscheidung: **ein Modell (Gemma 4 26B-A4B, 16.384 Tokens Kontext) für Chat und Auswertung**, weil 32 GB Arbeitsspeicher
+nicht für zwei große Modelle reichen.
+
+### 6a. Auswertung in der App (2026-12-14, eigene Uploads)
+
+Nach dem Lesen, Gemma 4 26B-A4B: 1-seitige Dokumente **8,8 bis 22,5 s**, ein 11-seitiger Vertrag **74,3 s** (über
+36.000 Zeichen, gekürzt). Der Typ passte bei 4 von 4 Uploads zur Wahl beim Hochladen, bei einem neuen Upload nicht
+(KI „Vertrag“, gewählt „Sonstiges“). Ob die Feldwerte stimmen, ist ohne Lösungsdatei nicht gemessen.
+Echter Durchlauf der Anzeige (Testvertrag aus `docs/testdaten/` neu gelesen): „liest“ → nach 11 s „gelesen, wird
+ausgewertet“ → nach 27 s „ausgewertet“. Der Zwischenstand „gelesen, aber keine Auswertung“ kam nicht vor.
+
+## 7. Chat: Stichprobe mit einer Vertragsfrage (2026-12-14)
+
+Anlass: Auf eine Frage nach dem Beginn eines eigenen Vertrags antwortete der Chat „nichts gefunden“, obwohl der
+Vertragsbeginn im Vertrag steht. Nur **ein Dokument, drei Fragen**, keine Messreihe.
+
+| Frage (sinngemäß) | Platz der richtigen Stelle (von 20) | Antwort mit 5 Stellen | Antwort mit 10 Stellen |
+|---|---|---|---|
+| seit wann bin ich bei [Marke] angemeldet? | 10 | nichts gefunden | nichts gefunden (2 von 2) |
+| seit wann bin ich dort Mitglied? | 6 | nichts gefunden | 1 von 2 beantwortet |
+| Wann hat mein Vertrag begonnen? | 2 | nichts gefunden (2 von 2) | nichts gefunden (2 von 2) |
+
+Befunde:
+- **Die Suche ist nicht das einzige Problem.** Bekommt Gemma nur die richtige Stelle, beantwortet es die dritte Frage
+  richtig mit Quelle. Mit vier weiteren Stellen aus den AGB (die „Vertragsbeginn“ allgemein erwähnen) sagt es „nichts gefunden“.
+- Die richtige Stelle ist eine **Tabelle aus der Texterkennung**, in der Beschriftung und Datum in getrennten Zeilen stehen.
+- Bei der ersten Frage weigert sich Gemma auch mit nur der richtigen Stelle: Der Vertrag läuft auf eine andere Marke als in
+  der Frage. Das ist streng, aber im Sinne von „nichts erfinden“.
+- Mehr Stellen (`CHAT_TOP_K=10`) helfen kaum und kosten Zeit. Der Standard bleibt 5, die Einstellung bleibt zum Ausprobieren.
+- Antwortzeiten: 2,6 bis 3,5 s (5 Stellen), 3,3 bis 10 s (10 Stellen), erste Frage nach dem Start 30 bis 35 s (Modelle laden).
+
+### 7a. HyDE-Probe (2026-12-14)
+
+HyDE: Gemma schreibt zur Frage einen erfundenen Dokumentabsatz, gesucht wird damit. Probe mit denselben drei Fragen,
+**Frage und Absatz zusammen als Suchtext** (also auch für Stichwortsuche und Reranker, nicht die übliche Variante, bei der
+nur die Vektorsuche den Absatz bekommt). Gemma schrieb mit Platzhaltern wie [Datum], 1,7 bis 2,4 s je Absatz.
+
+| Frage | Platz ohne HyDE | Platz mit HyDE |
+|---|---|---|
+| 1 | 10 | nicht unter 20 |
+| 2 | 6 | nicht unter 20 |
+| 3 | 2 | nicht unter 20 |
+
+In dieser Variante und bei diesem Dokument hat HyDE deutlich geschadet: Die erfundenen Absätze klingen wie allgemeine
+Vertragsklauseln und passen besser zu den AGB-Seiten als zur Tabelle mit den Konditionen. **Nicht gemessen** ist die übliche
+Variante (Absatz nur für die Vektorsuche, Stichwortsuche und Reranker mit der Originalfrage). Sie ist für Meilenstein 3
+vorgesehen, mit Messung auf ViDoRe V3 (siehe Abschnitt 5). HyDE ist deshalb nicht eingebaut.

@@ -38,3 +38,15 @@ Kurze Begründungen für Stellen, an denen es mehrere Wege gab.
 17. **Suche: Reranker eingebaut, aber noch aus.** Erprobt `BAAI/bge-reranker-v2-m3` und `Qwen/Qwen3-Reranker-0.6B`
     (beide Apache 2.0, laden ohne fremden Code). Beide verbessern die blinde Auswertung deutlich, vor allem Alltagsfragen.
     Standard bleibt aus, weil eine Anfrage dann 1,4 bis 4,6 s statt 0,07 s dauert. Wahl offen (siehe `docs/messungen.md`).
+18. **Reranker an (Nachtrag zu 17).** Nach der blinden Auswertung und ViDoRe V3 ist `BAAI/bge-reranker-v2-m3` Standard.
+    Lädt er nicht, sucht die App ohne ihn weiter, statt mit 500 abzubrechen.
+19. **Ein Modell für Chat und Auswertung: Gemma 4 26B-A4B (16.384 Tokens Kontext).** Bestes Ergebnis auf den Musterbescheiden
+    (28 von 34) und schneller als qwen3.5-9b; zwei große Modelle passen nicht in 32 GB.
+20. **Auswertung: Datum und Betrag rechnet der Code, nicht das Modell.** Ein kleines Modell las „1.234,56“ als 1,234.
+    Konfidenz ist eine feste Regel (im Text belegt oder nicht), keine Wahrscheinlichkeit des Modells.
+21. **Ungültige KI-Antworten werden nicht still repariert**, sondern als Fehler 502 gemeldet und in `extraktion` gespeichert.
+22. **Nichts nach Paperless schreiben, bevor ein Mensch geprüft hat.** Prüfen zeigt Vorschläge, speichert aber noch nicht
+    (Meilenstein 3).
+23. **HyDE nicht eingebaut.** Eine Probe (drei Fragen, ein Dokument) verschlechterte die Suche deutlich. Die übliche Variante
+    wird in Meilenstein 3 gemessen (`docs/messungen.md`, Abschnitt 7a).
+24. **`CHAT_TOP_K` als Einstellung, Standard 5.** 10 Stellen halfen in der Stichprobe kaum und kosten Zeit.

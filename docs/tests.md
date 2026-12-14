@@ -4,7 +4,14 @@ Stand: 16.11.2026. Paperless-ngx 3.4.2 (API-Version 10), Python 3.12.16, Node 26
 
 ## 1. Automatische Tests
 
-### Backend: 116 Tests, alle grün (Stand 2026-12-13)
+### Backend: 148 Tests, alle grün (Stand 2026-12-14)
+
+Neu am 2026-12-14: KI-Auswertung (`test_extraction.py`, 16 Tests: Umrechnen von Datum und Betrag im Code, Belegen im Text,
+Fehler des Modells → 502/503/409, Fristen ab Dokumentdatum, Prüfliste, Auswertestand am Upload, „läuft“ vor „gelesen“,
+unerwarteter Fehler und Neustart lassen nichts auf „läuft“ hängen), Fehlerfälle (`test_fehlerfaelle.py`, 12 Tests:
+abgelehnter Import wird nicht gelesen bzw. wieder entfernt, Reranker und Suchmodell ohne Netz, `stop()` wartet begrenzt,
+deutsche Meldungen bei 404/405/500, Fristen mit Bezug „vor Vertragsende“ ohne Datum, Ablehnung während der
+Auswertung verwirft das Ergebnis, Prüfliste ohne abgelehnte Uploads) und `CHAT_TOP_K` (`test_chat.py`).
 
 Seit Meilenstein 2 dazu: Suche (`test_search_*`, `test_chunking.py`), Chat (`test_chat.py`: Antwort mit Quellen, leerer Index
 ohne Modellaufruf, 422, LM Studio aus → 503, Denkteil entfernt) und Lesen nach dem Upload (`test_reading_queue.py`: fertig,
@@ -82,7 +89,9 @@ tests/test_uploads.py::test_upload_grenzen_fuer_die_oberflaeche PASSED
 ============================== 58 passed in 1.34s ==============================
 ```
 
-### Frontend: 55 Tests, alle grün (Stand 2026-12-13, die Liste unten ist von Meilenstein 1)
+### Frontend: 58 Tests, alle grün (Stand 2026-12-14, die Liste unten ist von Meilenstein 1)
+
+Neu: Typfeld der Prüfansicht ist eine feste Auswahl (kein freier Text), Grenzen fürs Nachfragen (`lib/polling.test.ts`).
 
 Aufruf: `cd frontend && npm test`. Vitest mit Testing Library in jsdom.
 
@@ -211,7 +220,8 @@ Checkliste für den Durchgang (Ergebnis bitte hier eintragen):
       rot, gelb, neutral. Kennzahlen zählen mit. „Zuletzt hochgeladen“ zeigt den Status.
 - [ ] **Prüfen:** Tab springt zwischen den unsicheren Feldern, Enter übernimmt, E ändert,
       Entf verwirft. „Alle grünen übernehmen“. „In Kalender“ zeigt den Attrappen-Hinweis.
-- [ ] **Chat:** Hinweis sichtbar, Eingabe und Senden deaktiviert.
+- [ ] **Chat:** Frage stellen → Antwort mit Quellen `[n]`; Umschalter „Suchen“ zeigt Treffer mit Dokument und Seite.
+- [ ] **Prüfen:** Neuer Upload erscheint nach „Ausgewertet“ von selbst; Typ ändern bietet nur die 12 Typen an.
 - [ ] **Smartphone-Breite:** Fenster schmal ziehen (unter 768 px) → Leiste unten, Tabellen
       werden zu Listen.
 - [ ] **Tastatur:** Mit Tab durch eine Seite, Fokusrahmen überall sichtbar.

@@ -3,13 +3,13 @@
 Eigene, zu Paperless-ngx kompatible Dokumenten-App. Uni-Projekt im Modul
 „Angewandte LLMs“ (Übungsblatt 02).
 
-**Stand: Meilenstein 1.** Oberfläche und Kernfunktion **ohne KI**: Dokument hochladen,
-Dokumenttyp selbst wählen, an Paperless-ngx weitergeben, Importstatus verfolgen,
-Dokumente ansehen, Aufgaben von Hand führen.
+**Meilenstein 1 (ohne KI):** Dokument hochladen, Dokumenttyp selbst wählen, an Paperless-ngx weitergeben,
+Importstatus verfolgen, Dokumente ansehen, Aufgaben von Hand führen.
 
-**Meilenstein 2 (KI) in Arbeit:** Neue Uploads werden im Backend gelesen (OCR mit Vision-Modell) und durchsuchbar.
-Auf der Seite **Chat** lässt sich in den Dokumenten **suchen** und **fragen** (Antwort eines lokalen Sprachmodells mit Quellen).
-Alles lokal über LM Studio. Alle Messergebnisse: [docs/messungen.md](docs/messungen.md).
+**Stand: Meilenstein 2 (KI im Backend).** Neue Uploads werden gelesen (OCR mit Vision-Modell) und durchsuchbar.
+Danach erkennt ein lokales Sprachmodell **Typ, Absender, Datum, Beträge und Fristen**; die Seite **Prüfen** zeigt diese
+Vorschläge neben dem Original. Auf der Seite **Chat** lässt sich in den Dokumenten **suchen** und **fragen** (Antwort mit
+Quellen). Alles lokal über LM Studio, kein Cloud-Dienst. Messergebnisse: [docs/messungen.md](docs/messungen.md).
 
 ## Voraussetzungen
 
@@ -69,8 +69,8 @@ cd backend && .venv/bin/pytest
 npm --prefix frontend test
 ```
 
-58 Backend-Tests und 44 Frontend-Tests. Ausgabe und der Lauf gegen die echte Instanz
-stehen in [docs/tests.md](docs/tests.md).
+148 Backend-Tests und 58 Frontend-Tests (Stand 2026-12-14), alle mit unechten Modellen und simuliertem Paperless.
+Ausgabe und der Lauf gegen die echte Instanz stehen in [docs/tests.md](docs/tests.md).
 
 ## Einstellungen (`backend/.env`)
 
@@ -84,7 +84,11 @@ stehen in [docs/tests.md](docs/tests.md).
 | `RERANKER_MODEL` | Reranker für die Suche, leer = aus (siehe `docs/messungen.md`) | `BAAI/bge-reranker-v2-m3` |
 | `LMSTUDIO_URL` | Adresse von LM Studio | `http://127.0.0.1:1234` |
 | `READER_MODEL` | Vision-Modell zum Lesen | `lightonocr-3-0.8b` |
-| `CHAT_MODEL` | Sprachmodell für den Chat | `qwen/qwen3.5-9b` |
+| `CHAT_MODEL` | Sprachmodell für den Chat | `google/gemma-4-26b-a4b` |
+| `CHAT_TOP_K` | So viele gefundene Abschnitte bekommt der Chat (1 bis 20) | `5` |
+| `EXTRACTION_MODEL` | Sprachmodell für die Auswertung (Typ, Felder, Fristen) | `google/gemma-4-26b-a4b` |
+| `EXTRACT_AFTER_READ` | Nach dem Lesen automatisch auswerten | `true` |
+| `EXTRACTION_MAX_CHARS` | Höchstens so viel gelesener Text geht in die Auswertung | `36000` |
 | `READ_AFTER_UPLOAD` | Neue Uploads lesen und durchsuchbar machen | `true` |
 | `INBOX_DIR` | Eingang für hochgeladene Dateien | `backend/data/eingang` |
 
@@ -126,30 +130,53 @@ Paperless-Token und reicht auch Vorschau und Download durch. Mehr dazu:
 - **Suche (M2):** gemischte Suche (BGE-M3-Vektoren und Stichwörter) mit Reranker bge-reranker-v2-m3, Treffer mit
   Dokument und Seite. Etwa 1,5 s je Suche.
 - **Chat (M2):** Die Frage geht an die Suche, die 5 besten Abschnitte gehen an ein lokales Sprachmodell
-  (`qwen/qwen3.5-9b` in LM Studio), die Antwort nennt ihre Quellen als `[n]`. Gemessen 1 bis 2 s, die erste Frage nach dem
-  Start 6 bis 12 s (Modelle laden). Steht die Antwort nicht in den Abschnitten, soll das Modell das sagen.
+  (Gemma 4 26B-A4B in LM Studio), die Antwort nennt ihre Quellen als `[n]`. Gemessen 2,6 bis 3,5 s, die erste Frage nach
+  dem Start bis 35 s (Modelle laden). Steht die Antwort nicht in den Abschnitten, sagt das Modell „nichts gefunden“.
+- **KI-Auswertung (M2):** Nach dem Lesen erkennt Gemma den Typ (feste Liste mit 12 Typen) und die Felder. Datum und Betrag
+  rechnet der Code um, jeder Wert wird im gelesenen Text gesucht (belegt = „sicher“). Relative Fristen („innerhalb eines
+  Monats nach Bekanntgabe“) rechnet der Code aus. Ungültige Antworten werden als Fehler gemeldet, nicht still repariert.
+  Gemessen: 28 von 34 auf vier Musterbescheiden, 9 bis 75 s je Dokument. Die Upload-Zeile zeigt „Wird ausgewertet“ und
+  „Ausgewertet“.
+- **Prüfen (M2):** echte Auswertungen neben dem Original, Ampel je Feld, Typ als Auswahl, Fristen mit Rechenweg.
+- **Fehlerbehandlung:** LM Studio aus, ungültige KI-Antwort, Modell ohne Internet, von Paperless abgelehnter Import und
+  Neustart mitten in der Arbeit enden mit einer deutschen Meldung, nie mit einem hängenden Stand (siehe `docs/architektur.md`).
 
 ## Was nur Attrappe ist
 
-- **Prüfen:** Die Seite arbeitet mit frei erfundenen Beispieldaten aus
-  `frontend/src/lib/reviewSamples.ts`. Entscheidungen werden nicht gespeichert und ändern
+- **Prüfen speichert nicht:** Übernehmen, Ändern und Verwerfen gelten nur, solange die Seite offen ist, und ändern
   nichts in Paperless. „In Kalender“ zeigt nur einen Hinweis.
-- **„Im Chat befragen“** auf der Detailseite: deaktivierter Knopf.
-- **Zusammenfassung** auf der Detailseite: leer, kommt mit KI.
+- **„Im Chat befragen“** auf der Detailseite öffnet nur die Chat-Seite; der Chat fragt alle Dokumente, nicht nur dieses.
+- **Zusammenfassung** auf der Detailseite: leer (die KI erzeugt sie schon, angezeigt wird sie nur auf der Prüfen-Seite).
+- **„x % sicher“** ist eine feste Regel (im Text belegt oder nicht), keine echte Wahrscheinlichkeit.
 - **Tabelle `aenderungsverlauf`:** wird angelegt, aber weder beschrieben noch gelesen.
 - **Helles Farbschema:** Variablen sind vorbereitet, es gibt keinen Umschalter.
 
 ## Bekannte Einschränkungen
 
-- **KI nur für Lesen, Suche und Chat.** Typ, Absender und Fristen erkennt PaperMind noch nicht selbst,
-  der Absender in der Liste stammt aus Paperless. Prüfen arbeitet weiter mit Beispieldaten.
+- **Auswertung nur für neue Uploads.** Dokumente, die nur in Paperless liegen (z. B. die Musterbescheide), haben keine
+  Auswertung. Der Absender in der Dokumentliste stammt weiter aus Paperless.
+- **Fristen ohne Feiertage.** Wochenenden werden berücksichtigt, Feiertage nicht. Regeln mit anderem Bezug
+  („3 Monate vor Vertragsende“, „zum Quartalsende“) rechnet der Code nicht aus, sie bleiben ohne Datum.
+- **„Sicher“ kann täuschen:** Sehr kurze Werte oder Beträge, die zufällig als Zahl im Text stehen (z. B. eine Jahreszahl),
+  gelten als belegt. Ein richtiger Wert im falschen Feld wird ebenfalls „sicher“.
+- **Nachlesen und Auswerten:** Wird ein Upload neu gelesen, zeigt Prüfen die alte Auswertung, bis das Lesen fertig ist;
+  während der neuen Auswertung verschwindet der Eintrag kurz und kommt danach wieder. Scheitert das Lesen, bleibt die alte
+  Auswertung stehen; scheitert die neue Auswertung, fehlt der Eintrag, bis sie nachgeholt ist. Laufen Warteschlange und `POST /extract` gleichzeitig für denselben Upload,
+  rechnet das Modell doppelt, das letzte Ergebnis gilt.
+- **Viele Beträge oder Fristen:** Die Antwort des Modells ist auf 1.500 Tokens begrenzt. Wird sie abgeschnitten, meldet
+  die Auswertung 502 und lässt sich nachholen.
+- **Lange Dokumente werden gekürzt:** Über 36.000 Zeichen sieht die KI nur den Anfang (die Seite sagt das).
+- **Keine Wiederholen-Taste:** Eine gescheiterte Auswertung lässt sich nur per `POST /api/uploads/{id}/extract` nachholen.
+- **Chat bei Tabellen schwach:** Steht die Antwort in einer Tabelle (z. B. Vertragskonditionen) und lenken andere Stellen
+  ab, antwortet der Chat oft „nichts gefunden“ (Stichprobe in `docs/messungen.md`, Abschnitt 7).
 - **Kopien im Eingang bleiben liegen:** `backend/data/eingang/` behält jede hochgeladene Datei (nicht eingecheckt,
   nicht im Zip). Private Dokumente dort bei Bedarf von Hand löschen.
 - **Ältere Uploads** werden nicht von selbst gelesen. Nachlesen per `POST /api/uploads/{id}/read` (holt das Original
   aus Paperless, ändert dort nichts). Es gibt dafür noch keinen Knopf. Dokumente, die nur in Paperless liegen, bleiben
   unsichtbar. Eine vorhandene Textschicht im PDF wird nicht genutzt, jede Seite wird neu gelesen.
-- **LM Studio muss laufen** (Port 1234) mit `lightonocr-3-0.8b` (lädt das Backend selbst) und `qwen/qwen3.5-9b`
-  (wird beim ersten Chat geladen). Sonst meldet der Upload „Nicht durchsuchbar“ und der Chat eine Fehlermeldung.
+- **LM Studio muss laufen** (Port 1234) mit `lightonocr-3-0.8b` und `google/gemma-4-26b-a4b` (in LM Studio mit
+  16.384 Tokens Kontext laden, etwa 16 GB). Sonst meldet der Upload „Nicht durchsuchbar“ bzw. „Nicht ausgewertet“ und der
+  Chat eine Fehlermeldung.
 - **Chat:** kein Verlauf (jede Frage für sich), keine Garantie gegen falsche Antworten. Fragen ohne Antwort
   erkennt die Suche nicht sicher, das entscheidet allein das Sprachmodell. Gemessen ist die Suche
   ([docs/messungen.md](docs/messungen.md)), die Antworten des Chats sind noch nicht systematisch geprüft.
@@ -172,7 +199,14 @@ Paperless-Token und reicht auch Vorschau und Download durch. Mehr dazu:
 - Der weiche Seitenwechsel nutzt View Transitions . Browser ohne diese Funktion
   wechseln die Seite ohne Animation, sonst funktioniert alles gleich.
 - Der manuelle Durchgang im Browser (Klickwege, Smartphone-Breite, Tastatur) steht noch
-  aus, siehe Checkliste in [docs/tests.md](docs/tests.md).
+  aus, siehe Checkliste in [docs/tests.md](docs/tests.md). Die Prüfen-Seite ist nur bei Desktop-Breite angesehen.
+
+## Geplant für Meilenstein 3
+
+- Entscheidungen aus Prüfen speichern und nach Paperless zurückschreiben (Typ, Titel, Felder), mit Verlauf und Rückgängig.
+- Erkannte Fristen als Aufgaben übernehmen, Kalender-Export (.ics), Feiertage.
+- Zusammenfassung in der Detailansicht, Chat zu einem einzelnen Dokument, Chat mit Werkzeugen.
+- HyDE und Regeln je Dokumenttyp messen (siehe `docs/messungen.md`), ausführliche Tests (Ideen gesammelt).
 
 ## Docker Compose (Zusatz, ungetestet)
 
@@ -186,11 +220,12 @@ die Container wurden aber noch nicht gebaut und gestartet.
 ## Abgabe als Zip
 
 ```bash
-git archive --format=zip --prefix=PaperMind/ -o PaperMind-Meilenstein1.zip HEAD
+git archive --format=zip --prefix=PaperMind/ -o PaperMind-Meilenstein2.zip HEAD
 ```
 
 Das Archiv enthält nur eingecheckte Dateien, also weder `node_modules`, `.venv`, `.env`
-noch die Datenbankdatei.
+noch die Datenbankdatei. Für die Abgabe von Meilenstein 2 wurde die ZIP aus dem Arbeitsstand gebaut, ohne die
+Notizen für KI-Sitzungen (`ki/`, `CLAUDE.md`, `.claude/`), weil sie auf private Ordner verweisen.
 
 ## Lizenz
 

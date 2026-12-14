@@ -9,8 +9,14 @@ Hier liegen Übergaben, Prompts und Pläne. Nicht in den Projektordner oder nach
 | `plaene/` | Pläne für größere Vorhaben | `PLAN-<Thema>.md` |
 
 ## Aktuell
-- `uebergabe/UEBERGABE-M2-Chat-Suche-ViDoRe.md`: **neuester Stand** (Lesen am Upload, Chat, Suche in der App, ViDoRe-V3-Vergleich, offene Schritte)
-- `prompts/PROMPT-M2-Extraktion-Start.md`: **Start der nächsten Sitzung** (zum Einfügen in einen neuen Chat)
+- `prompts/PROMPT-M3-Start.md`: **Start der nächsten Sitzung** (zum Einfügen in einen neuen Chat)
+- `prompts/PROMPT-M2-Rueckblick.md`: was in der Sitzung „M2 abschließen“ gemacht wurde (für Arbeitsbericht oder Prüfung)
+- `uebergabe/UEBERGABE-M2-Abschluss.md`: **neuester Stand** (M2 abgeschlossen: Fehlerlücken zu, Doku, HyDE- und Chat-Befund, nichts committet)
+- `uebergabe/UEBERGABE-M2-Extraktion-Pruefen.md`: davor (KI-Extraktion mit Gemma 4, Fristen, Prüfen mit echten Daten)
+- `prompts/PROMPT-M2-Abschluss.md`: Start der vorigen Sitzung
+- `plaene/TESTS-SPAETER-M3.md`: Testideen für Meilenstein 3
+- `uebergabe/UEBERGABE-M2-Chat-Suche-ViDoRe.md`: davor (Lesen am Upload, Chat, Suche in der App, ViDoRe-V3-Vergleich)
+- `prompts/PROMPT-M2-Extraktion-Start.md`: älterer Start
 - `plaene/PLAN-M2-Chat-Suche-Anbindung.md`: Plan dieser Sitzung
 - `uebergabe/UEBERGABE-M2-Such-Auswertung-Reranker.md`: davor (blinde Such-Auswertung, Reranker gebaut und gemessen)
 - `prompts/PROMPT-M2-Reranker-Weiter.md`: älterer Start

@@ -3,7 +3,10 @@
 Alle Pfade beginnen mit `/api`. Antworten sind JSON. Im laufenden Backend gibt es eine
 interaktive Übersicht unter `http://127.0.0.1:8001/api/docs`.
 
-Fehler haben immer die Form `{"detail": "deutsche Meldung", "code": "…"}`.
+Fehler haben immer die Form `{"detail": "deutsche Meldung", "code": "…"}`, auch bei unbekannter Adresse
+(404 `not_found`), falscher Methode (405 `http_error`) und unerwarteten Fehlern (500 `internal_error`, Einzelheiten nur
+im Protokoll des Servers). Lässt sich ein lokales Modell nicht laden (z. B. ohne Internet beim ersten Start):
+503 `model_unavailable`.
 
 ## Zustand
 
@@ -72,7 +75,7 @@ Beide sind nur innerhalb einer Antwort vergleichbar.
 
 | Methode | Pfad | Beschreibung |
 |---|---|---|
-| POST | `/chat` | `{question}` (1 bis 500 Zeichen, sonst 422). Sucht die 5 besten Abschnitte und lässt das Sprachmodell daraus antworten. |
+| POST | `/chat` | `{question}` (1 bis 500 Zeichen, sonst 422). Sucht die besten Abschnitte (`CHAT_TOP_K`, Standard 5) und lässt das Sprachmodell daraus antworten. |
 
 Antwort: `{question, answer, model, sources: [{n, cited, …Felder eines Suchtreffers}]}`. `n` ist die Nummer, die die Antwort
 als `[n]` nennt, `cited` sagt, ob sie genannt wird. Ohne indexierte Dokumente: feste Antwort „Dazu habe ich in deinen
@@ -82,10 +85,34 @@ Dokumenten nichts gefunden.“ ohne Modellaufruf. LM Studio nicht erreichbar: 50
 
 `POST /uploads/{id}/read` liest einen Upload (erneut) für Suche und Chat: ältere Uploads oder nach einem Lesefehler.
 Fehlt die Datei im Eingang, holt das Backend das Original aus Paperless (`download/?original=true`, nur lesen).
-404 bei unbekanntem Upload, 422, wenn das Lesen aus ist oder die Datei nirgends liegt.
+404 bei unbekanntem Upload, 422, wenn das Lesen aus ist, die Datei nirgends liegt oder Paperless den Import abgelehnt hat.
 
 `GET /uploads`, `GET /uploads/{id}` und `POST /uploads` liefern zusätzlich `read_status` (`wartet`, `liest`, `fertig`,
 `fehler` oder `null` für nie eingereihte Uploads), `read_error`, `read_pages`, `read_seconds`.
+`GET /uploads`, `GET /uploads/{id}` und `POST /uploads/{id}/read` liefern außerdem den Stand der KI-Auswertung:
+`extract_status` (`laeuft`, `fertig`, `fehler` oder `null`, wenn nie gestartet), `extract_error`, `extract_seconds`.
+`laeuft` wird gesetzt, bevor das Lesen als fertig gilt, damit die Oberfläche lückenlos nachfragt. Läuft beim Neustart des
+Backends noch eine Auswertung, steht sie danach auf `fehler` („Unterbrochen …“) und lässt sich mit `POST /extract` nachholen.
+
+Lehnt Paperless den Import ab (z. B. Duplikat), wird nicht gelesen. War das Lesen schneller, werden Abschnitte und
+Auswertung beim Abgleich wieder entfernt, damit das Dokument nicht in Suche, Chat und Prüfen auftaucht.
+
+## KI-Auswertung und Prüfen (Meilenstein 2)
+
+| Methode | Pfad | Beschreibung |
+|---|---|---|
+| GET | `/uploads/{id}/extraction` | Gespeicherte Auswertung. 404, wenn es den Upload oder noch keine Auswertung gibt. |
+| POST | `/uploads/{id}/extract` | Auswertung (neu) ausführen, synchron, gemessen 9 bis 75 s. 422, wenn Paperless den Import abgelehnt hat (auch während der Auswertung; das Ergebnis wird dann verworfen); 409 `not_read`, wenn der Upload nie gelesen wurde; 503 `extraction_unavailable`, wenn LM Studio fehlt; 502 `extraction_invalid` bei ungültiger Modellantwort (kein stilles Reparieren). |
+| GET | `/review?limit=20` | Fertige Auswertungen im Format der Prüfansicht, neueste zuerst (`limit` 1 bis 100). |
+
+Auswertung: `{upload_id, status, chosen_type, ai_type, type_matches, fields, deadlines, amounts, truncated, model, seconds, error}`.
+Feld: `{key, label, wert, konfidenz, quelle, roh}`. `konfidenz` ist eine **feste Regel, keine Wahrscheinlichkeit**:
+0,95 = Wert steht wörtlich im gelesenen Text, 0,7 = von der KI formuliert (Titel, Zusammenfassung), 0,5 = nicht im Text
+belegt, 0 = leer. Beim Typ: 0,95, wenn er zur Wahl beim Upload passt, sonst 0,5. Die Oberfläche zeigt den Wert als „x % sicher“.
+Frist: `{beschreibung, art (festes_datum | relativ | ohne_datum), faellig_am, regel, quelle, konfidenz, berechnung}`.
+Relative Fristen rechnet der Code ab dem Dokumentdatum (`berechnung` erklärt den Weg), nie „sicher“.
+Prüf-Eintrag (`/review`): `{upload_id, filename, paperless_doc_id, chosen_type, ai_type, type_matches, titel, felder, fristen,
+truncated, model}`; `felder` beginnt mit dem Typ (`key: "typ"`). Nach Paperless wird nichts geschrieben.
 
 ## Genutzte Paperless-Endpunkte
 
