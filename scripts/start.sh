@@ -7,7 +7,7 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 PAPERLESS_DIR="${PAPERLESS_DIR:-/Users/abdullah/LokaleKI/paperless}"
 PAPERLESS_URL="http://localhost:8000"
 BACKEND_PORT=8001
-FRONTEND_PORT=5173
+FRONTEND_PORT=5174
 
 fail() { echo "Fehler: $1" >&2; exit 1; }
 
@@ -52,7 +52,7 @@ trap cleanup INT TERM
 
 "$ROOT/backend/.venv/bin/uvicorn" app.main:app --port "$BACKEND_PORT" --app-dir "$ROOT/backend" --reload --reload-dir "$ROOT/backend/app" &
 PIDS+=($!)
-npm --prefix "$ROOT/frontend" run dev &
+npm --prefix "$ROOT/frontend" run dev -- --port "$FRONTEND_PORT" --strictPort &
 PIDS+=($!)
 
 printf "Warte auf die Oberfläche"
