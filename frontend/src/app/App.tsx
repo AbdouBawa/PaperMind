@@ -4,6 +4,7 @@ import { BrowserRouter, Route, Routes } from "react-router-dom";
 import { Layout } from "./Layout";
 import { CalendarPage } from "@/features/calendar/CalendarPage";
 import { AuthGate } from "@/features/auth/components/AuthGate";
+import { ConversationProvider } from "@/features/chat/components/ConversationProvider";
 import { ChatPage } from "@/features/chat/ChatPage";
 import { DashboardPage } from "@/features/dashboard/DashboardPage";
 import { DocumentDetailPage } from "@/features/documents/DocumentDetailPage";
@@ -34,20 +35,22 @@ export function App() {
     <QueryClientProvider client={queryClient}>
       <BrowserRouter>
         <AuthGate>
-          <Routes>
-            <Route element={<Layout />}>
-              <Route index element={<DashboardPage persons={<PersonLinks />} />} />
-              <Route path="suche" element={<SearchPage />} />
-              <Route path="hochladen" element={<UploadPage />} />
-              <Route path="dokumente" element={<DocumentsPage />} />
-              <Route path="dokumente/:id" element={<DocumentDetailPage />} />
-              <Route path="pruefen" element={<ReviewPage />} />
-              <Route path="kalender" element={<CalendarPage />} />
-              <Route path="chat" element={<ChatPage />} />
-              <Route path="einstellungen" element={<SettingsPage />} />
-              <Route path="*" element={<NotFoundPage />} />
-            </Route>
-          </Routes>
+          <ConversationProvider>
+            <Routes>
+              <Route element={<Layout />}>
+                <Route index element={<DashboardPage persons={<PersonLinks />} />} />
+                <Route path="suche" element={<SearchPage />} />
+                <Route path="hochladen" element={<UploadPage />} />
+                <Route path="dokumente" element={<DocumentsPage />} />
+                <Route path="dokumente/:id" element={<DocumentDetailPage />} />
+                <Route path="pruefen" element={<ReviewPage />} />
+                <Route path="kalender" element={<CalendarPage />} />
+                <Route path="chat" element={<ChatPage />} />
+                <Route path="einstellungen" element={<SettingsPage />} />
+                <Route path="*" element={<NotFoundPage />} />
+              </Route>
+            </Routes>
+          </ConversationProvider>
         </AuthGate>
       </BrowserRouter>
     </QueryClientProvider>

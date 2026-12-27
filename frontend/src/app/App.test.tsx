@@ -94,6 +94,18 @@ it("zählt am Reiter „Prüfen“ mit und zeigt nach jeder Entscheidung das nä
   expect(tabs()[2]).toBe("Prüfen");
 });
 
+it("überschreibt mit „Alles stimmt“ keine geöffnete Eingabe", async () => {
+  const item = reviewItem(1);
+  item.fields.push({ ...item.fields[0], key: "betreff", label: "Betreff", proposal: "Abschlag" });
+  vi.mocked(getReview).mockResolvedValue([item]);
+  const user = open("/pruefen");
+  const all = await screen.findByRole("button", { name: "Alles stimmt" });
+  await user.click(screen.getAllByRole("button", { name: "Ändern" })[0]);
+  expect(all).toBeDisabled();
+  await user.click(screen.getByRole("button", { name: "Abbrechen" }));
+  expect(all).toBeEnabled();
+});
+
 it("wählt das Modell in den Einstellungen, nicht mehr im Chat", async () => {
   vi.mocked(getModels).mockResolvedValue({ current: "gemma", available: [{ name: "gemma", loaded: true }] });
   const user = open("/chat");
@@ -118,7 +130,7 @@ it("zeigt oben, dass die KI aus ist, und führt zum Starten", () => {
   health.current = { data: { paperless: { reachable: true, detail: null }, ai: { reachable: false } } };
   open("/gibtsnicht");
   expect(screen.getByText("Paperless verbunden")).toBeInTheDocument();
-  expect(screen.getByRole("link", { name: "KI ist aus" })).toHaveAttribute("href", "/einstellungen#sprachmodell");
+  expect(screen.getByRole("link", { name: "KI ist aus" })).toHaveAttribute("href", "/einstellungen");
 });
 
 it("erreicht „Hochladen“ von jeder Seite mit einem Klick", async () => {

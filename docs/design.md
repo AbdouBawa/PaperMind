@@ -69,7 +69,7 @@ Ein helles Schema ist als zweiter Variablensatz vorbereitet (`data-theme="light"
 ## Chat und Suche (Meilenstein 2, 2026-12-13)
 
 - Chat-Seite (Reiter Chat, Flieder) nur zum Fragen. Gesucht wird seit 2026-12-27 in der Kopfzeile, auf jeder Seite: vorher
-  gab es zwei Suchen, unter Dokumente und im Chat. Die Handy-Leiste bleibt bei fünf Reitern.
+  gab es zwei Suchen, unter Dokumente und im Chat. Das Feld über der Dokumentliste grenzt nur diese Liste ein. Die Handy-Leiste bleibt bei fünf Reitern.
 - Antwort als Fließtext, darunter „Quellen“ (genannte Abschnitte `[n]` mit Dokument, Seite, Ausschnitt in drei Zeilen),
   weitere gefundene Stellen eingeklappt. Status nur als Text mit Symbol.
 - Upload-Zeile: zweite Statuszeile „Wird gelesen / Durchsuchbar / Nicht durchsuchbar“ in `warn`, `ok`, `danger`.
@@ -95,7 +95,7 @@ Ein helles Schema ist als zweiter Variablensatz vorbereitet (`data-theme="light"
 - Reiter: Übersicht (Himmel), Dokumente (Sand), Prüfen (Rosé, mit Zahl), Kalender (Mint), Chat (Flieder). Seiten ohne
   Reiter (Hochladen, Einstellungen, Suche, 404) bekommen Mint.
 - „Hochladen“ und das Zahnrad stehen im Kopf auf dem dunklen Grund, deshalb ohne eigenen Knopf auf den Seiten. Am Handy
-  rutscht der Verbindungsstatus in eine zweite Zeile.
+  stehen Suche und Verbindungsstatus in eigenen Zeilen darunter.
 - Übersicht: zuerst Aufgaben, dann „Wird gerade gelesen“ (nur wenn etwas läuft) und „Neu angekommen“, zuletzt die Kennzahlen.
 - Knöpfe, Felder, Auswahllisten, Kalenderfeld, Kästchen, Meldungen und Umschalter kommen aus shadcn (Radix), eingefärbt
   mit den Namen aus `index.css`. shadcn-Namen bedeuten bei uns anderes: `muted` ist eine Textfarbe, `accent` das Dunkelgrün

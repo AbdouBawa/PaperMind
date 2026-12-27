@@ -11,6 +11,9 @@ from app.features.health.schemas import AiHealth, HealthResponse, PaperlessHealt
 from app.paperless.client import PaperlessClient
 from app.web.deps import get_paperless
 
+# Die Kopfzeile und das Startskript warten nicht auf ein hängendes LM Studio
+AI_TIMEOUT = 1.0
+
 router = APIRouter(tags=["Zustand"])
 
 
@@ -21,7 +24,7 @@ async def health(request: Request, paperless: Annotated[PaperlessClient, Depends
     Ob Paperless und die KI erreichbar sind, steht in ``paperless.reachable`` und ``ai.reachable``.
     """
     paperless_state, ai_state = await asyncio.gather(
-        _paperless(paperless), asyncio.to_thread(_ai, request.app.state.model_manager.list_models)
+        _paperless(paperless), _ai(request.app.state.model_manager.list_models)
     )
     return HealthResponse(status="ok", paperless=paperless_state, ai=ai_state)
 
@@ -33,9 +36,9 @@ async def _paperless(paperless: PaperlessClient) -> PaperlessHealth:
         return PaperlessHealth(reachable=False, detail=error.detail)
 
 
-def _ai(list_models: Callable[[], object]) -> AiHealth:
+async def _ai(list_models: Callable[[], object]) -> AiHealth:
     try:
-        list_models()
-    except AppError:
+        await asyncio.wait_for(asyncio.to_thread(list_models), AI_TIMEOUT)
+    except (AppError, TimeoutError):
         return AiHealth(reachable=False)
     return AiHealth(reachable=True)

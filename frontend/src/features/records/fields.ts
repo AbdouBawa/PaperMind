@@ -29,11 +29,19 @@ export function openFields(fields: RecordField[]): RecordField[] {
     .toSorted((a, b) => Number(Boolean(shownValue(a))) - Number(Boolean(shownValue(b))));
 }
 
+/** „Ende Januar“ ist kein Datum, das sich speichern lässt. Das trägt der Mensch selbst ein. */
+function isUsable(kind: RecordField["kind"], value: string): boolean {
+  if (kind === "date") return /^\d{4}-\d{2}-\d{2}$/.test(value);
+  return kind !== "amount" || /^-?\d+(\.\d{1,2})?$/.test(value);
+}
+
 /** Vorschläge für „Alles stimmt“. Gilt schon etwas anderes, muss der Mensch zwischen beiden wählen. */
 export function acceptable(fields: RecordField[]): Record<string, string> {
   return Object.fromEntries(
-    fields.flatMap(({ open, key, proposal, value }) =>
-      open && proposal !== null && (value === null || value === proposal) ? [[key, proposal]] : [],
+    fields.flatMap(({ open, key, kind, proposal, value }) =>
+      open && proposal !== null && (value === null || value === proposal) && isUsable(kind, proposal)
+        ? [[key, proposal]]
+        : [],
     ),
   );
 }

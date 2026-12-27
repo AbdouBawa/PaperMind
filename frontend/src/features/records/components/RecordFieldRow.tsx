@@ -1,5 +1,5 @@
 import { Check, Pencil, X } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { ErrorState } from "@/components/ui/states";
 import { ampelFor, formatValue, originText, shownValue } from "@/features/records/fields";
@@ -13,12 +13,20 @@ interface RecordFieldRowProps {
   uploadId: number;
   field: RecordField;
   typeNames: string[];
+  /** Meldet geöffnete (+1) und geschlossene (−1) Eingaben. Muss über alle Zeichnungen dieselbe Funktion sein */
+  onEditing?: (change: 1 | -1) => void;
 }
 
 /** Eine Angabe mit Übernehmen, Ändern und Verwerfen. Jede Entscheidung wird sofort gespeichert. */
-export function RecordFieldRow({ uploadId, field, typeNames }: RecordFieldRowProps) {
+export function RecordFieldRow({ uploadId, field, typeNames, onEditing }: RecordFieldRowProps) {
   const [editing, setEditing] = useState(false);
   const decide = useDecideField(uploadId);
+  // Als Effekt: Nach dem Speichern verschwindet die Zeile manchmal, bevor sie sich selbst schließen kann
+  useEffect(() => {
+    if (!editing || !onEditing) return;
+    onEditing(1);
+    return () => onEditing(-1);
+  }, [editing, onEditing]);
   const shown = shownValue(field);
   const save = (value: string | null) =>
     decide.mutate({ key: field.key, value }, { onSuccess: () => setEditing(false) });

@@ -1,6 +1,6 @@
-/** Verlauf des Gesprächs. Er steht nur im Speicher der Seite, beim Neuladen ist er weg. */
+/** Verlauf des Gesprächs. Er bleibt beim Wechsel der Seite (ConversationProvider), beim Neuladen ist er weg. */
 
-import { useEffect, useRef, useState } from "react";
+import { createContext, type Dispatch, type RefObject, type SetStateAction, use } from "react";
 import { ApiError, errorMessage } from "@/lib/apiClient";
 import { streamAnswer } from "./api";
 import type { ChatEvent, ChatMessage, ChatSource, ChatTask, ChatTaskList } from "./types";
@@ -71,10 +71,16 @@ export function historyOf(answers: Answer[], uploadId: number | null): ChatMessa
     ]);
 }
 
+export const ConversationStore = createContext<{
+  answers: Answer[];
+  setAnswers: Dispatch<SetStateAction<Answer[]>>;
+  running: RefObject<AbortController | null>;
+} | null>(null);
+
 export function useConversation(uploadId: number | null) {
-  const [answers, setAnswers] = useState<Answer[]>([]);
-  const running = useRef<AbortController | null>(null);
-  useEffect(() => () => running.current?.abort(), []);
+  const store = use(ConversationStore);
+  if (!store) throw new Error("useConversation braucht einen ConversationProvider.");
+  const { answers, setAnswers, running } = store;
 
   function decide(answerId: number, taskId: number, decision: "confirmed" | "rejected") {
     setAnswers((all) =>

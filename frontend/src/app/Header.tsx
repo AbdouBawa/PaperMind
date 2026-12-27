@@ -38,7 +38,7 @@ function ConnectionStatus({ className }: { className?: string }) {
             {data.ai.reachable ? (
               "KI läuft"
             ) : (
-              <Link to="/einstellungen#sprachmodell" className="text-onbg underline underline-offset-4">
+              <Link to="/einstellungen" className="text-onbg underline underline-offset-4">
                 KI ist aus
               </Link>
             )}

@@ -1,5 +1,5 @@
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useReducer, useState } from "react";
 import { PageHeader, SectionTitle } from "@/components/ui/basics";
 import { Button } from "@/components/ui/button";
 import { useDocumentTypes } from "@/features/documents/queries";
@@ -69,12 +69,19 @@ function QueueButtons({ index, count, onStep }: { index: number; count: number; 
 }
 
 function ReviewFields({ item }: { item: ReviewItem }) {
+  const [editing, trackEditing] = useReducer((count: number, change: 1 | -1) => count + change, 0);
   const typeNames = useDocumentTypes().data?.types.map((entry) => entry.name) ?? [];
   const open = openFields(item.fields);
   const settled = item.fields.filter((field) => !field.open);
   const rows = (fields: typeof item.fields) =>
     fields.map((field) => (
-      <RecordFieldRow key={field.key} uploadId={item.upload_id} field={field} typeNames={typeNames} />
+      <RecordFieldRow
+        key={field.key}
+        uploadId={item.upload_id}
+        field={field}
+        typeNames={typeNames}
+        onEditing={trackEditing}
+      />
     ));
   return (
     <section aria-label="Erkannte Angaben">
@@ -82,7 +89,7 @@ function ReviewFields({ item }: { item: ReviewItem }) {
       <SectionTitle aside={<span className="num text-[0.867rem] text-muted">{open.length} offen</span>}>
         Unsichere Angaben
       </SectionTitle>
-      <AcceptAll uploadId={item.upload_id} fields={item.fields} />
+      <AcceptAll uploadId={item.upload_id} fields={item.fields} editing={editing > 0} />
       <div className="border-t border-line-strong">
         {open.length === 0 && <p className="border-b border-line py-3 text-muted">Keine.</p>}
         {rows(open)}

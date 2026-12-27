@@ -59,15 +59,17 @@ describe("Alles stimmt", () => {
     const user = show(
       <AcceptAll
         uploadId={7}
+        editing={false}
         fields={[
           makeField(),
           makeField({ key: "betreff", proposal: "Abschlag" }),
           makeField({ key: "typ", kind: "type", value: "Vertrag", proposal: "Rechnung" }),
           makeField({ key: "dokumentdatum", kind: "date", proposal: null }),
+          makeField({ key: "zahlungsziel", kind: "date", proposal: "Ende Januar" }),
         ]}
       />,
     );
-    expect(screen.getByText(/2 Angaben bleiben offen/)).toBeInTheDocument();
+    expect(screen.getByText(/3 Angaben bleiben offen/)).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Alles stimmt" }));
     expect(acceptProposals).toHaveBeenCalledWith(7, { absender: "Stadtwerk", betreff: "Abschlag" });
   });

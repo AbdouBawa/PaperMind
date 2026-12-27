@@ -1,10 +1,11 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { MemoryRouter } from "react-router-dom";
+import { Link, MemoryRouter, Route, Routes } from "react-router-dom";
 import { beforeEach, expect, it, vi } from "vitest";
 import { completeTask, getChatDocument, streamAnswer } from "./api";
 import { ChatPage } from "./ChatPage";
+import { ConversationProvider } from "./components/ConversationProvider";
 import type { ChatDocument, ChatEvent, ChatTask } from "./types";
 
 vi.mock("./api");
@@ -32,7 +33,13 @@ function open(path = "/chat") {
   render(
     <QueryClientProvider client={client}>
       <MemoryRouter initialEntries={[path]}>
-        <ChatPage />
+        <ConversationProvider>
+          <Routes>
+            <Route path="/chat" element={<ChatPage />} />
+            <Route path="/suche" element={<Link to="/chat">zum Chat</Link>} />
+          </Routes>
+          <Link to="/suche">zur Suche</Link>
+        </ConversationProvider>
       </MemoryRouter>
     </QueryClientProvider>,
   );
@@ -77,14 +84,13 @@ it("zeigt Antwort, Quelle mit Seite und schickt bei der Rückfrage den Verlauf m
   });
 });
 
-it("zeigt einen verworfenen Vorschlag nach der nächsten Frage nicht noch einmal", async () => {
+it("zeigt einen verworfenen Vorschlag nach einem Blick in die Suche nicht noch einmal", async () => {
   answerWith({ type: "proposal", task }, done);
   const { user, ask } = open();
   await ask("Hak die Miete ab");
   await user.click(await screen.findByRole("button", { name: "Verwerfen" }));
-  answerWith({ type: "text", text: "Gern." }, done);
-  await ask("Danke");
-  await screen.findByText("Gern.");
+  await user.click(screen.getByRole("link", { name: "zur Suche" }));
+  await user.click(screen.getByRole("link", { name: "zum Chat" }));
   expect(screen.getByText("Hak die Miete ab")).toBeInTheDocument();
   expect(screen.queryByRole("region", { name: "Vorschlag" })).not.toBeInTheDocument();
 });

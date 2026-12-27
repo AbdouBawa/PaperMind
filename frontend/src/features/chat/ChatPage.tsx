@@ -14,6 +14,11 @@ export function ChatPage() {
   const wanted = Number(params.get("upload"));
   const uploadId = Number.isInteger(wanted) && wanted > 0 ? wanted : null;
   const conversation = useConversation(uploadId);
+  function ask(question: string, scope?: number | null) {
+    // Sonst stünde die Frage aus der Suche nach „Zurück“ noch einmal im Feld
+    if (params.has("frage")) setParams(uploadId === null ? {} : { upload: String(uploadId) }, { replace: true });
+    return conversation.ask(question, scope);
+  }
   return (
     <>
       <PageHeader
@@ -21,7 +26,7 @@ export function ChatPage() {
         description="Fragen zu den eigenen Dokumenten und Aufgaben stellen. Alles läuft auf diesem Rechner."
       />
       {uploadId !== null && <ScopeBar uploadId={uploadId} onClear={() => setParams({})} />}
-      <AskPanel {...conversation} suggestion={params.get("frage") ?? ""} />
+      <AskPanel {...conversation} ask={ask} suggestion={params.get("frage") ?? ""} />
     </>
   );
 }
