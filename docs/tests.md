@@ -20,7 +20,7 @@ Auswertung verwirft das Ergebnis, Prüfliste ohne abgelehnte Uploads) und `CHAT_
 Seit Meilenstein 2 dazu: Suche (`test_search_*`, `test_chunking.py`), Chat (`test_chat.py`: Antwort mit Quellen, leerer Index
 ohne Modellaufruf, 422, LM Studio aus → 503, Denkteil entfernt) und Lesen nach dem Upload (`test_reading_queue.py`: fertig,
 Fehler, leeres Dokument, fehlende Datei, Neustart, Thread überlebt Fehler, Upload zeigt `read_status`). Alle mit unechten Modellen.
-Die Liste unten beschreibt den Stand von Meilenstein 1.
+Die Liste unten beschreibt den Stand von Meilenstein 1, auch bei den Pfaden.
 
 Aufruf: `cd backend && .venv/bin/pytest -v`. Paperless ist mit `respx` simuliert, die
 Datenbank liegt im Arbeitsspeicher. Es geht keine Anfrage an eine echte Instanz.
@@ -93,9 +93,9 @@ tests/test_uploads.py::test_upload_grenzen_fuer_die_oberflaeche PASSED
 ============================== 58 passed in 1.34s ==============================
 ```
 
-### Frontend: 58 Tests, alle grün (Stand 2026-12-14, die Liste unten ist von Meilenstein 1)
+### Frontend: 61 Tests, alle grün (Stand 2026-12-27, die Liste unten ist von Meilenstein 1, auch bei den Pfaden)
 
-Neu: Typfeld der Prüfansicht ist eine feste Auswahl (kein freier Text), Grenzen fürs Nachfragen (`lib/polling.test.ts`).
+Neu: Typfeld der Prüfansicht ist eine feste Auswahl (kein freier Text), Grenzen fürs Nachfragen (`features/uploads/polling.test.ts`).
 
 Aufruf: `cd frontend && npm test`. Vitest mit Testing Library in jsdom.
 

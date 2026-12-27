@@ -37,7 +37,7 @@ Zustände wie „Fertig“ oder „Fehlgeschlagen“ lassen sich per Playwright-
 ## Regeln
 
 - Keine Hex-Farben in Seiten, nur Variablen und Tailwind-Namen aus `index.css`. Wiederholt sich ein
-  Muster zum dritten Mal, wird es ein Baustein in `ui.tsx`. Nicht anfassen: `api/`, `hooks/`, `lib/`, Backend.
+  Muster zum dritten Mal, wird es ein Baustein in `components/ui/basics.tsx`. Nicht anfassen: `api.ts`, `queries.ts`, `hooks/`, `lib/`, Backend.
 - Tailwind verwirft unbekannte Klassen stumm. Nach dem Entfernen oder Umbenennen eines Tokens mit
   `/usr/bin/grep` suchen, ein grüner Build beweist nichts.
 - Nicht verwenden: Schraffur auf der Karte, kräftige Naht, GROSSBUCHSTABEN-Beschriftungen, Verläufe,

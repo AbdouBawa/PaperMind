@@ -64,7 +64,7 @@ Ein helles Schema ist als zweiter Variablensatz vorbereitet (`data-theme="light"
   „Zum Inhalt springen“.
 - Status nie nur als Farbe: Ampel und Importstatus haben immer Text oder Textalternative.
 - Unter 768 px wird die Seitenleiste zur Leiste am unteren Rand, Tabellen werden zu Listen.
-- Jede Seite hat einen Lade-, einen Leer- und einen Fehlerzustand (`components/states.tsx`).
+- Jede Seite hat einen Lade-, einen Leer- und einen Fehlerzustand (`components/ui/states.tsx`).
 
 ## Chat und Suche (Meilenstein 2, 2026-12-13)
 

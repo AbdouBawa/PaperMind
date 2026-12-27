@@ -5,8 +5,8 @@ import pytest
 import respx
 from fastapi.testclient import TestClient
 
+from app.features.chat.service import NO_ANSWER, ChatService, ChatUnavailableError, LmStudioChatModel, cited_numbers
 from app.main import create_app
-from app.services.chat import NO_ANSWER, ChatService, ChatUnavailableError, LmStudioChatModel, cited_numbers
 from tests.conftest import existing_types_payload
 from tests.doc_helpers import make_letter
 from tests.test_search_service import FakeEmbedder

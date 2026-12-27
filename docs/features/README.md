@@ -9,7 +9,7 @@ und die Entscheidungen des Nutzers vom 2026-12-27. Der Stand ist am Code geprüf
 ## Reihenfolge (Vorschlag, noch nicht entschieden)
 
 Zuerst kommt, worauf anderes aufbaut: Personen vor dem Speichern, Speichern vor Aufgaben, Aufgaben vor dem Kalender.
-Davor stünde der Umbau der Ordner und die Einführung von **Datenbank-Migrationen** (Alembic), weil fast jede Funktion
+Der Umbau der Ordner ist erledigt (2026-12-27). Davor stünde noch die Einführung von **Datenbank-Migrationen** (Alembic), weil fast jede Funktion
 neue Felder anlegt und die vorhandenen Daten bleiben sollen. Das passt nur, solange die Abgabe weit weg ist (Nutzer:
 „später“, kein Datum bekannt). **Wird es knapp, gehen F01, F04 und F02 vor**, denn diese Muss-Funktionen fehlen ganz.
 

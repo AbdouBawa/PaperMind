@@ -99,9 +99,9 @@ Instanz steht in [docs/tests.md](docs/tests.md).
 ## Aufbau
 
 ```
-backend/app/     FastAPI: api/ (Endpunkte), services/ (Paperless, Prüfung), db/, schemas/
+backend/app/     FastAPI: features/ (ein Ordner je Thema), web/, paperless/, db/
 backend/tests/   pytest, Paperless mit respx simuliert
-frontend/src/    React: pages/, components/, api/, hooks/, lib/
+frontend/src/    React: app/, features/ (ein Ordner je Thema), components/ui/, hooks/, lib/
 docs/            Architektur, API, Gestaltung, Entscheidungen, Testprotokoll, Testdateien
 ```
 

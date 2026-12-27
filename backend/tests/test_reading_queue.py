@@ -5,9 +5,9 @@ import time
 from fastapi.testclient import TestClient
 
 from app.db.models import ReadStatus
-from app.db.repositories import ReadStateRepository
+from app.db.repositories.read_states import ReadStateRepository
+from app.features.reading.reading_queue import ReadingQueue
 from app.main import create_app
-from app.services.reading_queue import ReadingQueue
 from tests.conftest import existing_types_payload
 from tests.doc_helpers import FakeReader
 from tests.test_search_service import FakeEmbedder
@@ -151,7 +151,7 @@ def test_aelterer_upload_wird_aus_paperless_nachgelesen(settings, paperless_mock
     download = paperless_mock.get("/api/documents/42/download/").respond(200, content=b"%PDF-1.4 alt")
     with TestClient(create_app(settings, embedder=FakeEmbedder(), reader=FakeReader())) as client:
         with client.app.state.session_factory() as session:
-            from app.db.repositories import UploadRepository
+            from app.db.repositories.uploads import UploadRepository
 
             repo = UploadRepository(session)
             upload = repo.create(filename="alt.pdf", chosen_type="Rechnung")

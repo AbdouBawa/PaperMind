@@ -12,14 +12,14 @@
 |---|---|
 | Regeln, Befehle, Arbeitsweise | `AGENTS.md` (wird oben eingebunden) |
 | Projekt-Doku (Architektur, API, Entscheidungen, Tests, Gestaltung) | `docs/` |
-| Backend-Code der App (FastAPI) | `backend/app/`: `api/` Endpunkte, `services/` Logik und Paperless-Client, `db/` Datenbank, `schemas/` Datenformate |
+| Backend-Code der App (FastAPI) | `backend/app/`: `features/<thema>/` Endpunkte, Formate und Logik je Thema, `web/` Gemeinsames der Endpunkte, `paperless/` Paperless-Client, `db/` Datenbank |
 | Backend-Tests | `backend/tests/` |
 | Messwerkzeuge (Übersicht in `backend/tools/README.md`) | `backend/tools/messen/` Lesen A gegen B, `backend/tools/suche/` blinde Such-Auswertung |
 | Such-Auswertung: Dokumente, Fragen, Läufe, Berichte (privat) | `/Users/abdullah/LokaleKI/auswertung/` |
 | Messergebnisse | `backend/data/messung/` |
 | Testdaten (englisch, nicht eingecheckt) | `backend/data/testsets/` (Beschreibung dort in `README.md`) |
 | Lokale Datenbank | `backend/data/papermind.db` (nicht eingecheckt, nur nach Rückfrage löschen) |
-| Oberfläche (React) | `frontend/src/`: `pages/` Seiten, `components/` Bausteine, `api/` Aufrufe ans Backend, `lib/` Hilfsfunktionen |
+| Oberfläche (React) | `frontend/src/`: `features/<thema>/` Seite, Bausteine und Aufrufe je Thema, `app/` Rahmen, `components/ui/` Grundbausteine, `lib/` Hilfsfunktionen |
 | Start und Stopp | `scripts/start.sh`, `scripts/stop.sh`, `npm start` |
 | Übergaben, Prompts und Pläne für KI-Sitzungen | `ki/` (Übersicht in `ki/README.md`) |
 | Skills und Agenten | `.claude/skills/`, `.claude/agents/` |

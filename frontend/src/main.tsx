@@ -1,6 +1,6 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
-import { App } from "./App";
+import { App } from "@/app/App";
 
 // Schriften liegen lokal im Projekt (kein Abruf von fremden Servern)
 import "@fontsource/lora/latin-500.css";

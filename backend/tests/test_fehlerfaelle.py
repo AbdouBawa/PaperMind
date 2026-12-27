@@ -8,13 +8,16 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.db.models import ExtractionStatus, ReadStatus, UploadStatus
-from app.db.repositories import ChunkRepository, ExtractionRepository, ReadStateRepository, UploadRepository
+from app.db.repositories.chunks import ChunkRepository
+from app.db.repositories.extractions import ExtractionRepository
+from app.db.repositories.read_states import ReadStateRepository
+from app.db.repositories.uploads import UploadRepository
 from app.db.session import create_db_engine, create_session_factory, init_db
 from app.errors import ModelUnavailableError
+from app.features.reading.reading_queue import IMPORT_FAILED_TEXT, ReadingQueue
+from app.features.search.reranking import CrossEncoderReranker
+from app.features.search.service import SearchService
 from app.main import create_app
-from app.services.reading_queue import IMPORT_FAILED_TEXT, ReadingQueue
-from app.services.reranking import CrossEncoderReranker
-from app.services.search import SearchService
 from tests.conftest import existing_types_payload
 from tests.doc_helpers import FakeReader, make_letter
 from tests.test_search_service import FakeEmbedder, FakeReranker
@@ -206,7 +209,7 @@ def test_unerwarteter_fehler_kommt_als_json(settings, paperless_mock):
 def test_fristen_mit_anderem_bezug_bekommen_kein_falsches_datum():
     from datetime import date
 
-    from app.services.deadlines import compute_deadline
+    from app.features.extraction.deadlines import compute_deadline
 
     for rule in ("spätestens 3 Monate vor Vertragsende kündigen", "zum Quartalsende", "einen Monat vor Ablauf"):
         assert compute_deadline(rule, date(2026, 1, 15))[0] is None, rule
@@ -217,7 +220,7 @@ def test_fristen_mit_anderem_bezug_bekommen_kein_falsches_datum():
 
 
 def test_ablehnung_waehrend_der_auswertung_verwirft_das_ergebnis(parts):
-    from app.services.extraction import ExtractionService
+    from app.features.extraction.service import ExtractionService
     from tests.test_extraction import FakeJsonModel, fields_answer
 
     factory, search, inbox = parts

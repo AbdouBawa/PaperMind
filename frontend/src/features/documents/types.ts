@@ -1,0 +1,43 @@
+/** Datentypen der Backend-API für Dokumente (siehe docs/api.md). */
+
+export interface DocumentType {
+  name: string;
+  paperless_id: number | null;
+}
+
+export interface DocumentTypeList {
+  default_type: string;
+  types: DocumentType[];
+}
+
+export interface DocumentItem {
+  id: number;
+  title: string;
+  document_type: string | null;
+  document_type_id: number | null;
+  correspondent: string | null;
+  created: string | null;
+  added: string | null;
+  mime_type: string | null;
+  page_count: number | null;
+  original_file_name: string | null;
+}
+
+export interface DocumentPage {
+  count: number;
+  page: number;
+  page_size: number;
+  results: DocumentItem[];
+}
+
+export type DocumentSort = "-created" | "created" | "-added" | "added" | "title" | "-title";
+
+export interface DocumentQuery {
+  q?: string;
+  type?: string;
+  date_from?: string;
+  date_to?: string;
+  sort?: DocumentSort;
+  page?: number;
+  page_size?: number;
+}

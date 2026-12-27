@@ -50,7 +50,14 @@
     "max-lines-per-function": ["error", { "max": 80, "skipBlankLines": true, "skipComments": true }],
     "complexity": ["error", 12],
     "max-depth": ["error", 3],
-    "no-restricted-globals": ["error", { "name": "fetch", "message": "Aufrufe ans Backend nur in src/api/." }],
+    "no-restricted-globals": [
+      "error",
+      { "name": "fetch", "message": "Aufrufe ans Backend nur über src/lib/apiClient.ts." }
+    ],
+    "no-restricted-imports": [
+      "error",
+      { "patterns": [{ "group": ["../**"], "message": "Andere Ordner über @/ importieren." }] }
+    ],
 
     // Allgemein
     "no-console": "error",
@@ -73,28 +80,170 @@
   "overrides": [
     {
       // Grenze zum Backend: Hier bekommen die Antworten ihren Typ
-      "files": ["src/api/**"],
+      "files": ["src/lib/apiClient.ts"],
       "rules": { "no-restricted-globals": "off", "typescript/no-unsafe-type-assertion": "off" }
     },
     {
-      "files": ["src/components/**", "src/hooks/**"],
-      "rules": {
-        "no-restricted-imports": [
-          "error",
-          { "patterns": [{ "group": ["**/pages/**"], "message": "Bausteine und Hooks kennen keine Seiten." }] }
-        ]
-      }
+      // Hochladen mit Fortschritt braucht XMLHttpRequest, die Antwort bekommt hier ihren Typ
+      "files": ["src/features/uploads/api.ts"],
+      "rules": { "typescript/no-unsafe-type-assertion": "off" }
     },
+
+    // Grenzen: app -> features -> components, hooks -> lib. Ein Block ersetzt den vorigen, darum steht "../**" in jedem.
     {
-      "files": ["src/lib/**", "src/api/**"],
+      "files": ["src/components/**", "src/hooks/**"],
       "rules": {
         "no-restricted-imports": [
           "error",
           {
             "patterns": [
               {
-                "group": ["**/pages/**", "**/components/**", "**/hooks/**"],
-                "message": "lib/ und api/ kennen keine Oberfläche."
+                "group": ["@/features/**", "@/app/**", "../**"],
+                "message": "Gemeinsames kennt keine Themen und Seiten."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["src/lib/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": ["@/features/**", "@/app/**", "@/components/**", "@/hooks/**", "../**"],
+                "message": "lib/ kennt keine Oberfläche."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      // Ein Thema nutzt nur sich selbst. Erlaubte andere Themen stehen einzeln darunter, ohne Kreise.
+      "files": ["src/features/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": ["@/features/**", "@/app/**", "../**"],
+                "message": "Neues Thema: erlaubte Richtung in .oxlintrc.json eintragen."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["src/features/tasks/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": ["@/features/**", "!@/features/tasks/**", "@/app/**", "../**"],
+                "message": "tasks nutzt kein anderes Thema."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["src/features/chat/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": ["@/features/**", "!@/features/chat/**", "@/app/**", "../**"],
+                "message": "chat nutzt kein anderes Thema."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["src/features/documents/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": ["@/features/**", "!@/features/documents/**", "!@/features/tasks/**", "@/app/**", "../**"],
+                "message": "documents nutzt nur tasks."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["src/features/uploads/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": ["@/features/**", "!@/features/uploads/**", "!@/features/documents/**", "@/app/**", "../**"],
+                "message": "uploads nutzt nur documents."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["src/features/review/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": [
+                  "@/features/**",
+                  "!@/features/review/**",
+                  "!@/features/uploads/**",
+                  "!@/features/documents/**",
+                  "!@/features/tasks/**",
+                  "@/app/**",
+                  "../**"
+                ],
+                "message": "review nutzt nur uploads, documents und tasks."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["src/features/dashboard/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": [
+                  "@/features/**",
+                  "!@/features/dashboard/**",
+                  "!@/features/uploads/**",
+                  "!@/features/tasks/**",
+                  "@/app/**",
+                  "../**"
+                ],
+                "message": "dashboard nutzt nur uploads und tasks."
               }
             ]
           }
@@ -121,11 +270,11 @@
 
     // Altlasten: Dateien von vor den Regeln. Die Liste darf nur kürzer werden (backend/tests/test_leitplanken.py).
     {
-      "files": ["src/components/DatePicker.tsx"],
+      "files": ["src/components/ui/DatePicker.tsx"],
       "rules": { "max-lines-per-function": "off", "typescript/no-unsafe-type-assertion": "off" }
     },
     {
-      "files": ["src/components/TypeSelect.tsx"],
+      "files": ["src/components/ui/TypeSelect.tsx"],
       "rules": {
         "max-lines-per-function": "off",
         "react/set-state-in-effect": "off",
@@ -134,9 +283,12 @@
         "typescript/no-unsafe-type-assertion": "off"
       }
     },
-    { "files": ["src/components/UploadRow.tsx"], "rules": { "max-lines-per-function": "off", "complexity": "off" } },
     {
-      "files": ["src/components/review.tsx"],
+      "files": ["src/features/uploads/components/UploadRow.tsx"],
+      "rules": { "max-lines-per-function": "off", "complexity": "off" }
+    },
+    {
+      "files": ["src/features/review/components/ReviewFieldRow.tsx"],
       "rules": {
         "max-lines-per-function": "off",
         "complexity": "off",
@@ -144,20 +296,20 @@
         "jsx-a11y/no-noninteractive-element-interactions": "off"
       }
     },
-    { "files": ["src/components/tasks.tsx"], "rules": { "complexity": "off" } },
+    { "files": ["src/features/tasks/components/tasks.tsx"], "rules": { "complexity": "off" } },
     {
-      "files": ["src/pages/ChatPage.tsx"],
+      "files": ["src/features/chat/components/ModelPicker.tsx"],
+      "rules": { "max-lines-per-function": "off", "complexity": "off" }
+    },
+    { "files": ["src/features/documents/components/DocumentView.tsx"], "rules": { "max-lines-per-function": "off" } },
+    {
+      "files": ["src/features/documents/DocumentsPage.tsx"],
       "rules": { "max-lines": "off", "max-lines-per-function": "off", "complexity": "off" }
     },
-    { "files": ["src/pages/DocumentDetailPage.tsx"], "rules": { "max-lines-per-function": "off" } },
+    { "files": ["src/features/review/components/ReviewQueue.tsx"], "rules": { "max-lines-per-function": "off" } },
     {
-      "files": ["src/pages/DocumentsPage.tsx"],
-      "rules": { "max-lines": "off", "max-lines-per-function": "off", "complexity": "off" }
-    },
-    { "files": ["src/pages/ReviewPage.tsx"], "rules": { "max-lines": "off", "max-lines-per-function": "off" } },
-    {
-      "files": ["src/pages/UploadPage.tsx"],
-      "rules": { "max-lines": "off", "max-lines-per-function": "off", "complexity": "off" }
+      "files": ["src/features/uploads/UploadPage.tsx"],
+      "rules": { "max-lines-per-function": "off", "complexity": "off" }
     }
   ],
   "ignorePatterns": ["dist/**", "node_modules/**"]

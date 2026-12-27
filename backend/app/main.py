@@ -11,23 +11,33 @@ from contextlib import asynccontextmanager
 
 from fastapi import APIRouter, FastAPI
 
-from app.api import chat, document_types, documents, extraction, health, models, search, stats, tasks, uploads
-from app.api.error_handlers import register_error_handlers
 from app.config import Settings, get_settings
 from app.db.session import create_db_engine, create_session_factory, init_db
 from app.errors import PaperlessError
-from app.services.chat import ChatModel, ChatService, LmStudioChatModel
-from app.services.embedding import BgeM3Embedder, Embedder
-from app.services.extraction import ExtractionService, JsonModel, LmStudioJsonModel
-from app.services.lookups import CorrespondentLookup
-from app.services.model_choice import LmStudioModels, ModelManager
-from app.services.model_idle import ModelIdleWatcher
-from app.services.paperless import PaperlessClient
-from app.services.reading import LmStudioReader, Reader
-from app.services.reading_queue import ReadingQueue
-from app.services.reranking import CrossEncoderReranker
-from app.services.search import SearchService
-from app.services.type_registry import DocumentTypeRegistry
+from app.features.chat import routes as chat
+from app.features.chat.service import ChatModel, ChatService, LmStudioChatModel
+from app.features.document_types import routes as document_types
+from app.features.documents import routes as documents
+from app.features.documents.lookups import CorrespondentLookup
+from app.features.extraction import routes as extraction
+from app.features.extraction.model import JsonModel, LmStudioJsonModel
+from app.features.extraction.service import ExtractionService
+from app.features.health import routes as health
+from app.features.llm import routes as models
+from app.features.llm.model_choice import LmStudioModels, ModelManager
+from app.features.llm.model_idle import ModelIdleWatcher
+from app.features.reading.reader import LmStudioReader, Reader
+from app.features.reading.reading_queue import ReadingQueue
+from app.features.search import routes as search
+from app.features.search.embedding import BgeM3Embedder, Embedder
+from app.features.search.reranking import CrossEncoderReranker
+from app.features.search.service import SearchService
+from app.features.stats import routes as stats
+from app.features.tasks import routes as tasks
+from app.features.uploads import routes as uploads
+from app.paperless.client import PaperlessClient
+from app.paperless.type_registry import DocumentTypeRegistry
+from app.web.error_handlers import register_error_handlers
 
 logger = logging.getLogger("papermind")
 

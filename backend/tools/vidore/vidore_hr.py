@@ -82,11 +82,11 @@ def main() -> None:
     from sqlalchemy import select
 
     from app.db.models import DocumentChunk
-    from app.db.repositories import ChunkRepository
+    from app.db.repositories.chunks import ChunkRepository
     from app.db.session import create_db_engine, create_session_factory, init_db
-    from app.services import search as suche
-    from app.services.embedding import BgeM3Embedder
-    from app.services.reranking import CrossEncoderReranker
+    from app.features.search import service as suche
+    from app.features.search.embedding import BgeM3Embedder
+    from app.features.search.reranking import CrossEncoderReranker
 
     t0 = time.perf_counter()
     corpus, queries, qrels = lade_daten()

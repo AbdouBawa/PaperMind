@@ -7,7 +7,7 @@ import pytest
 from sqlalchemy import text
 
 from app.db.session import create_db_engine, create_session_factory, init_db
-from app.services.search import SearchService, build_match_query, reciprocal_rank_fusion
+from app.features.search.service import SearchService, build_match_query, reciprocal_rank_fusion
 from tests.doc_helpers import WordTokenizer, make_letter
 
 

@@ -6,8 +6,8 @@ import respx
 from fastapi.testclient import TestClient
 
 from app.db.models import ReadState, ReadStatus
+from app.features.llm.model_choice import LmStudioModels, ModelInfo, ModelManagerError
 from app.main import create_app
-from app.services.model_choice import LmStudioModels, ModelInfo, ModelManagerError
 from tests.conftest import existing_types_payload
 from tests.test_chat import FakeChatModel
 from tests.test_extraction import FakeJsonModel
@@ -153,7 +153,7 @@ def test_lm_studio_errors_are_german():
 
 
 def test_parallel_switch_is_refused(models_client, manager):
-    from app.api import models as models_api
+    from app.features.llm import routes as models_api
 
     assert models_api.switch_lock.acquire(blocking=False)
     try:
@@ -175,7 +175,7 @@ def test_lm_studio_unexpected_list_is_503():
 
 
 def test_idle_watcher_ejects_after_idle_and_not_before(models_client, manager):
-    from app.services.model_idle import ModelIdleWatcher
+    from app.features.llm.model_idle import ModelIdleWatcher
 
     watcher = ModelIdleWatcher(models_client.app.state.session_factory, manager, minutes=1)
     assert watcher.check() is False and manager.calls == []  # gerade erst benutzt
@@ -188,7 +188,7 @@ def test_idle_watcher_ejects_after_idle_and_not_before(models_client, manager):
 
 
 def test_idle_watcher_waits_while_reading(models_client, manager):
-    from app.services.model_idle import ModelIdleWatcher
+    from app.features.llm.model_idle import ModelIdleWatcher
 
     with models_client.app.state.session_factory() as session:
         session.add(ReadState(upload_id=1, status=ReadStatus.READING.value))
@@ -200,7 +200,7 @@ def test_idle_watcher_waits_while_reading(models_client, manager):
 
 
 def test_idle_watcher_skips_when_switching(models_client, manager):
-    from app.services.model_idle import ModelIdleWatcher, switch_lock
+    from app.features.llm.model_idle import ModelIdleWatcher, switch_lock
 
     watcher = ModelIdleWatcher(models_client.app.state.session_factory, manager, minutes=1)
     watcher._last_activity -= 600

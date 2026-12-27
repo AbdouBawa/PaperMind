@@ -26,19 +26,27 @@ Browser (React)  ──/api──▶  PaperMind-Backend (FastAPI)  ──REST + 
 | `config.py` | Einstellungen aus `backend/.env`, Token als `SecretStr` |
 | `errors.py` | Eigene Fehlerklassen und einheitliches Fehlerformat `{detail, code}` |
 | `document_types.py` | Die zwölf festen Dokumenttypen |
-| `api/` | Je ein Router: `health`, `document_types`, `uploads`, `documents`, `tasks`, `stats`, `search` |
-| `services/paperless.py` | Einziger Zugriff auf Paperless (httpx, feste API-Version 10) |
-| `services/type_registry.py` | Legt fehlende Typen in Paperless an, hält Name → Paperless-ID |
-| `services/file_validation.py` | Endung, Dateisignatur, Größe |
-| `services/upload_status.py` | Übersetzt den Stand der Paperless-Aufgabe in den eigenen Status |
-| `services/lookups.py` | Kurzer Zwischenspeicher für Absendernamen |
-| `services/chunking.py` | `DoclingDocument` → Chunks (HybridChunker, Markdown-Tabellen, keine Bilder, Kontakt-Chunk, Rahmen 0..1) |
-| `services/embedding.py` | BGE-M3 lokal (sentence-transformers, MPS), lädt erst bei der ersten Suche |
-| `services/search.py` | Indexieren je Dokument, Suche: Vektor + Stichwort (FTS5), gemischt per RRF |
+| `web/` | Gemeinsames der Endpunkte: Abhängigkeiten (`deps.py`), Fehler als JSON (`error_handlers.py`) |
+| `paperless/client.py` | Einziger Zugriff auf Paperless (httpx, feste API-Version 10) |
+| `paperless/type_registry.py` | Legt fehlende Typen in Paperless an, hält Name → Paperless-ID |
 | `db/models.py` | Tabellen `uploads`, `tasks`, `aenderungsverlauf`, `chunks` (dazu `chunk_fts`, FTS5, nur SQLite) |
-| `db/repositories.py` | Datenzugriff. Die Endpunkte enthalten kein SQL |
+| `db/repositories/` | Datenzugriff, eine Datei je Tabelle. Die Endpunkte enthalten kein SQL |
 | `db/session.py` | Engine und Sitzungen, SQLite-Sonderfälle an einer Stelle |
-| `schemas/` | Pydantic-Formate der API |
+| `features/<thema>/` | Je Thema ein Ordner: `routes.py` (Endpunkte), `schemas.py` (Formate der API), daneben die Logik |
+
+| Thema (`features/`) | Inhalt neben Endpunkten und Formaten |
+|---|---|
+| `uploads` | `file_validation.py` (Endung, Dateisignatur, Größe), `status.py` (Stand der Paperless-Aufgabe → eigener Status) |
+| `reading` | `reader.py` (Lesen über LM Studio), `reading_queue.py` (Warteschlange) |
+| `extraction` | `service.py` (Ablauf), `model.py`, `fields.py`, `text.py`, `values.py`, `result.py`, `deadlines.py` |
+| `search` | `service.py` (Indexieren, Vektor + Stichwort per RRF), `chunking.py` (`DoclingDocument` → Chunks), `embedding.py` (BGE-M3, lädt erst bei der ersten Suche), `reranking.py` |
+| `chat` | `service.py` (Antwort mit Quellen) |
+| `llm` | `model_choice.py` (Modellwahl, Laden, Auswerfen), `model_idle.py` (Auswerfen im Leerlauf) |
+| `documents` | `lookups.py` (kurzer Zwischenspeicher für Absendernamen) |
+| `document_types`, `tasks`, `stats`, `health` | nur Endpunkte und Formate |
+
+Wer wen benutzen darf, prüft `import-linter` (Verträge in `backend/pyproject.toml`): `main` → `features` → `web` →
+`paperless` und `db`. Zwischen den Themen: `uploads` → `reading` → `extraction` und `chat` → `search` → die übrigen.
 
 ### Ablauf eines Uploads
 
@@ -84,19 +92,24 @@ gibt es noch nicht, siehe „Bekannte Einschränkungen“ im README.
 
 | Ordner | Inhalt |
 |---|---|
-| `api/` | `client.ts` (fetch-Hülle, Fehler), `endpoints.ts` (alle Aufrufe), `types.ts` |
-| `hooks/` | `queries.ts` (TanStack Query: Schlüssel, Abrufe, Änderungen), `useDebouncedValue.ts` |
-| `lib/` | Reine Logik ohne React: Formate, Fälligkeit, Dateiprüfung, Review-Modell, Grenzen fürs Nachfragen |
-| `components/` | Layout, Grundbausteine (`ui.tsx`), Zustände, Typ-Auswahl, Upload-Zeile, Aufgaben, Review |
-| `pages/` | Eine Datei je Seite |
+| `app/` | `App.tsx` (Adressen), `Layout.tsx`, `NotFoundPage.tsx`, `health.ts` |
+| `features/<thema>/` | Je Thema ein Ordner: Seite, `api.ts` (Aufrufe), `types.ts`, `queries.ts` (TanStack Query), `components/`, eigene Logik |
+| `components/ui/` | Grundbausteine (`basics.tsx`), Zustände, Datumsfeld, Auswahllisten |
+| `hooks/` | `useDebouncedValue.ts` |
+| `lib/` | `apiClient.ts` (einzige Stelle mit `fetch`), Formate, `cn.ts`, gemeinsamer Schlüssel der Kennzahlen |
+
+Themen: `dashboard`, `uploads`, `documents`, `review`, `tasks`, `chat`. Importiert wird über `@/` (= `src/`), im selben
+Ordner über `./`. Erlaubt ist `app` → `features` → `components`, `hooks` → `lib`. Zwischen den Themen:
+`dashboard` → `uploads`, `tasks`; `review` → `uploads`, `documents`, `tasks`; `uploads` → `documents`; `documents` → `tasks`.
+oxlint sperrt alles andere (`frontend/.oxlintrc.json`).
 
 Der Vite-Dev-Server leitet `/api` an `127.0.0.1:8001` weiter. Dadurch braucht das Backend
 keine CORS-Freigaben.
 
 ## Andockpunkte für Meilenstein 2 (KI)
 
-- Neuer Dienst `services/ai_*.py` im Backend, aufgerufen nach erfolgreichem Import
-  (Stelle: `upload_status._apply`, Zustand `success`).
+- Neuer Dienst unter `features/` im Backend, aufgerufen nach erfolgreichem Import
+  (Stelle: `features/uploads/status.py`, `_apply`, Zustand `success`).
 - `uploads.gewaehlter_typ` ist die Musterlösung zum Messen der KI-Einordnung.
 - `tasks.quelle` kennt schon den Wert `ki`.
 - `aenderungsverlauf` ist angelegt und wartet auf „Rückgängig“.
@@ -105,18 +118,18 @@ keine CORS-Freigaben.
 ### Lesen nach dem Upload und Chat (Meilenstein 2)
 
 - `POST /uploads` gibt die Datei wie bisher an Paperless und legt sie danach in den Eingang
-  (`INBOX_DIR/<upload_id>/<dateiname>`). `ReadingQueue` (`services/reading_queue.py`, ein Hintergrund-Thread) liest sie mit
-  `LmStudioReader` (`services/reading.py`, Docling-VLM mit LightOnOCR-3 0.8B, Seiten auf 1600 px, 4 parallel) und ruft
+  (`INBOX_DIR/<upload_id>/<dateiname>`). `ReadingQueue` (`features/reading/reading_queue.py`, ein Hintergrund-Thread) liest sie mit
+  `LmStudioReader` (`features/reading/reader.py`, Docling-VLM mit LightOnOCR-3 0.8B, Seiten auf 1600 px, 4 parallel) und ruft
   `SearchService.index_document` auf. Der Stand steht in der Tabelle `lesestand` (eigene Tabelle, damit `create_all` reicht).
   Beim Start werden Einträge mit `wartet`/`liest` neu eingereiht.
-- `POST /chat` (`services/chat.py`): Suche (Top 5, mit Reranker) → nummerierte Abschnitte im Prompt → LM Studio
+- `POST /chat` (`features/chat/service.py`): Suche (Top 5, mit Reranker) → nummerierte Abschnitte im Prompt → LM Studio
   (OpenAI-kompatibel, `CHAT_MODEL`, `reasoning_effort: none`) → Antwort mit `[n]`.
 - Tests setzen unechte Modelle ein (`create_app(..., reader=, chat_model=, extraction_model=)`), Lesen nach dem Upload und
   Reranker sind dort aus.
 - Beenden: `ReadingQueue.stop()` beendet den Thread nach dem laufenden Auftrag und wartet höchstens 10 s. Wartende Aufträge
   bleiben auf `wartet` und kommen beim nächsten Start neu dran.
 - Lehnt Paperless den Import ab, liest die Warteschlange nicht (Prüfung vor dem Lesen und vor dem Indexieren). Wird die
-  Ablehnung erst beim Abgleich bekannt (`upload_status.refresh_uploads`), entfernt `UploadRepository.discard_derived`
+  Ablehnung erst beim Abgleich bekannt (`refresh_uploads` in `features/uploads/status.py`), entfernt `UploadRepository.discard_derived`
   Abschnitte und Auswertung wieder; eine Auswertung, die währenddessen fertig wird, verwirft ihr Ergebnis, und `/review`
   überspringt abgelehnte Uploads. Eine kleine Lücke bleibt: Lehnt Paperless erst ab, nachdem schon indexiert ist, und
   fragt niemand den Stand ab, bleibt der Upload durchsuchbar, bis jemand die Upload-Liste öffnet.
@@ -124,7 +137,7 @@ keine CORS-Freigaben.
 
 ### KI-Auswertung: Typ, Felder, Fristen (Meilenstein 2)
 
-- `ExtractionService.run(upload_id)` (`services/extraction.py`) läuft nach erfolgreichem Lesen in der Warteschlange
+- `ExtractionService.run(upload_id)` (`features/extraction/service.py`) läuft nach erfolgreichem Lesen in der Warteschlange
   (`EXTRACT_AFTER_READ`, Standard an) oder per `POST /uploads/{id}/extract`. Eingabe ist der **gelesene Text** aus der
   Tabelle `chunks` in Lesereihenfolge mit Seitenmarken, kein Dateiname, höchstens `EXTRACTION_MAX_CHARS` (36.000 Zeichen,
   sonst gekürzt und `truncated` vermerkt).
@@ -135,7 +148,7 @@ keine CORS-Freigaben.
 - **Validierung im Code, nicht im Modell:** Datum und Betrag rechnet der Code um (`parse_date`, `parse_amount`). Jeder Wert
   wird im gelesenen Text gesucht: belegt → 0,95, nicht belegt → 0,5, von der KI formuliert → 0,7 (feste Regel, keine
   Wahrscheinlichkeit). Unbekannter Typ oder kaputtes JSON → Fehler 502, kein stilles Reparieren.
-- **Fristen** (`services/deadlines.py`): Relative Fristen („innerhalb eines Monats nach Bekanntgabe“) rechnet der Code ab
+- **Fristen** (`features/extraction/deadlines.py`): Relative Fristen („innerhalb eines Monats nach Bekanntgabe“) rechnet der Code ab
   dem Dokumentdatum (Bekanntgabe +3 Tage, ab 2025 +4, Wochenende → Montag). **Feiertage fehlen.** Regeln mit anderem
   Bezug („vor Vertragsende“, „zum Quartalsende“) bleiben ohne Datum, statt falsch vorwärts gerechnet zu werden. Berechnete Fristen sind
   höchstens 0,7, `berechnung` erklärt den Weg.
@@ -151,7 +164,7 @@ keine CORS-Freigaben.
 - `SearchService.index_document(upload_id, doc)` nimmt ein fertiges `DoclingDocument` **eines** Dokuments und ersetzt
   dessen Chunks in einer Transaktion (Chunks und Stichwortindex). Schlägt das Einbetten fehl, bleibt der alte Stand.
 - `GET /api/search` ruft `SearchService.search` auf. Indexiert wird nach dem Upload (siehe oben).
-- Ein Reranker (`app/services/reranking.py`, Einstellung `RERANKER_MODEL`, Standard `BAAI/bge-reranker-v2-m3`) ordnet
+- Ein Reranker (`features/search/reranking.py`, Einstellung `RERANKER_MODEL`, Standard `BAAI/bge-reranker-v2-m3`) ordnet
   die 20 besten Kandidaten neu. Gemessen hilft er deutlich (siehe `docs/messungen.md`) und kostet etwa 1,4 s je Anfrage.
   Lädt er nicht (z. B. ohne Internet beim ersten Start), sucht die App ohne ihn weiter und versucht es erst nach einem
   Neustart wieder. Lädt das Suchmodell BGE-M3 nicht, antwortet die Suche mit 503 `model_unavailable`.

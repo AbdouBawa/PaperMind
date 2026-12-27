@@ -20,9 +20,9 @@ RUFF_RULES = set(
 )
 RUFF_IGNORED = {"DTZ011", "SIM905"}
 RUFF_FILE_EXCEPTIONS = {
-    "app/services/{chunking,embedding,reranking}.py": {"PLC0415"},
-    "app/services/reading.py": {"PLC0415", "S603"},
-    "app/db/repositories.py": {"S608"},
+    "app/features/search/{chunking,embedding,reranking}.py": {"PLC0415"},
+    "app/features/reading/reader.py": {"PLC0415", "S603"},
+    "app/db/repositories/chunks.py": {"S608"},
     "tests/**": {"S101", "S105", "S106", "PLC0415", "PT018"},
     "tests/test_claude_hooks.py": {"S603"},
     "tools/**": set("T20 S PLC0415 E402 C90 PLR0912 PLR0915 PERF401 DTZ E501 B023".split()),
@@ -43,32 +43,33 @@ OXLINT_OFF = {
 }
 SIZE = {"max-lines", "max-lines-per-function", "complexity"}
 OXLINT_FILE_EXCEPTIONS = {
-    "src/api/**": {"no-restricted-globals", "typescript/no-unsafe-type-assertion"},
+    "src/lib/apiClient.ts": {"no-restricted-globals", "typescript/no-unsafe-type-assertion"},
+    "src/features/uploads/api.ts": {"typescript/no-unsafe-type-assertion"},
     "**/*.test.{ts,tsx}": {"max-lines", "max-lines-per-function", "typescript/no-non-null-assertion"},
     "src/test/**": {"typescript/no-unnecessary-condition", "typescript/unbound-method"},
     "*.config.ts": {"import/no-default-export"},
     # Altlasten: Dateien von vor den Regeln. Zeile löschen, sobald die Datei aufgeräumt ist.
-    "src/components/DatePicker.tsx": {"max-lines-per-function", "typescript/no-unsafe-type-assertion"},
-    "src/components/TypeSelect.tsx": {
+    "src/components/ui/DatePicker.tsx": {"max-lines-per-function", "typescript/no-unsafe-type-assertion"},
+    "src/components/ui/TypeSelect.tsx": {
         "max-lines-per-function",
         "react/set-state-in-effect",
         "jsx-a11y/role-supports-aria-props",
         "jsx-a11y/no-noninteractive-element-to-interactive-role",
         "typescript/no-unsafe-type-assertion",
     },
-    "src/components/UploadRow.tsx": {"max-lines-per-function", "complexity"},
-    "src/components/review.tsx": {
+    "src/features/uploads/components/UploadRow.tsx": {"max-lines-per-function", "complexity"},
+    "src/features/review/components/ReviewFieldRow.tsx": {
         "max-lines-per-function",
         "complexity",
         "jsx-a11y/no-noninteractive-tabindex",
         "jsx-a11y/no-noninteractive-element-interactions",
     },
-    "src/components/tasks.tsx": {"complexity"},
-    "src/pages/ChatPage.tsx": SIZE,
-    "src/pages/DocumentDetailPage.tsx": {"max-lines-per-function"},
-    "src/pages/DocumentsPage.tsx": SIZE,
-    "src/pages/ReviewPage.tsx": {"max-lines", "max-lines-per-function"},
-    "src/pages/UploadPage.tsx": SIZE,
+    "src/features/tasks/components/tasks.tsx": {"complexity"},
+    "src/features/chat/components/ModelPicker.tsx": {"max-lines-per-function", "complexity"},
+    "src/features/documents/components/DocumentView.tsx": {"max-lines-per-function"},
+    "src/features/documents/DocumentsPage.tsx": SIZE,
+    "src/features/review/components/ReviewQueue.tsx": {"max-lines-per-function"},
+    "src/features/uploads/UploadPage.tsx": {"max-lines-per-function", "complexity"},
 }
 
 # Zusammengesetzt, damit diese Datei sich nicht selbst meldet
@@ -122,9 +123,13 @@ def test_mypy_bleibt_streng():
 
 def test_schichten_des_backends_sind_festgelegt():
     contracts = PYPROJECT["tool"]["importlinter"]["contracts"]
-    assert len(contracts) >= 3
-    assert contracts[0]["type"] == "layers"
-    assert not any("ignore_imports" in contract for contract in contracts)
+    assert [contract["type"] for contract in contracts[:2]] == ["layers", "layers"]
+    assert contracts[1]["exhaustive"] is True
+    protected = {name for contract in contracts for name in contract.get("protected_modules", [])}
+    assert protected >= {"fastapi", "starlette", "app.features.*.routes", "app.features.*.schemas", "app.web"}
+    assert any("httpx" in contract.get("forbidden_modules", []) for contract in contracts)
+    exceptions = {"ignore_imports", "ignored_imports", "exhaustive_ignores"}
+    assert not any(exceptions & contract.keys() for contract in contracts)
 
 
 def test_oxlint_regeln_sind_nicht_gelockert():
@@ -149,6 +154,20 @@ def test_ausnahmen_im_frontend_werden_nur_weniger():
             assert loosened <= allowed, f"Neue Ausnahme für {files}: {loosened - allowed}"
             if "*" not in files:
                 assert (ROOT / "frontend" / files).exists(), f"{files} gibt es nicht mehr, Ausnahme löschen"
+
+
+def test_jedes_thema_der_oberflaeche_hat_eine_grenze():
+    """Ein Block ohne Verbot fremder Themen, der Seiten oder relativer Wege wäre eine offene Tür."""
+    groups = {
+        files: set(entry["rules"]["no-restricted-imports"][1]["patterns"][0]["group"])
+        for entry in _oxlint()["overrides"]
+        if "no-restricted-imports" in entry["rules"]
+        for files in entry["files"]
+    }
+    themen = {f"src/features/{path.name}/**" for path in (ROOT / "frontend/src/features").iterdir() if path.is_dir()}
+    assert themen | {"src/features/**", "src/components/**", "src/hooks/**", "src/lib/**"} <= groups.keys()
+    for files, group in groups.items():
+        assert group >= {"@/features/**", "@/app/**", "../**"}, files
 
 
 def test_typescript_bleibt_streng():

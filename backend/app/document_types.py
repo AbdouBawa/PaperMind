@@ -1,7 +1,7 @@
 """Die festen Dokumenttypen von PaperMind.
 
 Die Reihenfolge ist die Anzeigereihenfolge in der Oberfläche. Fehlende Typen
-werden beim Start in Paperless angelegt (siehe ``services/type_registry.py``).
+werden beim Start in Paperless angelegt (siehe ``paperless/type_registry.py``).
 """
 
 DOCUMENT_TYPES: tuple[str, ...] = (

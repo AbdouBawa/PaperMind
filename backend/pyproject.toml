@@ -39,11 +39,11 @@ max-statements = 50
 
 [tool.ruff.lint.per-file-ignores]
 # Schwere Bibliotheken (torch, docling) laden erst bei Bedarf, sonst startet das Backend sekundenlang
-"app/services/{chunking,embedding,reranking}.py" = ["PLC0415"]
+"app/features/search/{chunking,embedding,reranking}.py" = ["PLC0415"]
 # Startet den LM-Studio-Befehl mit festen Argumenten, keine Nutzereingaben
-"app/services/reading.py" = ["PLC0415", "S603"]
+"app/features/reading/reader.py" = ["PLC0415", "S603"]
 # SQL aus festen Textbausteinen, Werte nur als Parameter
-"app/db/repositories.py" = ["S608"]
+"app/db/repositories/chunks.py" = ["S608"]
 "tests/**" = ["S101", "S105", "S106", "PLC0415", "PT018"]
 # Startet die eigenen Hook-Skripte
 "tests/test_claude_hooks.py" = ["S603"]
@@ -69,26 +69,57 @@ root_package = "app"
 include_external_packages = true
 
 [[tool.importlinter.contracts]]
-name = "Schichten: Endpunkte -> Dienste -> Datenbank -> Grundlagen"
+name = "Schichten: App -> Themen -> Gemeinsames -> Grundlagen"
 type = "layers"
 layers = [
   "app.main",
-  "app.api",
-  "app.schemas",
-  "app.services",
-  "app.db",
+  "app.features",
+  "app.web",
+  "app.paperless | app.db",
   "app.document_types | app.config | app.errors",
 ]
 
+# Ein Thema darf nur Themen weiter unten nutzen. Ein neues Thema muss hier eingetragen werden (exhaustive).
 [[tool.importlinter.contracts]]
-name = "Dienste und Datenbank kennen kein FastAPI"
-type = "forbidden"
-source_modules = ["app.services", "app.db"]
-forbidden_modules = ["fastapi", "starlette"]
+name = "Themen: feste Richtung, keine Kreise"
+type = "layers"
+containers = ["app.features"]
+exhaustive = true
+layers = [
+  "uploads",
+  "reading",
+  "extraction | chat",
+  "search",
+  "documents | document_types | tasks | llm | health | stats",
+]
+
+[[tool.importlinter.contracts]]
+name = "FastAPI nur in routes.py, app/web und main.py"
+type = "protected"
+protected_modules = ["fastapi", "starlette"]
+allowed_importers = ["app.features.*.routes", "app.web", "app.main"]
+
+[[tool.importlinter.contracts]]
+name = "Endpunkte (routes.py) nutzt nur main.py"
+type = "protected"
+protected_modules = ["app.features.*.routes"]
+allowed_importers = ["app.main"]
+
+[[tool.importlinter.contracts]]
+name = "Datenformate (schemas.py) nutzen nur Endpunkte"
+type = "protected"
+protected_modules = ["app.features.*.schemas"]
+allowed_importers = ["app.features.*.routes", "app.features.*.schemas"]
+
+[[tool.importlinter.contracts]]
+name = "app/web nutzen nur Endpunkte und main.py"
+type = "protected"
+protected_modules = ["app.web"]
+allowed_importers = ["app.features.*.routes", "app.main"]
 
 [[tool.importlinter.contracts]]
 name = "Endpunkte rufen keine fremden Dienste direkt auf"
 type = "forbidden"
-source_modules = ["app.api"]
+source_modules = ["app.features.*.routes", "app.web"]
 forbidden_modules = ["httpx"]
 allow_indirect_imports = true

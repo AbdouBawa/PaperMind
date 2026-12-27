@@ -11,8 +11,8 @@ from fastapi.testclient import TestClient
 from app.config import Settings
 from app.db.session import create_db_engine, create_session_factory, init_db
 from app.document_types import DOCUMENT_TYPES
+from app.features.search.service import SearchService
 from app.main import create_app
-from app.services.search import SearchService
 
 PAPERLESS_URL = "http://paperless.test"
 TEST_TOKEN = "test-token-nur-fuer-tests"

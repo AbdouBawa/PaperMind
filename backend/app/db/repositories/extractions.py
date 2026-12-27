@@ -1,0 +1,54 @@
+"""Datenzugriff für die KI-Auswertungen."""
+
+from typing import Any
+
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from app.db.models import Extraction, ExtractionStatus
+
+
+class ExtractionRepository:
+    """Ergebnis der KI-Extraktion je Upload (Tabelle ``extraktion``)."""
+
+    def __init__(self, session: Session) -> None:
+        self._session = session
+
+    def get(self, upload_id: int) -> Extraction | None:
+        return self._session.get(Extraction, upload_id)
+
+    def get_many(self, upload_ids: list[int]) -> dict[int, Extraction]:
+        if not upload_ids:
+            return {}
+        rows = self._session.scalars(select(Extraction).where(Extraction.upload_id.in_(upload_ids)))
+        return {row.upload_id: row for row in rows}
+
+    def fail_running(self, error_text: str) -> int:
+        """Setzt alle laufenden Auswertungen auf Fehler (nach einem Neustart läuft keine mehr)."""
+        rows = list(
+            self._session.scalars(select(Extraction).where(Extraction.status == ExtractionStatus.RUNNING.value))
+        )
+        for row in rows:
+            row.status = ExtractionStatus.FAILED.value
+            row.error_text = error_text
+        self._session.commit()
+        return len(rows)
+
+    def list_done(self, limit: int) -> list[Extraction]:
+        """Fertige Auswertungen, neueste zuerst."""
+        query = (
+            select(Extraction)
+            .where(Extraction.status == ExtractionStatus.DONE.value)
+            .order_by(Extraction.updated_at.desc())
+            .limit(limit)
+        )
+        return list(self._session.scalars(query))
+
+    def set(self, upload_id: int, status: ExtractionStatus, **fields: Any) -> Extraction:
+        row = self.get(upload_id) or Extraction(upload_id=upload_id)
+        row.status = status.value
+        for key, value in fields.items():
+            setattr(row, key, value)
+        self._session.add(row)
+        self._session.commit()
+        return row

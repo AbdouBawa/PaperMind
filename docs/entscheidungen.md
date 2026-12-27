@@ -64,3 +64,9 @@ Kurze Begründungen für Stellen, an denen es mehrere Wege gab.
     `docs/features/`. Zwei ältere Entscheidungen gelten nur noch, bis die Datei freigegeben ist: 22 (nichts ungeprüft nach
     Paperless schreiben) wird durch `F06-angaben-speichern.md` abgelöst, der Ort der Modellwahl aus 25 durch
     `U01-seitenaufbau.md`. Weggelassen sind F13 (wöchentliche Zusammenfassung) und die Übernahme direkt aus Paperless.
+27. **Ordner nach Themen statt nach Art der Datei (2026-12-27).** Was zu einem Thema gehört (Endpunkte, Formate, Logik,
+    Seite, Aufrufe), liegt in einem Ordner unter `features/`, im Backend und in der Oberfläche. Reiner Umzug, Verhalten
+    unverändert. Wer wen benutzen darf, prüfen import-linter und oxlint. Zu lange Funktionen sind nicht aufgeteilt, sie
+    stehen weiter als Altlasten in `.oxlintrc.json`.
+    Offen: Innerhalb eines Themas gibt es keine Grenze mehr. Früher durften `api/` und `lib/` keine Oberfläche und
+    Bausteine keine Seite importieren. Für Dateien, die jetzt in `features/` liegen, prüft das keine Regel.

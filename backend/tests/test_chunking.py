@@ -1,6 +1,6 @@
 """Chunking: Schnitt, Rauschen, Rahmen und Kontakt-Chunk, ohne Modell."""
 
-from app.services.chunking import chunk_document, prepare_document
+from app.features.search.chunking import chunk_document, prepare_document
 from tests.doc_helpers import WordTokenizer, make_letter
 
 

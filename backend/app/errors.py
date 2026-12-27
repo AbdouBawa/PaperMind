@@ -1,6 +1,6 @@
 """Fehlerklassen der Anwendung, ohne Bezug zu FastAPI.
 
-Wie daraus HTTP-Antworten werden, steht in ``app/api/error_handlers.py``.
+Wie daraus HTTP-Antworten werden, steht in ``app/web/error_handlers.py``.
 """
 
 from typing import Any

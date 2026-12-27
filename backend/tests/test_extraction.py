@@ -6,21 +6,16 @@ import respx
 from fastapi.testclient import TestClient
 
 from app.db.models import ExtractionStatus, ReadStatus
-from app.db.repositories import ExtractionRepository, ReadStateRepository, UploadRepository
+from app.db.repositories.extractions import ExtractionRepository
+from app.db.repositories.read_states import ReadStateRepository
+from app.db.repositories.uploads import UploadRepository
+from app.features.extraction.model import ExtractionInvalidError, ExtractionUnavailableError, LmStudioJsonModel
+from app.features.extraction.result import SAFE, UNSURE, extract
+from app.features.extraction.service import ExtractionService
+from app.features.extraction.text import PageText
+from app.features.extraction.values import parse_amount, parse_date
+from app.features.reading.reading_queue import ReadingQueue
 from app.main import create_app
-from app.services.extraction import (
-    SAFE,
-    UNSURE,
-    ExtractionInvalidError,
-    ExtractionService,
-    ExtractionUnavailableError,
-    LmStudioJsonModel,
-    PageText,
-    extract,
-    parse_amount,
-    parse_date,
-)
-from app.services.reading_queue import ReadingQueue
 from tests.conftest import existing_types_payload
 from tests.doc_helpers import FakeReader, make_letter
 from tests.test_search_service import FakeEmbedder
@@ -182,7 +177,7 @@ def test_warteschlange_bleibt_durchsuchbar_wenn_extraktion_scheitert(parts):
 def test_fristen_rechnet_der_code():
     from datetime import date
 
-    from app.services.deadlines import compute_deadline
+    from app.features.extraction.deadlines import compute_deadline
 
     # Bescheid Montag 16.09.2024: Bekanntgabe +3 Tage = 19.09., + 1 Monat = 19.10. (Samstag) → Montag 21.10.
     assert compute_deadline("innerhalb eines Monats nach Bekanntgabe", date(2024, 9, 16))[0] == date(2024, 10, 21)

@@ -28,16 +28,12 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))  # backend/ fÃ¼r â€
 
 from app.config import BACKEND_DIR, get_settings
 from app.errors import AppError
-from app.services.chunking import chunk_document, prepare_document
-from app.services.embedding import BgeM3Embedder
-from app.services.extraction import (
-    LmStudioJsonModel,
-    PageText,
-    extract,
-    pages_from_chunks,
-    parse_amount,
-    parse_date,
-)
+from app.features.extraction.model import LmStudioJsonModel
+from app.features.extraction.result import extract
+from app.features.extraction.text import PageText, pages_from_chunks
+from app.features.extraction.values import parse_amount, parse_date
+from app.features.search.chunking import chunk_document, prepare_document
+from app.features.search.embedding import BgeM3Embedder
 
 MUSTER_DIR = BACKEND_DIR / "data" / "privat" / "musterbescheide"
 FATURA_READ = BACKEND_DIR / "data" / "messung" / "lesen" / "fatura"
@@ -102,7 +98,7 @@ def read_muster(name: str) -> list[PageText]:
     cache = OUT_DIR / "lesen" / f"{name}.json"
     if cache.exists():
         return doc_pages(DoclingDocument.load_from_json(cache))
-    from app.services.reading import LmStudioReader
+    from app.features.reading.reader import LmStudioReader
 
     started = time.perf_counter()
     doc, pages = LmStudioReader(get_settings().reader_model).read(

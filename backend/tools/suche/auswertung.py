@@ -103,11 +103,11 @@ def cmd_suchen(w: Path, args) -> None:
     import numpy as np
     from docling_core.types.doc import DoclingDocument
 
-    from app.db.repositories import ChunkRepository
+    from app.db.repositories.chunks import ChunkRepository
     from app.db.session import create_db_engine, create_session_factory, init_db
-    from app.services import search as suche
-    from app.services.embedding import BgeM3Embedder
-    from app.services.reranking import CrossEncoderReranker
+    from app.features.search import service as suche
+    from app.features.search.embedding import BgeM3Embedder
+    from app.features.search.reranking import CrossEncoderReranker
 
     namen = [d for d in dokumente(w) if fragen_datei(w, d) and (lese_pfad(w, d) / "dokument.json").exists()]
     if not namen:
