@@ -159,3 +159,43 @@ async def read_upload(
     reading.enqueue(upload_id)
     # ``enqueue`` schreibt in einer eigenen Sitzung, darum frisch lesen (sonst käme der alte Stand zurück)
     return upload_out(upload, states.refreshed(upload_id), extractions.get(upload_id))
+
+
+@router.post("/documents/{document_id}/read", response_model=UploadOut)
+async def read_paperless_document(
+    document_id: int,
+    paperless: PaperlessClient = Depends(get_paperless),
+    registry: DocumentTypeRegistry = Depends(get_type_registry),
+    uploads: UploadRepository = Depends(get_upload_repository),
+    states: ReadStateRepository = Depends(get_read_state_repository),
+    extractions: ExtractionRepository = Depends(get_extraction_repository),
+    reading: ReadingQueue | None = Depends(get_reading_queue),
+) -> UploadOut:
+    """Liest ein Dokument, das nicht über PaperMind kam (z. B. die Musterbescheide), für Suche und Chat.
+
+    In Paperless wird nichts geändert: Das Backend lädt nur das Original herunter. Es entsteht ein Eintrag in der
+    eigenen Upload-Tabelle mit der Paperless-ID. Ausgewertet wird nicht automatisch (nachholen mit
+    ``POST /api/uploads/{id}/extract``). Kam das Dokument schon über PaperMind, wird dieser Upload gelesen.
+    """
+    if reading is None:
+        raise ValidationError("Das Lesen ist ausgeschaltet (Einstellung READ_AFTER_UPLOAD).")
+    existing = uploads.find_by_paperless_id(document_id)
+    if existing is not None:
+        state = states.get(existing.id)
+        if state is not None and state.status in (ReadStatus.WAITING.value, ReadStatus.READING.value, ReadStatus.DONE.value):
+            return upload_out(existing, state, extractions.get(existing.id))
+        upload = existing
+    else:
+        raw = await paperless.get_document(document_id)  # 404, wenn es das Dokument nicht gibt
+        type_name = await registry.name_for(raw.get("document_type"))
+        upload = uploads.create_from_paperless(
+            filename=raw.get("original_file_name") or f"paperless-{document_id}.pdf",
+            chosen_type=type_name if type_name in DOCUMENT_TYPES else DEFAULT_DOCUMENT_TYPE,
+            paperless_doc_id=document_id,
+        )
+    if not reading.has_file(upload.id):
+        async with paperless.stream_document_file(document_id, "download", original=True) as response:
+            content = await response.aread()
+        reading.store(upload.id, upload.filename, content)
+    reading.enqueue(upload.id, extract=existing is not None)
+    return upload_out(upload, states.refreshed(upload.id), extractions.get(upload.id))

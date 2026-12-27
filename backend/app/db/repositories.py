@@ -38,6 +38,23 @@ class UploadRepository:
     def get(self, upload_id: int) -> Upload | None:
         return self._session.get(Upload, upload_id)
 
+    def find_by_paperless_id(self, document_id: int) -> Upload | None:
+        """Neuester Upload zu einem Paperless-Dokument, abgelehnte Importe ausgenommen."""
+        return self._session.scalar(
+            select(Upload)
+            .where(Upload.paperless_doc_id == document_id, Upload.status != UploadStatus.FAILED.value)
+            .order_by(Upload.id.desc())
+            .limit(1)
+        )
+
+    def create_from_paperless(self, *, filename: str, chosen_type: str, paperless_doc_id: int) -> Upload:
+        """Eintrag für ein Dokument, das schon in Paperless liegt (nicht über PaperMind hochgeladen)."""
+        upload = Upload(filename=filename, chosen_type=chosen_type, paperless_doc_id=paperless_doc_id,
+                        status=UploadStatus.DONE.value)
+        self._session.add(upload)
+        self._session.commit()
+        return upload
+
     def list_recent(self, limit: int) -> list[Upload]:
         query = select(Upload).order_by(Upload.created_at.desc(), Upload.id.desc()).limit(limit)
         return list(self._session.scalars(query))

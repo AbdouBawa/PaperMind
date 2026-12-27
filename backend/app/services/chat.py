@@ -101,7 +101,14 @@ class ChatService:
         self._search = search
         self._model = model
         self._top_k = top_k
-        self.model_name = model.model_name
+
+    @property
+    def model_name(self) -> str:
+        return self._model.model_name
+
+    def set_model(self, name: str) -> None:
+        """Wechselt das Modell für alle folgenden Fragen (gilt bis zum Neustart)."""
+        self._model.model_name = name
 
     def ask(self, question: str) -> ChatAnswer:
         question = question.strip()

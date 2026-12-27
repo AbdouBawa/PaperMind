@@ -44,6 +44,8 @@ class ReadingQueue:
         self._queue: queue.Queue[int | None] = queue.Queue()
         self._thread: threading.Thread | None = None
         self._stopping = threading.Event()
+        # Uploads, die nur gelesen, aber nicht ausgewertet werden sollen (z. B. aus Paperless nachgelesene Dokumente)
+        self._no_extract: set[int] = set()
 
     def store(self, upload_id: int, filename: str, content: bytes) -> None:
         """Legt die Datei in den Eingang. Danach ``enqueue`` aufrufen."""
@@ -54,7 +56,9 @@ class ReadingQueue:
     def has_file(self, upload_id: int) -> bool:
         return any((self._inbox / str(upload_id)).glob("*"))
 
-    def enqueue(self, upload_id: int) -> None:
+    def enqueue(self, upload_id: int, *, extract: bool = True) -> None:
+        if not extract:
+            self._no_extract.add(upload_id)
         with self._session_factory() as session:
             ReadStateRepository(session).set(upload_id, ReadStatus.WAITING, error_text=None)
         self._queue.put(upload_id)
@@ -101,6 +105,8 @@ class ReadingQueue:
 
     def process(self, upload_id: int) -> None:
         """Liest und indexiert einen Upload. Fehler landen im Lesestand, nie als Ausnahme im Thread."""
+        extractor = None if upload_id in self._no_extract else self._extractor
+        self._no_extract.discard(upload_id)
         with self._session_factory() as session:
             states = ReadStateRepository(session)
             files = sorted((self._inbox / str(upload_id)).glob("*"))
@@ -132,15 +138,15 @@ class ReadingQueue:
                 states.set(upload_id, ReadStatus.FAILED, pages=pages, chunks=0, seconds=seconds,
                            error_text="Kein Text erkannt.")
                 return
-            if self._extractor is not None:
+            if extractor is not None:
                 # Vor „gelesen“ setzen: die Oberfläche sieht nie „gelesen, aber keine Auswertung“ und fragt weiter nach
                 ExtractionRepository(session).set(upload_id, ExtractionStatus.RUNNING, error_text=None)
             states.set(upload_id, ReadStatus.DONE, pages=pages, chunks=chunks, seconds=seconds, error_text=None)
             logger.info("Upload %s durchsuchbar: %d Seiten, %d Abschnitte, %.1f s", upload_id, pages, chunks, seconds)
-        if self._extractor is not None:
+        if extractor is not None:
             # Scheitert die Extraktion, bleibt der Upload trotzdem durchsuchbar (Fehler steht in ``extraktion``)
             try:
-                row = self._extractor.run(upload_id)
+                row = extractor.run(upload_id)
             except Exception as error:  # noqa: BLE001  ``run`` fängt nur AppError; sonst hinge „läuft“ für immer
                 logger.exception("Extraktion von Upload %s gescheitert", upload_id)
                 with self._session_factory() as session:

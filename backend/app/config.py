@@ -44,6 +44,10 @@ class Settings(BaseSettings):
     # Ein großes Modell für Chat und Extraktion, damit nur eines geladen sein muss (32 GB Arbeitsspeicher).
     # Gemma 4 26B-A4B in LM Studio mit 16.384 Tokens Kontext laden (Kurztest und Messung: docs/messungen.md).
     chat_model: str = "google/gemma-4-26b-a4b"
+    # Kontext, mit dem die App ein in der Modellwahl gewähltes Modell in LM Studio lädt
+    # Nach so vielen Minuten ohne Frage, Upload, Lesen und Auswerten wirft das Backend die Modelle aus. 0 = nie.
+    model_idle_minutes: int = Field(default=30, ge=0)
+    chat_context_length: int = Field(default=16384, ge=4096)
     # So viele gefundene Abschnitte bekommt der Chat. Mehr findet öfter die richtige Stelle, kostet aber Antwortzeit.
     # Höchstens 20 (so viele Kandidaten liefert die Suche); 10 Abschnitte sind etwa 5.000 Tokens, passt in 16.384.
     chat_top_k: int = Field(default=5, ge=1, le=20)

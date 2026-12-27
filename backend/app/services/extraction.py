@@ -17,6 +17,7 @@ Fristen: feste Daten werden übernommen, relative Regeln rechnet ``deadlines.com
 
 from __future__ import annotations
 
+import copy
 import json
 import re
 import time
@@ -407,6 +408,7 @@ def build_deadline(item: dict, pages: list[PageText], reference: date | None = N
 def extract(pages: list[PageText], model: JsonModel, max_chars: int = DEFAULT_MAX_CHARS) -> ExtractionResult:
     """Typ und Felder für ein Dokument. Wirft ``ExtractionUnavailableError`` oder ``ExtractionInvalidError``."""
     started = time.perf_counter()
+    used_model = model.model_name  # vorher merken: Das Modell kann währenddessen gewechselt werden
     text, truncated = prompt_text(pages, max_chars)
     if not text.strip():
         raise ExtractionInvalidError("Kein Text zum Auswerten.")
@@ -432,7 +434,7 @@ def extract(pages: list[PageText], model: JsonModel, max_chars: int = DEFAULT_MA
                             "quelle": _page_label(locate("amount", str(item.get("betrag")), pages))})
     return ExtractionResult(
         doc_type=doc_type, fields=fields, deadlines=deadlines, amounts=amounts, truncated=truncated,
-        seconds=round(time.perf_counter() - started, 1), model_name=model.model_name,
+        seconds=round(time.perf_counter() - started, 1), model_name=used_model,
         raw={"typ": answer, "felder": data},
     )
 
@@ -446,7 +448,14 @@ class ExtractionService:
         self._session_factory = session_factory
         self._model = model
         self._max_chars = max_chars
-        self.model_name = model.model_name
+
+    @property
+    def model_name(self) -> str:
+        return self._model.model_name
+
+    def set_model(self, name: str) -> None:
+        """Wechselt das Modell für alle folgenden Auswertungen (gilt bis zum Neustart)."""
+        self._model.model_name = name
 
     def run(self, upload_id: int, *, raise_errors: bool = False):
         """Extrahiert und speichert. Fehler stehen danach in der Tabelle; mit ``raise_errors`` auch als Ausnahme."""
@@ -467,17 +476,20 @@ class ExtractionService:
             )
             repo.set(upload_id, ExtractionStatus.RUNNING, error_text=None)
             started = time.perf_counter()
+            # Modell für diese Auswertung festhalten: Ein Wechsel mitten drin gilt erst für die nächste
+            model = copy.copy(self._model)
+            model_name = model.model_name
             try:
-                result = extract(pages, self._model, self._max_chars)
+                result = extract(pages, model, self._max_chars)
             except AppError as error:
-                repo.set(upload_id, ExtractionStatus.FAILED, error_text=error.detail, model_name=self.model_name,
+                repo.set(upload_id, ExtractionStatus.FAILED, error_text=error.detail, model_name=model_name,
                          seconds=round(time.perf_counter() - started, 1))
                 if raise_errors:
                     raise
                 return repo.get(upload_id)
             except Exception as error:
                 # Unerwartetes (kein AppError): nie auf „läuft“ stehen lassen, sonst fragt die Oberfläche endlos nach
-                repo.set(upload_id, ExtractionStatus.FAILED, model_name=self.model_name,
+                repo.set(upload_id, ExtractionStatus.FAILED, model_name=model_name,
                          error_text=f"Auswertung gescheitert: {str(error)[:300] or type(error).__name__}",
                          seconds=round(time.perf_counter() - started, 1))
                 raise

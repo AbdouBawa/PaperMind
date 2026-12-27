@@ -1,6 +1,6 @@
 """Chat über die eigenen Dokumente (Meilenstein 2): Suche plus lokales Sprachmodell."""
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Request
 
 from app.api.deps import get_chat_service, get_upload_repository
 from app.db.repositories import UploadRepository
@@ -15,6 +15,7 @@ router = APIRouter(tags=["Chat"])
 @router.post("/chat", response_model=ChatOut)
 def chat(
     body: ChatIn,
+    request: Request,
     service: ChatService = Depends(get_chat_service),
     uploads: UploadRepository = Depends(get_upload_repository),
 ) -> ChatOut:
@@ -23,7 +24,9 @@ def chat(
         raise ValidationError("Bitte eine Frage eingeben.")
     if len(question) > 500:
         raise ValidationError("Die Frage ist zu lang (höchstens 500 Zeichen).")
+    request.app.state.model_idle.touch()
     result = service.ask(question)
+    request.app.state.model_idle.touch()
     sources = []
     for n, hit in enumerate(result.hits, start=1):
         upload = uploads.get(hit.upload_id)

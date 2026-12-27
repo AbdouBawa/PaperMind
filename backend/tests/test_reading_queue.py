@@ -201,3 +201,47 @@ def test_aelterer_upload_wird_aus_paperless_nachgelesen(settings, paperless_mock
 
 def test_nachlesen_unbekannter_upload_und_ausgeschaltet(client):
     assert client.post("/api/uploads/999/read").status_code == 404
+
+
+def test_paperless_dokument_ohne_upload_wird_gelesen_ohne_auswertung(settings, paperless_mock, tmp_path):
+    """POST /api/documents/{id}/read: nur lesen aus Paperless (kein Schreiben), Eintrag anlegen, nicht auswerten."""
+    from tests.test_extraction import FakeJsonModel
+
+    settings.read_after_upload = True
+    settings.inbox_dir = tmp_path / "eingang"
+    settings.database_url = f"sqlite:///{tmp_path / 'test.db'}"
+    paperless_mock.get("/api/document_types/").respond(200, json=existing_types_payload())
+    paperless_mock.get("/api/documents/3/").respond(200, json={"id": 3, "title": "Muster", "document_type": None,
+                                                                "original_file_name": "muster.pdf"})
+    download = paperless_mock.get("/api/documents/3/download/").respond(200, content=b"%PDF-1.4 muster")
+    json_model = FakeJsonModel()
+    app = create_app(settings, embedder=FakeEmbedder(), reader=FakeReader(), extraction_model=json_model)
+    with TestClient(app) as client:
+        response = client.post("/api/documents/3/read")
+        assert response.status_code == 200
+        body = response.json()
+        assert body["paperless_doc_id"] == 3 and body["filename"] == "muster.pdf" and body["status"] == "fertig"
+        upload_id = body["id"]
+        for _ in range(100):
+            if client.get(f"/api/uploads/{upload_id}").json()["read_status"] == "fertig":
+                break
+            time.sleep(0.05)
+        out = client.get(f"/api/uploads/{upload_id}").json()
+        assert out["read_status"] == "fertig"
+        assert out["extract_status"] is None  # nicht automatisch ausgewertet
+        assert client.get("/api/search", params={"q": "Widerspruch"}).json()["hits"][0]["upload_id"] == upload_id
+        # Zweiter Aufruf legt nichts neu an und lädt nicht erneut
+        again = client.post("/api/documents/3/read").json()
+        assert again["id"] == upload_id
+        assert download.call_count == 1
+    # Nur lesende Anfragen an Paperless
+    assert {call.request.method for call in paperless_mock.calls} == {"GET"}
+
+
+def test_paperless_dokument_unbekannt_ergibt_404(settings, paperless_mock, tmp_path):
+    settings.read_after_upload = True
+    settings.inbox_dir = tmp_path / "eingang"
+    paperless_mock.get("/api/document_types/").respond(200, json=existing_types_payload())
+    paperless_mock.get("/api/documents/999/").respond(404, json={"detail": "Not found."})
+    with TestClient(create_app(settings, embedder=FakeEmbedder(), reader=FakeReader())) as client:
+        assert client.post("/api/documents/999/read").status_code == 404
