@@ -1,0 +1,47 @@
+# Prüfregeln fürs Backend. Aufruf für alles zusammen: npm run check (im Projektordner)
+
+[tool.ruff]
+line-length = 120
+target-version = "py312"
+extend-exclude = ["data"]
+
+[tool.ruff.lint]
+select = [
+  "E", "W", "F", # Grundregeln
+  "I",           # Reihenfolge der Importe
+  "N",           # Namen
+  "UP",          # moderne Schreibweise
+  "B", "BLE",    # typische Fehler, blindes except
+  "A",           # überschriebene eingebaute Namen
+  "C4", "SIM", "RET", "PIE", "PERF",
+  "C90", "PLR0912", "PLR0915", # Komplexität, Zweige, Anweisungen
+  "S",           # Sicherheit
+  "T20",         # kein print
+  "DTZ",         # Zeitzonen
+  "ASYNC", "FAST",
+  "PGH", "RUF100", # keine pauschalen und keine unnötigen Abschalt-Kommentare
+  "TID", "PLC0415", # keine relativen und keine versteckten Importe
+  "ERA",         # kein auskommentierter Code
+  "PT",
+]
+
+[tool.ruff.lint.mccabe]
+max-complexity = 10
+
+[tool.ruff.lint.pylint]
+max-branches = 12
+max-statements = 50
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101", "S105", "S106", "PLC0415", "PT018"]
+# Messwerkzeuge: Skripte für die Kommandozeile, nicht Teil der App
+"tools/**" = ["T20", "S", "PLC0415", "E402", "C90", "PLR0912", "PLR0915", "PERF401", "DTZ"]
+
+[tool.mypy]
+python_version = "3.12"
+files = ["app"]
+strict = true
+plugins = ["pydantic.mypy"]
+
+[tool.importlinter]
+root_package = "app"

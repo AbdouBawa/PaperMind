@@ -1,4 +1,7 @@
-# Zusätzlich für Tests
+# Zusätzlich für Tests und Prüfungen (Regeln: backend/pyproject.toml)
 -r requirements.txt
 pytest>=8.0
 respx>=0.21
+ruff==0.17.8
+mypy==2.5.0
+import-linter==2.18
