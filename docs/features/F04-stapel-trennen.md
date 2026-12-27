@@ -18,8 +18,10 @@ Die KI trennt selbst. Nur wo sie unsicher ist, sieht der Mensch die Seiten und v
 2. Für jede Seite entscheidet die KI: Beginnt hier ein neues Dokument? Dazu kommen feste Hinweise wie „Seite 2 von 3“,
    ein neuer Briefkopf oder eine leere Seite.
 3. Alles sicher: Die Dokumente gehen einzeln weiter in Auswertung und Paperless.
-4. Etwas unsicher: Der **ganze Stapel** wartet unter „Prüfen“. Dort liegen die Seiten nebeneinander, die unsichere
-   Stelle ist markiert. Ein Klick zwischen zwei Seiten setzt oder entfernt eine Trennung, „Übernehmen“ schließt ab.
+4. Etwas unsicher: Der **ganze Stapel** wartet unter „Prüfen“. Zuerst fragt PaperMind nur: ein
+   Dokument oder mehrere? Bei mehreren steht je Dokument ein Kasten mit seinen Seiten, beginnend mit dem Vorschlag der KI.
+   Unter jeder Seite steht „Hier beginnt ein neues“ oder „Gehört zum Dokument davor“. (Die erste Fassung mit einem Knopf
+   zwischen allen Seiten war dem Nutzer zu unübersichtlich, 2026-12-27.)
 
 ## Fertig, wenn
 

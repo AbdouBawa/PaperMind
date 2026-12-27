@@ -1,11 +1,12 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { beforeEach, expect, test, vi } from "vitest";
 import * as api from "./api";
 import { DocumentPages } from "./components/DocumentPages";
 import { WaitingStacks } from "./components/WaitingStacks";
+import { countDocuments, toGroups } from "./groups";
 import type { Stack } from "./types";
 
 vi.mock("./api", async (original) => ({
@@ -39,22 +40,34 @@ beforeEach(() => {
   vi.mocked(api.mergeDocuments).mockResolvedValue({ upload_ids: [10] });
 });
 
-test("beginnt mit dem Vorschlag, Klick und Tastatur ändern die Trennung", async () => {
+test("ein Klick genügt, wenn alles ein Dokument ist", async () => {
   vi.mocked(api.getStacks).mockResolvedValue([STACK]);
   show(<WaitingStacks />);
-  const sure = await screen.findByRole("button", { name: "Vor Seite 3 trennen" });
-  const unsure = screen.getByRole("button", { name: "Vor Seite 4 trennen, unsicher" });
-  expect(sure).toHaveAttribute("aria-pressed", "true");
-  expect(unsure).toHaveAttribute("aria-pressed", "false");
+  await userEvent.click(await screen.findByRole("button", { name: "Ein Dokument" }));
+  expect(api.splitStack).toHaveBeenCalledWith(7, []);
+});
+
+test("mehrere: ein Kasten je Dokument, Maus und Tastatur ändern die Einteilung", async () => {
+  vi.mocked(api.getStacks).mockResolvedValue([STACK]);
+  show(<WaitingStacks />);
+  await userEvent.click(await screen.findByRole("button", { name: "Mehrere Dokumente" }));
+  // Vorschlag der KI: neues Dokument ab Seite 3
+  const second = screen.getByRole("listitem", { name: "Dokument 2" });
+  expect(within(second).getByText("Seite 3 bis 4")).toBeInTheDocument();
   expect(screen.getByText("Seite 2 · leer")).toBeInTheDocument();
 
-  await userEvent.click(sure);
-  unsure.focus();
+  await userEvent.click(screen.getByRole("button", { name: "Gehört zum Dokument davor: Seite 3" }));
+  expect(screen.getByRole("button", { name: "Als ein Dokument speichern" })).toBeInTheDocument();
+  screen.getByRole("button", { name: "Hier beginnt ein neues: Seite 4" }).focus();
   await userEvent.keyboard("{Enter}");
-  expect(screen.getByText("Es entstehen 2 Dokumente.")).toBeInTheDocument();
-  await userEvent.click(screen.getByRole("button", { name: "Übernehmen" }));
+  expect(screen.getByRole("button", { name: "Gehört zum Dokument davor: Seite 4" })).toHaveFocus();
+  await userEvent.click(screen.getByRole("button", { name: "2 Dokumente anlegen" }));
 
   expect(api.splitStack).toHaveBeenCalledWith(7, [4]);
+});
+
+test("lauter leere Seiten ergeben kein eigenes Dokument", () => {
+  expect(countDocuments(STACK, toGroups(4, new Set([2, 3])))).toBe(2);
 });
 
 test("abgelegtes Dokument: teilen erst mit Trennung, verbinden mit dem nächsten", async () => {
@@ -62,7 +75,7 @@ test("abgelegtes Dokument: teilen erst mit Trennung, verbinden mit dem nächsten
   const onReplaced = vi.fn();
   show(<DocumentPages uploadId={7} onReplaced={onReplaced} />);
   await userEvent.click(screen.getByRole("button", { name: "Teilen oder verbinden" }));
-  expect(await screen.findByRole("button", { name: "Übernehmen" })).toBeDisabled();
+  expect(await screen.findByRole("button", { name: "Dokument teilen" })).toBeDisabled();
 
   await userEvent.click(screen.getByRole("button", { name: "Mit dem nächsten verbinden" }));
 
