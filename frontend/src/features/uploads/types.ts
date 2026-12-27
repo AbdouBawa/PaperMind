@@ -1,6 +1,9 @@
 /** Datentypen der Backend-API für Uploads (siehe docs/api.md). */
 
-export type UploadStatus = "hochgeladen" | "wird_verarbeitet" | "fertig" | "fehler";
+export type UploadStatus = "hochgeladen" | "wird_verarbeitet" | "fertig" | "fehler" | SplitStatus;
+
+/** Mehrseitige Dateien: wird gelesen und getrennt, wartet auf den Menschen, in Dokumente geteilt, nachträglich ersetzt. */
+export type SplitStatus = "wird_getrennt" | "trennung_offen" | "getrennt" | "ersetzt";
 
 export interface Upload {
   id: number;
@@ -34,6 +37,7 @@ export type ExtractStatus = "wartet" | "laeuft" | "fertig" | "fehler";
 export const isUploadBusy = (upload: Upload) =>
   upload.status === "hochgeladen" ||
   upload.status === "wird_verarbeitet" ||
+  upload.status === "wird_getrennt" ||
   upload.read_status === "wartet" ||
   upload.read_status === "liest" ||
   upload.extract_status === "wartet" ||

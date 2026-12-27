@@ -40,6 +40,13 @@ class UploadStatus(StrEnum):
     PROCESSING = "wird_verarbeitet"
     DONE = "fertig"
     FAILED = "fehler"
+    # Mehrseitige Datei, von der noch nicht feststeht, wie viele Dokumente darin sind (F04). Noch nicht in Paperless
+    SORTING = "wird_getrennt"
+    TO_SPLIT = "trennung_offen"
+    # Wurde in Dokumente geteilt, die eigene Uploads sind
+    SPLIT = "getrennt"
+    # Nachträglich geteilt oder verbunden. Das alte Dokument bleibt in Paperless
+    REPLACED = "ersetzt"
 
 
 class TaskPriority(StrEnum):
@@ -86,6 +93,23 @@ class Upload(Base):
     scan_file: Mapped[str | None] = mapped_column("scan_datei", String(255))
     # Erster Versuch der Übergabe an Paperless. Gesetzt, aber ohne Aufgaben-ID: Ausgang unbekannt
     handover_since: Mapped[datetime | None] = mapped_column("uebergabe_seit", UtcDateTime)
+    # Aus welchem Upload dieses Dokument geschnitten ist und welche Seiten es dort hatte (JSON-Liste)
+    stack_id: Mapped[int | None] = mapped_column("stapel_id", Integer, index=True)
+    stack_pages: Mapped[str | None] = mapped_column("stapel_seiten", Text)
+
+
+class Stack(Base):
+    """Eine mehrseitige Datei, so wie sie gelesen wurde (F04). Damit müssen ihre Teile nicht neu gelesen werden."""
+
+    __tablename__ = "stapel"
+
+    upload_id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    pages: Mapped[int] = mapped_column("seiten", Integer)
+    # ``DoclingDocument`` als JSON. ``None``: Lesen gescheitert
+    doc_json: Mapped[str | None] = mapped_column("gelesen", Text)
+    # Vorschlag je Seitenwechsel (``PageStart``) und Nummern leerer Seiten, beides JSON
+    starts_json: Mapped[str] = mapped_column("trennungen", Text, default="[]")
+    blank_json: Mapped[str] = mapped_column("leere_seiten", Text, default="[]")
 
 
 class ScanNoticeKind(StrEnum):

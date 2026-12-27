@@ -13,7 +13,7 @@ from app.db.repositories.extractions import ExtractionRepository
 from app.db.repositories.read_states import ReadStateRepository
 from app.db.repositories.uploads import UploadRepository
 from app.document_types import DOCUMENT_TYPES
-from app.errors import NotFoundError, PaperlessError, PaperlessUnreachableError, ValidationError
+from app.errors import NotFoundError, PaperlessError, ValidationError
 from app.features.reading.reading_queue import ReadingQueue
 from app.features.uploads.file_validation import ALLOWED_EXTENSIONS, validate_file
 from app.features.uploads.handover import PaperlessHandover
@@ -91,9 +91,11 @@ async def create_upload(
         return _current(session, accepted.upload_id).model_copy(update={"duplicate": True})
     try:
         await handover.hand_over(accepted.upload_id)
-    except PaperlessUnreachableError as error:
-        logger.warning("Upload %s wartet auf Paperless: %s", accepted.upload_id, error.detail)
     except PaperlessError as error:
+        current = _current(session, accepted.upload_id)
+        if current.status == UploadStatus.UPLOADED:
+            logger.warning("Upload %s wartet auf Paperless: %s", accepted.upload_id, error.detail)
+            return current
         # Die Oberfläche erfährt, unter welcher ID der gescheiterte Upload gespeichert ist
         error.extra["upload_id"] = accepted.upload_id
         raise
@@ -171,6 +173,8 @@ async def read_upload(
         raise ValidationError("Das Lesen ist ausgeschaltet (Einstellung READ_AFTER_UPLOAD).")
     if upload.status == UploadStatus.FAILED.value:
         raise ValidationError("Der Import in Paperless ist gescheitert, darum wird das Dokument nicht gelesen.")
+    if upload.status in (UploadStatus.TO_SPLIT.value, UploadStatus.SPLIT.value, UploadStatus.REPLACED.value):
+        raise ValidationError("Gelesen werden nur die einzelnen Dokumente dieser Datei.")
     state = states.get(upload_id)
     if state is not None and state.status in (ReadStatus.WAITING.value, ReadStatus.READING.value):
         return upload_out(upload, state, extractions.get(upload_id))

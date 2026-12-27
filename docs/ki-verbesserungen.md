@@ -10,3 +10,4 @@ und ändern sie nicht von selbst. Der Nutzer entscheidet, danach wird vorher und
 | 2026-12-14 | „Sicher“ kann täuschen: richtiger Wert im falschen Feld gilt als belegt | README, Bekannte Einschränkungen | erst zählen, wie oft das vorkommt | offen |
 | 2026-12-14 | HyDE in der üblichen Form ist nicht gemessen | [messungen.md](messungen.md), Abschnitt 7a | auf ViDoRe messen, 30 bis 45 min | offen |
 | 2026-12-27 | Daten ohne Jahr („bis 15.01.“) werden Aufgaben ohne Fälligkeit | Durchsicht F07, nachgestellt | Jahr aus dem Datum des Schreibens ergänzen (nächster solcher Tag), als berechnet markieren | offen |
+| 2026-12-27 | Seiten ohne Briefkopf (Kassenbon, Abfuhrkalender) sind beim Trennen immer unsicher | [messungen.md](messungen.md), Abschnitt 11 | Korrekturen des Menschen speichern und der KI als Beispiele mitgeben, vorher und nachher messen | offen |

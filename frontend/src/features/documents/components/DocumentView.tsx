@@ -1,6 +1,6 @@
 import { Download, ExternalLink, MessageSquare } from "lucide-react";
 import type { ReactNode } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { TypeSelect } from "@/components/ui/TypeSelect";
 import { Button } from "@/components/ui/button";
 import { ErrorState } from "@/components/ui/states";
@@ -8,6 +8,7 @@ import { documentDownloadUrl, documentFileUrl } from "@/features/documents/api";
 import { useDocumentTypes, useUpdateDocument } from "@/features/documents/queries";
 import type { DocumentItem } from "@/features/documents/types";
 import { RecordPanel } from "@/features/records/components/RecordPanel";
+import { DocumentPages } from "@/features/splitting/components/DocumentPages";
 import { formatDate, formatDateTime } from "@/lib/format";
 import { DocumentTasks } from "./DocumentTasks";
 import { TitleEditor } from "./TitleEditor";
@@ -73,26 +74,37 @@ export function DocumentView({ document }: { document: DocumentItem }) {
             </MetaRow>
           </dl>
 
-          <div className="mt-6 flex flex-col gap-2">
-            <Button asChild>
-              <a href={documentDownloadUrl(document.id)} download>
-                <Download className="h-4 w-4" aria-hidden="true" />
-                Original herunterladen
-              </a>
-            </Button>
-            <Button asChild variant="outline">
-              <Link to="/chat">
-                <MessageSquare className="h-4 w-4" aria-hidden="true" />
-                Im Chat befragen
-              </Link>
-            </Button>
-            <p className="text-[0.8rem] text-faint">Der Chat fragt alle Dokumente, nicht nur dieses.</p>
-          </div>
+          <DocumentActions document={document} />
         </aside>
       </div>
 
       <DocumentTasks documentId={document.id} />
     </>
+  );
+}
+
+function DocumentActions({ document }: { document: DocumentItem }) {
+  const navigate = useNavigate();
+  return (
+    <div className="mt-6 flex flex-col gap-2">
+      <Button asChild>
+        <a href={documentDownloadUrl(document.id)} download>
+          <Download className="h-4 w-4" aria-hidden="true" />
+          Original herunterladen
+        </a>
+      </Button>
+      {document.upload_id !== null && (
+        // Danach gilt dieses Dokument nicht mehr, die Übersicht zeigt die neuen
+        <DocumentPages uploadId={document.upload_id} onReplaced={() => void navigate("/")} />
+      )}
+      <Button asChild variant="outline">
+        <Link to="/chat">
+          <MessageSquare className="h-4 w-4" aria-hidden="true" />
+          Im Chat befragen
+        </Link>
+      </Button>
+      <p className="text-[0.8rem] text-faint">Der Chat fragt alle Dokumente, nicht nur dieses.</p>
+    </div>
   );
 }
 

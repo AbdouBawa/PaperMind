@@ -167,6 +167,9 @@ Paperless-Token und reicht auch Vorschau und Download durch. Mehr dazu:
   falschem Format, zu großer Datei und doppelter Auswahl.
 - **Scan-Ordner:** Neue PDFs und Bilder kommen ohne Klick in die App. Dieselbe Datei zweimal ergibt ein Dokument. Ist
   Paperless oder LM Studio aus, wartet die Datei und wird später von selbst verarbeitet. Die Übersicht zeigt den Stand.
+- **Stapel trennen:** Aus einem gescannten Stapel werden einzelne Dokumente. Ist PaperMind unsicher, liegen die Seiten
+  unter „Prüfen“, ein Klick zwischen zwei Seiten setzt oder entfernt eine Trennung. Auch Abgelegtes lässt sich teilen
+  oder verbinden, das alte Dokument heißt in Paperless dann `[ersetzt] …`.
 - **Dokumente:** Liste mit Thumbnail, Suche in Titel und Text, Filter nach Person, Absender (auch
   „ohne Angabe“), Typ und Zeitraum, Sortierung, Gruppen nach Typ, Person oder Monat, Blättern. Am Handy liegen die Filter
   hinter einem Knopf.
@@ -226,6 +229,8 @@ Paperless-Token und reicht auch Vorschau und Download durch. Mehr dazu:
 - **Lange Dokumente werden gekürzt:** Über 36.000 Zeichen sieht die KI nur den Anfang (die Seite sagt das).
 - **Duplikate erkennt PaperMind nur bei gleichem Inhalt** (Prüfsumme) und erst ab Dateien, die seit F01 ankamen. Derselbe
   Brief zweimal gescannt ergibt zwei Dokumente.
+- **Stapel:** Seiten ohne Briefkopf (Kassenbon, Kalender) sind fast immer unsicher und gehen an den Menschen. Nach dem Teilen
+  oder Verbinden eines abgelegten Dokuments liest die KI neu aus, von Hand geänderte Angaben bleiben am alten.
 - **Typ der KI:** Der Typfilter der Dokumentliste kennt ihn erst, wenn er in Paperless steht (bestätigt oder `PAPERLESS_AUTO_WRITE`).
 - **Chat bei Tabellen schwach:** Steht die Antwort in einer Tabelle (z. B. Vertragskonditionen) und lenken andere Stellen
   ab, antwortet der Chat oft „nichts gefunden“ (Stichprobe in `docs/messungen.md`, Abschnitt 7).

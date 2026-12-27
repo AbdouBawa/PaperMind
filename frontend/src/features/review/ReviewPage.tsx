@@ -7,6 +7,7 @@ import { LoaderCircle } from "lucide-react";
 import { PageHeader } from "@/components/ui/basics";
 import { EmptyState, ErrorState, LoadingState } from "@/components/ui/states";
 import { ReviewQueue } from "@/features/review/components/ReviewQueue";
+import { WaitingStacks } from "@/features/splitting/components/WaitingStacks";
 import { isRecentlyBusy } from "@/features/uploads/polling";
 import { useUploads } from "@/features/uploads/queries";
 import { useReview } from "./queries";
@@ -43,6 +44,7 @@ export function ReviewPage() {
       <>
         <PageHeader title="Zu prüfen (0)" description="Hier steht nur, was die KI nicht sicher erkannt hat." />
         {busyNote}
+        <WaitingStacks />
         <EmptyState title="Nichts zu prüfen">
           Sichere Angaben stehen schon am Dokument. Fehlt nach dem Hochladen etwas oder ist es unsicher, erscheint das
           Dokument hier.
@@ -50,5 +52,15 @@ export function ReviewPage() {
       </>
     );
   }
-  return <ReviewQueue queue={review.data} note={busyNote} />;
+  return (
+    <ReviewQueue
+      queue={review.data}
+      note={
+        <>
+          {busyNote}
+          <WaitingStacks />
+        </>
+      }
+    />
+  );
 }

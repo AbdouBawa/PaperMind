@@ -6,7 +6,7 @@ import { SectionTitle } from "@/components/ui/basics";
 import { useIntroOnce } from "@/components/ui/motion";
 import { EmptyState, ErrorState, LoadingState } from "@/components/ui/states";
 import { ScanStatus } from "@/features/scans/components/ScanStatus";
-import { useScans } from "@/features/scans/queries";
+import { SCAN_IDLE_MS, useScans } from "@/features/scans/queries";
 import { useUploads } from "@/features/uploads/queries";
 import type { Upload } from "@/features/uploads/types";
 import { uploadState } from "@/features/uploads/uploadState";
@@ -20,8 +20,8 @@ const inProgress = (upload: Upload) => ["busy", "waiting"].includes(uploadState(
 /** Scan-Ordner, „In Arbeit“ (nur wenn etwas läuft oder wartet) und „Neu angekommen“. */
 export function RecentUploads() {
   const queryClient = useQueryClient();
-  const uploads = useUploads(20);
   const scans = useScans();
+  const uploads = useUploads(20, scans.data?.enabled ? SCAN_IDLE_MS : false);
   const pending = scans.data?.pending;
   const intro = useIntroOnce(Boolean(uploads.data && uploads.data.length > 0));
 

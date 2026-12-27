@@ -109,3 +109,8 @@ Kurze Begründungen für Stellen, an denen es mehrere Wege gab.
 36. **Typwahl beim Hochladen ist freiwillig (F01, 2026-12-27).** Ohne Wahl gilt der Typ der KI sofort in PaperMind, nach
     Paperless geht er wie jede KI-Angabe nur mit `PAPERLESS_AUTO_WRITE` oder nach Bestätigung. Liste und
     Filter nehmen den Typ aus PaperMind (Nr. 33).
+37. **Jedes Dokument eines Stapels ist ein eigener Upload (F04, 2026-12-27).** So gelten Auswertung, Aufgaben und Ablage
+    ohne Sonderfälle. Der Stapel wird nur einmal gelesen. Automatisch getrennt wird nur, wenn KI und feste Merkmale im Text
+    übereinstimmen, sonst entscheidet der Mensch: Eine falsche Trennung fällt später kaum auf. Preis dafür: Seiten ohne
+    Briefkopf (Kassenbon, Kalender) landen meist unter „Prüfen“. Ersetzte Dokumente erkennt man in Paperless am Titel
+    `[ersetzt] …`, weil PaperMind dort nichts löscht. Von Hand geänderte Angaben gehen nicht auf die neuen Dokumente über.

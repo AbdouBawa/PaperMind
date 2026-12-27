@@ -1,7 +1,7 @@
 /** Stand der ausgewählten Dateien auf der Seite „Hochladen“. */
 
 import { fileKey } from "./fileValidation";
-import type { ExtractStatus, ReadStatus, Upload } from "./types";
+import type { ExtractStatus, ReadStatus, SplitStatus, Upload } from "./types";
 
 /**
  * Phasen einer Datei auf der Upload-Seite:
@@ -20,6 +20,8 @@ export interface UploadItem {
   uploadId?: number;
   documentId?: number | null;
   error?: string;
+  /** Nur bei mehreren Seiten: Stand der Trennung in Dokumente */
+  split?: SplitStatus | null;
   /** Dieselbe Datei gab es schon, es entsteht kein zweites Dokument */
   duplicate?: boolean;
   /** Paperless ist aus: Die Datei liegt sicher im Eingang und wird später übergeben */
@@ -75,12 +77,17 @@ export function changesFromUpload(upload: Upload): Partial<UploadItem> {
     extractStatus: upload.extract_status,
     extractError: upload.extract_error,
   };
-  if (upload.status === "fertig") return { phase: "fertig", documentId: upload.paperless_doc_id, ...read };
+  if (upload.status === "trennung_offen" || upload.status === "getrennt" || upload.status === "ersetzt") {
+    // Gelesen und ausgewertet werden die einzelnen Dokumente
+    return { phase: "fertig", split: upload.status, readStatus: null, extractStatus: null };
+  }
+  const split = upload.status === "wird_getrennt" ? upload.status : null;
+  if (upload.status === "fertig") return { phase: "fertig", documentId: upload.paperless_doc_id, split, ...read };
   if (upload.status === "fehler") {
     return { phase: "fehler", error: upload.error_text ?? "Der Import ist fehlgeschlagen." };
   }
   const waitingReason = upload.status === "hochgeladen" ? upload.error_text : null;
-  return { phase: "verarbeitung", waitingReason, ...read };
+  return { phase: "verarbeitung", waitingReason, split, ...read };
 }
 
 /** Solange Paperless importiert oder das Backend noch liest oder auswertet, wird nachgefragt. */

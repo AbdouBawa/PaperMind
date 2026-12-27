@@ -1,17 +1,19 @@
 """Scan-Ordner (F01): annehmen, warten, aussortieren, Neustart, Duplikate und Ausfälle."""
 
 import io
+from datetime import timedelta
 
 import httpx
 import pytest
 from fastapi.testclient import TestClient
 
 from app.config import Settings
-from app.db.models import ExtractionStatus, ReadStatus, UploadStatus
+from app.db.models import ExtractionStatus, ReadStatus, UploadStatus, utc_now
 from app.db.repositories.extractions import ExtractionRepository
 from app.db.repositories.read_states import ReadStateRepository
 from app.db.repositories.records import RecordRepository
 from app.db.repositories.uploads import UploadRepository
+from app.errors import PaperlessServerError, PaperlessUnreachableError
 from app.features.extraction.model import ExtractionOfflineError
 from app.features.extraction.service import ExtractionService
 from app.features.reading.reader import ReaderUnavailableError
@@ -19,6 +21,7 @@ from app.features.reading.reading_queue import ReadingQueue
 from app.features.records.service import Finding, RecordService
 from app.features.scan_folder import watcher
 from app.features.scan_folder.watcher import folder_problem
+from app.features.uploads.file_validation import validate_file
 from app.main import create_app
 from tests.conftest import existing_types_payload, paginated
 from tests.doc_helpers import FakeReader
@@ -145,6 +148,14 @@ def test_unbrauchbares_wandert_erst_nach_einer_weile_nach_fehler(client, clock, 
     assert client.get("/api/uploads").json() == []
 
 
+def test_unlesbare_datei_haelt_die_anderen_nicht_auf(client, clock, scans):
+    (scans / "a.pdf").write_bytes(real_pdf())
+    (scans / "a.pdf").chmod(0)
+    (scans / "b.pdf").write_bytes(real_pdf())
+    look(client, clock)
+    assert names(scans / "fehler") == ["a.pdf"] and names(scans / "erledigt") == ["b.pdf"]
+
+
 def test_erneut_versuchen_legt_die_datei_zurueck(client, clock, scans):
     (scans / "kaputt.pdf").write_bytes(b"%PDF-1.4 Unsinn")
     look(client, clock, seconds=40)
@@ -250,8 +261,7 @@ def test_abbruch_vor_dem_festschreiben_hinterlaesst_keinen_eintrag(client, clock
 
     with monkeypatch.context() as patch:
         patch.setattr(inbox, "store", broken)
-        with pytest.raises(OSError, match="Platte voll"):
-            look(client, clock)
+        look(client, clock)
     assert client.get("/api/uploads").json() == [] and names(scans) == ["brief.pdf"]
     look(client, clock)
     assert len(client.get("/api/uploads").json()) == 1
@@ -282,8 +292,17 @@ def test_paperless_aus_upload_wartet_und_wird_nachgeholt(client, paperless_mock)
     body = post_upload(client).json()
     assert body["status"] == "hochgeladen" and "nicht erreichbar" in body["error_text"]
 
+    paperless_mock.get("/api/tasks/").mock(side_effect=httpx.ConnectError("aus"))
+    # Auch was ohne eigenen Versuch wartet (Scan-Ordner), nennt den Grund
+    other = client.app.state.intake.accept(validate_file("scan.pdf", real_pdf(), 10**6)).upload_id
+    with pytest.raises(PaperlessUnreachableError):
+        client.portal.call(client.app.state.handover.flush)
+    with client.app.state.session_factory() as session:
+        assert "nicht erreichbar" in UploadRepository(session).get(other).error_text
+
+    # Die Suche nach der früheren Übergabe scheitert: Übergeben wird trotzdem
     mock_post_document(paperless_mock)
-    paperless_mock.get("/api/tasks/").respond(200, json=paginated([]))
+    paperless_mock.get("/api/tasks/").respond(400)
     client.portal.call(client.app.state.handover.flush)
     with client.app.state.session_factory() as session:
         upload = UploadRepository(session).get(body["id"])
@@ -301,8 +320,51 @@ def test_abgerissene_uebergabe_legt_nichts_doppelt_an(client, paperless_mock):
     assert post.call_count == 1
 
 
-def test_gescheiterter_upload_laesst_sich_wiederholen(client, paperless_mock):
+@pytest.mark.parametrize("status", [500, 401, 403])
+def test_stoerung_in_paperless_laesst_uploads_warten(client, paperless_mock, status):
+    """Weder ein Fehler 500 noch ein falscher Token darf Gelesenes und Ausgewertetes verwerfen."""
+    paperless_mock.post("/api/documents/post_document/").respond(status)
+    body = post_upload(client).json()
+    assert body["status"] == "hochgeladen" and body["error_text"]
+    paperless_mock.get("/api/tasks/").respond(200, json=paginated([]))
+    mock_post_document(paperless_mock)
+    client.portal.call(client.app.state.handover.flush)
+    with client.app.state.session_factory() as session:
+        assert UploadRepository(session).get(body["id"]).status == "wird_verarbeitet"
+
+
+def test_dauerhafter_fehler_500_gibt_nach_einer_stunde_auf(client, paperless_mock):
     paperless_mock.post("/api/documents/post_document/").respond(500)
+    paperless_mock.get("/api/tasks/").respond(200, json=paginated([]))
+    upload_id = post_upload(client).json()["id"]
+    with client.app.state.session_factory() as session:
+        UploadRepository(session).get(upload_id).handover_since = utc_now() - timedelta(hours=2)
+        session.commit()
+    with pytest.raises(PaperlessServerError):
+        client.portal.call(client.app.state.handover.flush)
+    with client.app.state.session_factory() as session:
+        assert UploadRepository(session).get(upload_id).status == "fehler"
+
+
+def test_aufgabe_einer_aehnlich_benannten_datei_wird_nicht_uebernommen(client, paperless_mock):
+    paperless_mock.post("/api/documents/post_document/").mock(side_effect=httpx.ReadTimeout("langsam"))
+    upload_id = post_upload(client).json()["id"]
+    other = {"task_id": "fremd", "input_data": {"filename": "alte-rechnung.pdf"}}
+    paperless_mock.get("/api/tasks/").respond(200, json=paginated([other]))
+    mock_post_document(paperless_mock)
+    client.portal.call(client.app.state.handover.flush)
+    with client.app.state.session_factory() as session:
+        assert UploadRepository(session).get(upload_id).paperless_task_id == TASK_ID
+
+
+@pytest.mark.parametrize("name", ["erledigt", "fehler"])
+def test_datei_statt_unterordner_wird_gemeldet(tmp_path, name):
+    (tmp_path / name).write_text("x")
+    assert name in (folder_problem(tmp_path) or "")
+
+
+def test_gescheiterter_upload_laesst_sich_wiederholen(client, paperless_mock):
+    paperless_mock.post("/api/documents/post_document/").respond(400)
     failed = post_upload(client).json()["upload_id"]
     route = mock_post_document(paperless_mock)
     assert client.post(f"/api/uploads/{failed}/retry").json()["status"] == "hochgeladen"
@@ -311,7 +373,7 @@ def test_gescheiterter_upload_laesst_sich_wiederholen(client, paperless_mock):
 
 
 def test_wiederholen_legt_nichts_doppelt_an(client, paperless_mock):
-    paperless_mock.post("/api/documents/post_document/").respond(500)
+    paperless_mock.post("/api/documents/post_document/").respond(400)
     failed = post_upload(client).json()["upload_id"]
     mock_post_document(paperless_mock)
     # Der gescheiterte Upload ist kein Duplikat, die Datei darf neu kommen

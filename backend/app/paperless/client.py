@@ -20,6 +20,7 @@ from app.errors import (
     NotFoundError,
     PaperlessAuthError,
     PaperlessError,
+    PaperlessServerError,
     PaperlessUnreachableError,
     ProtectedDocumentError,
 )
@@ -93,7 +94,8 @@ class PaperlessClient:
             raise NotFoundError("In Paperless nicht gefunden.")
         if status in (502, 503, 504):
             raise PaperlessUnreachableError(f"Paperless ist noch nicht bereit (HTTP {status}).")
-        raise PaperlessError(f"Paperless meldet einen Fehler (HTTP {status}): {_short_error_text(response)}")
+        kind = PaperlessServerError if status >= 500 else PaperlessError
+        raise kind(f"Paperless meldet einen Fehler (HTTP {status}): {_short_error_text(response)}")
 
     async def _list_all(
         self, path: str, params: dict[str, Any] | None = None, page_size: int = PAGE_SIZE

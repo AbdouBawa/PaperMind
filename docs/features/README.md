@@ -20,8 +20,8 @@ jede Funktion neue Felder anlegt und die vorhandenen Daten bleiben sollen. Das p
 | 3 | [F06 Angaben speichern](F06-angaben-speichern.md) | F06, W01 | **Muss** | fertig, Eintragen ohne Klick noch aus |
 | 4 | [F07 Aufgaben aus Fristen](F07-aufgaben.md) | F07, F09 | **Muss** | fertig |
 | 5 | [W02 Kalender](W02-kalender.md) | W02 | Wunsch | fertig, im Browser noch nicht angesehen |
-| 6 | [F01 Scan-Ordner](F01-scan-ordner.md) | F01, W03 | **Muss** | gebaut, Messung mit echtem Paperless offen |
-| 7 | [F04 Stapel trennen](F04-stapel-trennen.md) | F04, F05 | **Muss** | fehlt |
+| 6 | [F01 Scan-Ordner](F01-scan-ordner.md) | F01, W03 | **Muss** | fertig (2026-12-27), ohne echten Scanner geprüft |
+| 7 | [F04 Stapel trennen](F04-stapel-trennen.md) | F04, F05 | **Muss** | fertig (2026-12-27) |
 | 8 | [F02 Kiste und Blatt](F02-kisten.md) | F02, F11 | **Muss** | fehlt |
 | 9 | [F10 Chat mit Werkzeugen](F10-chat.md) | F10, F11, N02 | **Muss** | Fragen mit Quellen fertig (schwach bei Tabellen), Ablageort und Aufgaben fehlen |
 | 10 | [F12 Dokumente finden](F12-dokumente-finden.md) | F12, W01 | Soll | gebaut, im Browser und mit echtem Paperless noch nicht angesehen |
@@ -46,7 +46,7 @@ jede Funktion neue Felder anlegt und die vorhandenen Daten bleiben sollen. Das p
 
 | ID | Ziel | Stand |
 |---|---|---|
-| N01 | Dokument bis drei Seiten in 60 Sekunden fertig | **fraglich:** Lesen etwa 13 s je Seite, Auswerten 9 bis 75 s. Wird mit F01 gemessen |
+| N01 | Dokument bis drei Seiten in 60 Sekunden fertig | ein Dokument 33,5 s (Paperless nachgebaut), zwei Dokumente auf drei Seiten 62 und 70 s (echt, siehe F01) |
 | N02 | Chat-Antwort in 10 Sekunden, fortlaufend | Zeit passt (2,6 bis 3,5 s), fortlaufend fehlt, siehe F10 |
 | N03 | 90 % der Fälligkeiten in 50 Dokumenten richtig | nicht gemessen, es fehlen 50 Testdokumente mit Lösung |
 | N05, N10 | alles lokal, keine laufenden Kosten | erfüllt |

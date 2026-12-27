@@ -81,6 +81,7 @@ export function UploadPage() {
       // Dokumentliste, Kennzahlen und „Zuletzt hochgeladen“ sind jetzt veraltet
       void queryClient.invalidateQueries({ queryKey: ["documents"] });
       void queryClient.invalidateQueries({ queryKey: ["uploads"] });
+      void queryClient.invalidateQueries({ queryKey: ["stacks"] });
       void queryClient.invalidateQueries({ queryKey: ["stats"] });
     }
   }

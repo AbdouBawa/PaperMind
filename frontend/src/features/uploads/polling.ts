@@ -25,7 +25,12 @@ export function keepPolling(meta: PollMeta, now: number): boolean {
   return meta.failures < POLL_MAX_FAILURES && now - meta.lastChangeAt < POLL_STALL_MS;
 }
 
+/** Erneut Gestartetes zählt ab dem Neustart, auch wenn der Upload selbst alt ist. */
+const restartedAt = new Map<number, number>();
+export const noteRestart = (uploadId: number, now: number) => void restartedAt.set(uploadId, now);
+
 /** Läuft für diesen Upload noch etwas, und ist er jung genug, dass es sich lohnt nachzufragen? */
 export function isRecentlyBusy(upload: Upload, now: number): boolean {
-  return isUploadBusy(upload) && now - Date.parse(upload.created_at) < BUSY_MAX_AGE_MS;
+  const since = Math.max(Date.parse(upload.created_at), restartedAt.get(upload.id) ?? 0);
+  return isUploadBusy(upload) && now - since < BUSY_MAX_AGE_MS;
 }

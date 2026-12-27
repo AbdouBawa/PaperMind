@@ -7,6 +7,10 @@ const LABELS: Record<UploadStatus, string> = {
   wird_verarbeitet: "wird verarbeitet",
   fertig: "fertig",
   fehler: "Fehler",
+  wird_getrennt: "wird getrennt",
+  trennung_offen: "Trennung prüfen",
+  getrennt: "in Dokumente getrennt",
+  ersetzt: "ersetzt",
 };
 
 const COLORS: Record<UploadStatus, string> = {
@@ -14,6 +18,10 @@ const COLORS: Record<UploadStatus, string> = {
   wird_verarbeitet: "text-warn",
   fertig: "text-ok",
   fehler: "text-danger",
+  wird_getrennt: "text-warn",
+  trennung_offen: "text-warn",
+  getrennt: "text-ok",
+  ersetzt: "text-muted",
 };
 
 /** Importstatus eines Uploads als Text mit Symbol (nie nur als Farbe). */

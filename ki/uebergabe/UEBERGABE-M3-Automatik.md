@@ -22,13 +22,13 @@ Wird vom Skill `m3-weiterbauen` gelesen und nach jedem Schritt aktualisiert. Abl
 | 1 | F14 Personen | fertig | `1c6478a` |
 | 2 | F06 Angaben speichern | fertig | `5799942` |
 | 3 | F07 Aufgaben aus Fristen | fertig | `e82a6c8` |
-| 4 | W02 Kalender | fertig | 0619e54 |
-| 5 | F01 Scan-Ordner | in Arbeit (Agent, Zweig `m3-f01`) | |
-| 6 | F04 Stapel trennen | in Arbeit | |
+| 4 | W02 Kalender | fertig | `0619e54` |
+| 5 | F01 Scan-Ordner | fertig | `851b122`, Nachbesserung mit Nr. 6 |
+| 6 | F04 Stapel trennen | fertig | „Funktion: Stapel trennen“ |
 | 7 | F02 Kisten | offen | |
 | 8 | F10 Chat mit Werkzeugen | offen | |
-| 9 | F12 Dokumente finden | fertig | 45beebd |
-| 10 | N04 Anmeldung | fertig | 8533358 |
+| 9 | F12 Dokumente finden | fertig | `45beebd` |
+| 10 | N04 Anmeldung | fertig | `8533358` |
 
 ## Plan der laufenden Funktion
 
@@ -76,3 +76,5 @@ Neue Themen stehen in `.oxlintrc.json` und `pyproject.toml` (nur ergänzt): Back
 
 - F06: 1 von 51 „sicheren“ Angaben falsch, Typ bei 16 von 17 richtig (`docs/messungen.md`, Abschnitt 8).
 - W02: 9 von 9 Terminen erkannt, keine erfundenen, Fristen unverändert 9 von 9 (Abschnitt 9).
+- F04: 22 von 24 Stellen richtig, 0 falsch, 0 fehlend, 2 unsicher, mit echtem Lesen (Abschnitt 11).
+- F01: mit echtem Paperless zwei Dokumente auf drei Seiten nach 62 und 70 s.

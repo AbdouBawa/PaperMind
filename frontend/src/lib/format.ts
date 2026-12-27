@@ -25,8 +25,9 @@ export function parseDay(value: string): Date {
 
 /** „14.03.2026“ aus einem Tag oder Zeitstempel im ISO-Format. */
 export function formatDate(value: string | null | undefined): string {
-  if (!value) return "–";
-  return dateFormat.format(value.length <= 10 ? parseDay(value) : new Date(value));
+  const day = !value ? null : value.length <= 10 ? parseDay(value) : new Date(value);
+  // Unlesbares kann aus einer von Hand geänderten Adresse kommen
+  return day && !Number.isNaN(day.getTime()) ? dateFormat.format(day) : "–";
 }
 
 /** „14.03.2026, 09:30“ */

@@ -132,3 +132,26 @@ def chunk_document(doc: DoclingDocument, tokenizer: BaseTokenizer) -> list[Chunk
             )
         )
     return result
+
+
+def page_texts(doc: DoclingDocument, pages: int) -> list[str]:
+    """Der gelesene Text je Seite, mit Kopf- und Fußzeilen: Dort steht „Seite 2 von 3“."""
+    from docling_core.types.doc import ContentLayer, TableItem, TextItem
+
+    texts: list[list[str]] = [[] for _ in range(pages)]
+    for item, _ in doc.iterate_items(included_content_layers=set(ContentLayer)):
+        if isinstance(item, TableItem):
+            text = item.export_to_markdown(doc)
+        elif isinstance(item, TextItem):
+            text = item.text
+        else:
+            continue
+        if item.prov and 1 <= item.prov[0].page_no <= pages:
+            texts[item.prov[0].page_no - 1].append(text)
+    return ["\n".join(lines) for lines in texts]
+
+
+def load_document(doc_json: str) -> DoclingDocument:
+    from docling_core.types.doc import DoclingDocument
+
+    return DoclingDocument.model_validate_json(doc_json)

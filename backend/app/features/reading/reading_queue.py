@@ -1,7 +1,8 @@
 """Warteschlange: liest hochgeladene Dateien nacheinander und macht sie durchsuchbar.
 
-Ablauf je Upload: Datei liegt im Eingang (``<eingang>/<upload_id>/<dateiname>``) → Lesen (``Reader``) →
-``SearchService.index_document`` → optional KI-Extraktion (``ExtractionService``, Typ und Felder).
+Ablauf je Upload: Datei liegt im Eingang (``<eingang>/<upload_id>/<dateiname>``) → Lesen (``Reader``) → bei mehreren
+Seiten in Dokumente trennen (``StackService``) → ``SearchService.index_document`` → optional KI-Extraktion
+(``ExtractionService``, Typ und Felder).
 Der Stand steht in der Tabelle ``lesestand``. Ein einziger Hintergrund-Thread arbeitet die Aufträge ab,
 weil das Lesemodell ohnehin nur ein Dokument auf einmal gut schafft.
 Beim Start werden Aufträge, die beim letzten Beenden noch warteten oder liefen, neu eingereiht. Ist LM Studio aus,
@@ -22,10 +23,12 @@ from app.db.models import ExtractionStatus, ReadStatus, UploadStatus
 from app.db.repositories.extractions import ExtractionRepository
 from app.db.repositories.read_states import ReadStateRepository
 from app.db.repositories.uploads import UploadRepository
+from app.features.extraction.model import ExtractionOfflineError
 from app.features.extraction.service import ExtractionService
-from app.features.reading.inbox import Inbox
 from app.features.reading.reader import Reader, ReaderUnavailableError
 from app.features.search.service import SearchService
+from app.features.splitting.service import StackService
+from app.inbox import Inbox
 
 logger = logging.getLogger(__name__)
 
@@ -42,12 +45,16 @@ class ReadingQueue:
         inbox_dir: Path,
         extractor: ExtractionService | None = None,
         retry_seconds: float = RETRY_SECONDS,
+        stacks: StackService | None = None,
     ) -> None:
         self._session_factory = session_factory
         self._reader = reader
         self._search = search
         self._inbox = Inbox(inbox_dir)
         self._extractor = extractor
+        self._stacks = stacks
+        if stacks is not None:
+            stacks.enqueue = self.enqueue
         self._queue: queue.Queue[int | None] = queue.Queue()
         self._thread: threading.Thread | None = None
         self._stopping = threading.Event()
@@ -147,7 +154,7 @@ class ReadingQueue:
         try:
             if not already_read and not self._read(upload_id, will_extract=extractor is not None):
                 return
-        except ReaderUnavailableError as error:
+        except (ReaderUnavailableError, ExtractionOfflineError) as error:
             with self._session_factory() as session:
                 ReadStateRepository(session).set(upload_id, ReadStatus.WAITING, error_text=error.detail)
             self._wait_for_model(upload_id, error.detail)
@@ -170,13 +177,18 @@ class ReadingQueue:
             states.set(upload_id, ReadStatus.READING, error_text=None)
             started = time.perf_counter()
             try:
-                doc, pages = self._reader.read(file.read_bytes(), file.name)
+                saved = self._stacks.saved_reading(upload_id) if self._stacks is not None else None
+                doc, pages = saved or self._reader.read(file.read_bytes(), file.name)
+                if self._stacks is not None and not self._stacks.is_one_document(upload_id, doc, pages):
+                    # Die einzelnen Dokumente sind eigene Uploads oder der Mensch entscheidet erst
+                    states.set(upload_id, ReadStatus.DONE, pages=pages, chunks=0, error_text=None)
+                    return False
                 # Paperless kann den Import während des Lesens abgelehnt haben (z. B. Duplikat): dann nicht indexieren
                 if self._import_failed(session, upload_id):
                     states.set(upload_id, ReadStatus.FAILED, error_text=IMPORT_FAILED_TEXT)
                     return False
                 chunks = self._search.index_document(upload_id, doc) if (doc.texts or doc.tables) else 0
-            except ReaderUnavailableError:
+            except (ReaderUnavailableError, ExtractionOfflineError):
                 raise
             except Exception as error:
                 logger.exception("Lesen von Upload %s gescheitert", upload_id)
@@ -186,6 +198,8 @@ class ReadingQueue:
                     seconds=round(time.perf_counter() - started, 1),
                     error_text=f"Lesen gescheitert: {str(error)[:300] or type(error).__name__}",
                 )
+                if self._stacks is not None:
+                    self._stacks.ask_human(upload_id)
                 return False
             seconds = round(time.perf_counter() - started, 1)
             if chunks == 0:

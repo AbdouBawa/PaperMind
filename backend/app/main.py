@@ -31,7 +31,6 @@ from app.features.llm import routes as models
 from app.features.llm.model_choice import LmStudioModels, ModelManager
 from app.features.llm.model_idle import ModelIdleWatcher
 from app.features.persons import routes as persons
-from app.features.reading.inbox import Inbox
 from app.features.reading.reader import LmStudioReader, Reader
 from app.features.reading.reading_queue import ReadingQueue
 from app.features.records import routes as records
@@ -42,12 +41,15 @@ from app.features.search import routes as search
 from app.features.search.embedding import BgeM3Embedder, Embedder
 from app.features.search.reranking import CrossEncoderReranker
 from app.features.search.service import SearchService
+from app.features.splitting import routes as splitting
+from app.features.splitting.service import StackService
 from app.features.stats import routes as stats
 from app.features.tasks import routes as tasks
 from app.features.uploads import routes as uploads
 from app.features.uploads.handover import PaperlessHandover
 from app.features.uploads.intake import Intake
 from app.features.uploads.status import refresh_upload
+from app.inbox import Inbox
 from app.paperless.client import PaperlessClient
 from app.paperless.stores import PaperlessNames
 from app.paperless.type_registry import DocumentTypeRegistry
@@ -65,6 +67,7 @@ FEATURES = (
     document_types,
     uploads,
     scan_folder,
+    splitting,
     documents,
     tasks,
     calendar,
@@ -107,8 +110,6 @@ def create_app(
     # BGE-M3 wird erst bei der ersten Suche geladen, nicht beim Start
     embedder = embedder or BgeM3Embedder()
 
-    hide_secrets_in_access_log()
-
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         app.state.settings = settings
@@ -131,14 +132,16 @@ def create_app(
         app.state.model_idle = ModelIdleWatcher(
             app.state.session_factory, app.state.model_manager, settings.model_idle_minutes
         )
+        json_model = extraction_model or LmStudioJsonModel(settings.lmstudio_url, settings.extraction_model)
         app.state.extraction_service = ExtractionService(
             app.state.session_factory,
-            extraction_model or LmStudioJsonModel(settings.lmstudio_url, settings.extraction_model),
+            json_model,
             settings.extraction_max_chars,
             settings.paperless_auto_write,
         )
         app.state.extraction_service.apply_missing_records()
         app.state.extraction_service.apply_missing_tasks()
+        app.state.stacks = StackService(app.state.session_factory, Inbox(settings.inbox_dir), json_model)
         # Lesen nach dem Upload: ein Hintergrund-Thread, Unfertiges vom letzten Lauf wird neu eingereiht
         app.state.reading_queue = None
         if settings.read_after_upload:
@@ -148,6 +151,7 @@ def create_app(
                 app.state.search_service,
                 settings.inbox_dir,
                 app.state.extraction_service if settings.extract_after_read else None,
+                stacks=app.state.stacks,
             )
             app.state.reading_queue.start()
 
@@ -217,5 +221,6 @@ def create_app(
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 # httpx protokolliert sonst jede einzelne Anfrage an Paperless
 logging.getLogger("httpx").setLevel(logging.WARNING)
+hide_secrets_in_access_log()
 
 app = create_app()

@@ -1,7 +1,7 @@
 # F04 Stapel in Dokumente trennen
 
 Freigabe: ja (Nutzer im Chat, 2026-12-27, samt Annahmen)
-Stand: geplant
+Stand: gebaut (2026-12-27), am Handy noch nicht angesehen
 Deckt ab: F04, F05
 
 ## Ziel
@@ -23,13 +23,14 @@ Die KI trennt selbst. Nur wo sie unsicher ist, sieht der Mensch die Seiten und v
 
 ## Fertig, wenn
 
-- [ ] Ein Teststapel aus mindestens 10 bekannten Dokumenten wird getrennt, das Ergebnis ist gezählt und dokumentiert
-      (richtige, fehlende und falsche Trennungen).
-- [ ] Ein mehrseitiger Brief mit „Seite 2 von 3“ bleibt zusammen.
-- [ ] Unsichere Stellen erscheinen unter „Prüfen“, vorher landet nichts davon in Paperless.
-- [ ] Trennen und Zusammenfügen geht mit Maus, Tastatur und auf dem Handy.
-- [ ] Auch ein schon abgelegtes Dokument lässt sich nachträglich teilen oder mit dem nächsten verbinden.
-- [ ] Ungültige Antwort der KI: Der Stapel wartet unter „Prüfen“, er wird nicht blind getrennt.
+- [x] Ein Teststapel aus mindestens 10 bekannten Dokumenten wird getrennt, das Ergebnis ist gezählt und dokumentiert
+      (richtige, fehlende und falsche Trennungen, siehe [messungen.md](../messungen.md), Abschnitt 11).
+- [x] Ein mehrseitiger Brief mit „Seite 2 von 3“ bleibt zusammen.
+- [x] Unsichere Stellen erscheinen unter „Prüfen“, vorher landet nichts davon in Paperless.
+- [ ] Trennen und Zusammenfügen geht mit Maus, Tastatur und auf dem Handy. Maus und Tastatur: Alles sind Knöpfe, mit
+      Tests belegt. Offen: Auf dem Handy hat es noch niemand angesehen.
+- [x] Auch ein schon abgelegtes Dokument lässt sich nachträglich teilen oder mit dem nächsten verbinden.
+- [x] Ungültige Antwort der KI: Der Stapel wartet unter „Prüfen“, er wird nicht blind getrennt.
 
 ## Annahmen
 

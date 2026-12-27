@@ -25,6 +25,7 @@ Browser (React)  ──/api──▶  PaperMind-Backend (FastAPI)  ──REST + 
 | `main.py` | Baut die App (`create_app`), Start/Stopp: Datenbank, Paperless-Client, Typen-Abgleich |
 | `config.py` | Einstellungen aus `backend/.env`, Token als `SecretStr` |
 | `errors.py` | Eigene Fehlerklassen und einheitliches Fehlerformat `{detail, code}` |
+| `inbox.py` | Eingang: Kopien aller angenommenen Dateien |
 | `document_types.py` | Die zwölf festen Dokumenttypen |
 | `web/` | Gemeinsames der Endpunkte: Zugriffsschutz (`access.py`), Abhängigkeiten (`deps.py`), Fehler als JSON (`error_handlers.py`), gebaute Oberfläche ausliefern (`ui.py`) |
 | `paperless/client.py` | Einziger Zugriff auf Paperless (httpx, feste API-Version 10) |
@@ -40,7 +41,8 @@ Browser (React)  ──/api──▶  PaperMind-Backend (FastAPI)  ──REST + 
 |---|---|
 | `scan_folder` | `watcher.py` (Ordner abfragen, annehmen, verschieben, Meldungen) |
 | `uploads` | `file_validation.py` (Endung, Dateisignatur, Größe), `intake.py` (Annahme, Duplikate, Wiederholen), `handover.py` (Übergabe an Paperless), `status.py` (Stand der Paperless-Aufgabe → eigener Status) |
-| `reading` | `reader.py` (Lesen über LM Studio), `reading_queue.py` (Warteschlange), `inbox.py` (Eingang) |
+| `reading` | `reader.py` (Lesen über LM Studio), `reading_queue.py` (Warteschlange) |
+| `splitting` | `detect.py` (wo beginnt ein Dokument: KI und Aussehen), `pages.py` (PDF teilen und verbinden, leere Seiten, Seitenbilder), `service.py` (Ablauf, Entscheidung des Menschen, „ersetzt“) |
 | `extraction` | `service.py` (Ablauf), `model.py`, `fields.py`, `text.py`, `values.py`, `result.py`, `deadlines.py` |
 | `search` | `service.py` (Indexieren, Vektor + Stichwort per RRF), `chunking.py` (`DoclingDocument` → Chunks), `embedding.py` (BGE-M3, lädt erst bei der ersten Suche), `reranking.py` |
 | `chat` | `service.py` (Antwort mit Quellen) |
@@ -52,7 +54,7 @@ Browser (React)  ──/api──▶  PaperMind-Backend (FastAPI)  ──REST + 
 | `document_types`, `tasks`, `stats`, `health` | nur Endpunkte und Formate |
 
 Wer wen benutzen darf, prüft `import-linter` (Verträge in `backend/pyproject.toml`): `main` → `features` → `web` →
-`paperless` und `db`. Zwischen den Themen: `scan_folder` → `uploads` → `reading` → `extraction` und `chat` → `search` → die übrigen.
+`paperless` und `db`. Zwischen den Themen: `scan_folder` → `uploads` → `reading` → `splitting` → `extraction` und `chat` → `search` → die übrigen.
 
 ### Zugriffsschutz (N04)
 
@@ -76,10 +78,25 @@ Ausnahmen stehen nur in der Liste `PUBLIC`. `tests/test_auth.py` ruft jede Route
    auch die Datei. Gescheiterte und in Paperless gelöschte Dokumente zählen nicht als Duplikat.
 3. `PaperlessHandover` (`handover.py`) übergibt alles mit Status `hochgeladen` an `POST /api/documents/post_document/` und
    merkt sich die Aufgaben-ID. Status: `wird_verarbeitet`. Der Endpunkt versucht es sofort, ein Hintergrundlauf holt nach.
-   Ist Paperless aus, bleibt der Upload auf `hochgeladen`. Lehnt es ab, steht er auf `fehler`, die Antwort ist 502.
+   Ist Paperless aus, gestört (5xx, höchstens eine Stunde) oder der Token falsch, bleibt der Upload auf `hochgeladen`. Lehnt
+   es die Datei selbst ab, steht er auf `fehler`, die Antwort ist 502.
    Riss die letzte Übergabe ab, sucht der Lauf zuerst deren Importaufgabe, damit nichts doppelt entsteht.
 4. `GET /api/uploads/{id}` fragt `GET /api/tasks/?task_id=…` ab. `success` → `fertig` mit
    Dokument-ID, `failure` → `fehler` mit der Meldung von Paperless.
+
+### Stapel trennen (F04)
+
+Eine Datei mit mehreren Seiten geht nicht sofort nach Paperless, sondern bekommt den Status `wird_getrennt`. Die
+Warteschlange liest sie und fragt `StackService` (`features/splitting/service.py`):
+
+1. `detect.py` lässt die KI je Seite entscheiden, ob ein neues Dokument beginnt, und prüft das unabhängig davon am Text
+   (Seitenzahl, Briefkopf, Anrede). Sicher ist eine Stelle nur, wenn beide dasselbe sagen.
+2. Ein Dokument: Der Upload geht unverändert weiter. Mehrere, alle sicher: Je Dokument entsteht ein eigener Upload mit
+   eigener PDF, der große steht auf `getrennt`. Unsicher oder unlesbare Antwort: `trennung_offen`, der Stapel wartet
+   unter „Prüfen“, nichts davon geht nach Paperless.
+3. Der gelesene Stapel liegt in der Tabelle `stapel`. Die Teile übernehmen daraus ihre Seiten und werden nicht neu gelesen.
+
+Leere Rückseiten bleiben beim Dokument davor. Teilen und Verbinden abgelegter Dokumente nutzt denselben Weg.
 
 ### Scan-Ordner (F01)
 
@@ -136,10 +153,10 @@ Einen Weg zurück gibt es nicht, dafür ist die Sicherung da. Sicherungen lösch
 | `hooks/` | `useDebouncedValue.ts` |
 | `lib/` | `apiClient.ts` (einzige Stelle mit `fetch`), Formate, `cn.ts`, gemeinsamer Schlüssel der Kennzahlen |
 
-Themen: `auth`, `dashboard`, `scans`, `uploads`, `documents`, `review`, `tasks`, `chat`, `persons`, `records`, `calendar`. Importiert wird über `@/` (= `src/`), im selben
+Themen: `auth`, `dashboard`, `scans`, `uploads`, `splitting`, `documents`, `review`, `tasks`, `chat`, `persons`, `records`, `calendar`. Importiert wird über `@/` (= `src/`), im selben
 Ordner über `./`. Erlaubt ist `app` → `features` → `components`, `hooks` → `lib`. Zwischen den Themen:
-`dashboard` → `uploads`, `tasks`, `scans`; `review` → `uploads`, `documents`, `tasks`, `records`, `persons`;
-`uploads` → `documents`; `documents` → `tasks`, `records`, `persons`; `records` → `persons`;
+`dashboard` → `uploads`, `tasks`, `scans`; `review` → `uploads`, `documents`, `tasks`, `records`, `persons`, `splitting`;
+`uploads` → `documents`; `documents` → `tasks`, `records`, `persons`, `splitting`; `records` → `persons`;
 `calendar` → `tasks`.
 oxlint sperrt alles andere (`frontend/.oxlintrc.json`).
 

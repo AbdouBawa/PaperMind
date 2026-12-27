@@ -79,6 +79,9 @@ def folder_problem(folder: Path) -> str | None:
         return f"Den Scan-Ordner {folder} gibt es nicht. Bitte anlegen oder SCAN_FOLDER in backend/.env berichtigen."
     if not os.access(folder, os.R_OK | os.W_OK | os.X_OK):
         return f"PaperMind darf im Scan-Ordner {folder} nicht lesen und schreiben."
+    for name in (DONE_FOLDER, FAILED_FOLDER):
+        if (folder / name).exists() and not (folder / name).is_dir():
+            return f"Im Scan-Ordner liegt eine Datei namens „{name}“. PaperMind braucht dort einen Unterordner."
     return None
 
 
@@ -144,9 +147,14 @@ class ScanFolder:
             return
         await asyncio.to_thread(self._finish_moves, folder)
         for path in await asyncio.to_thread(self._settled, folder):
-            file = await asyncio.to_thread(self._check, folder, path)
-            if file is not None:
-                await self._take(folder, path, file)
+            try:
+                file = await asyncio.to_thread(self._check, folder, path)
+                if file is not None:
+                    await self._take(folder, path, file)
+            except OSError as error:
+                # Eine Datei, die sich nicht verschieben lässt, hält die anderen nicht auf
+                logger.warning("Scan %s: später erneut (%s)", path.name, error)
+                self._seen.pop(path.name, None)
 
     # ------------------------------------------------------------ Fertig geschrieben?
 
@@ -178,6 +186,9 @@ class ScanFolder:
                 content = handle.read(self._max_bytes + 1)
             stat = path.stat()
         except FileNotFoundError:
+            return None
+        except PermissionError:
+            self._set_aside(folder, path, FAILED_FOLDER, ScanNoticeKind.FAILED, "PaperMind darf die Datei nicht lesen.")
             return None
         if (stat.st_size, stat.st_mtime_ns) != (seen.size, seen.modified):
             return None
@@ -223,9 +234,13 @@ class ScanFolder:
             uploads = UploadRepository(session)
             for upload in uploads.still_in_scan_folder():
                 path = folder / (upload.scan_file or "")
-                # Liegt inzwischen etwas anderes unter dem Namen, ist es eine neue Datei
-                if path.is_file() and hashlib.sha256(path.read_bytes()).hexdigest() == upload.checksum:
-                    path.rename(_free_path(folder / DONE_FOLDER, path.name))
+                try:
+                    # Liegt inzwischen etwas anderes unter dem Namen, ist es eine neue Datei
+                    if path.is_file() and hashlib.sha256(path.read_bytes()).hexdigest() == upload.checksum:
+                        path.rename(_free_path(folder / DONE_FOLDER, path.name))
+                except OSError as error:
+                    logger.warning("Scan %s bleibt vorerst liegen: %s", path.name, error)
+                    continue
                 upload.scan_file = None
                 uploads.save(upload)
 

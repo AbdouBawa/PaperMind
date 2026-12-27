@@ -286,3 +286,24 @@ Zeiträume. Werkzeug: `backend/tools/extraktion/termine.py`, Modell Gemma 4 26B-
   selben Tag nichts Weiteres verlangt, sonst ginge im Zweifel eine echte Frist verloren.
 - **Einschränkung:** zwölf kurze Briefe vom selben Autor wie der Test, sauberer Text. Während der Messung lief zeitweise
   noch andere Last auf dem Modell, die Zeiten sind ungefähr.
+
+## 11. Stapel trennen (2026-12-27, für F04)
+
+Zwei erfundene Stapel mit bekannter Lösung: einseitig 12 Dokumente auf 19 Seiten, beidseitig 5 Dokumente auf 12 Seiten mit
+leeren Rückseiten. Darin mehrseitige Briefe mit und ohne „Seite 2 von 3“, Anlagen und zwei Briefe desselben Absenders. Die
+Seiten wurden als Bild erzeugt und wirklich gelesen (LightOnOCR-3), entschieden hat Gemma 4 26B-A4B zusammen mit festen
+Merkmalen. Werkzeug: `backend/tools/trennen/messen.py --lesen`.
+
+| Stapel | Stellen | richtig | fehlend | falsch | unsicher (fragt den Menschen) | Zeit |
+|---|---|---|---|---|---|---|
+| einseitig | 18 | 17 | 0 | 0 | 1 | 103 s, davon 72 s Lesen |
+| beidseitig | 6 | 5 | 0 | 0 | 1 | 33 s, davon 24 s Lesen |
+| zusammen | 24 | 22 | 0 | 0 | 2 | |
+
+- Unsicher waren ein Kassenbon und ein Abfuhrkalender: beide ohne Briefkopf. Beide Stapel hätten also gewartet, weil eine
+  unsichere Stelle genügt.
+- Ein erster Lauf ist ungültig: Das Lesemodell war von Hand mit 8.192 statt der 65.536 Tokens geladen, die die App
+  nimmt, und las viele Seiten nicht. Dabei zeigte sich, dass ungelesene Seiten zum Menschen gehen und nichts falsch
+  getrennt wird.
+- **Einschränkung:** 24 Stellen sind wenig, die Stapel sind vom selben Autor wie der Test, und die Bilder sind sauber
+  gesetzt, ohne Schieflage, Flecken oder Handschrift eines echten Scans.

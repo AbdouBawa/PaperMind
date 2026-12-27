@@ -15,9 +15,10 @@ from app.db.repositories.extractions import ExtractionRepository
 from app.db.repositories.read_states import ReadStateRepository
 from app.db.repositories.uploads import UploadRepository
 from app.errors import NotFoundError, ValidationError
-from app.features.reading.inbox import Inbox
 from app.features.reading.reading_queue import ReadingQueue
+from app.features.splitting.pages import page_count
 from app.features.uploads.file_validation import ValidatedFile
+from app.inbox import Inbox
 
 
 @dataclass(frozen=True)
@@ -57,6 +58,9 @@ class Intake:
                 chosen_title=chosen_title,
                 scan_file=scan_file,
             )
+            if self._reading is not None and page_count(file.content, file.filename) > 1:
+                # Erst muss feststehen, wie viele Dokumente darin sind (F04)
+                upload.status = UploadStatus.SORTING.value
             # Festgeschrieben wird zuletzt: Gibt es den Eintrag, dann liegt auch die Datei im Eingang
             self._inbox.store(upload.id, file.filename, file.content)
             if self._reading is not None:
@@ -72,6 +76,8 @@ class Intake:
             upload = UploadRepository(session).get(upload_id)
             if upload is None:
                 raise NotFoundError(f"Upload {upload_id} gibt es nicht.")
+            if upload.status in (UploadStatus.TO_SPLIT.value, UploadStatus.SPLIT.value, UploadStatus.REPLACED.value):
+                raise ValidationError("Diese Datei wird nicht mehr selbst verarbeitet, nur ihre einzelnen Dokumente.")
             state = ReadStateRepository(session).get(upload_id)
             extraction = ExtractionRepository(session).get(upload_id)
             read_again = state is not None and state.status == ReadStatus.FAILED.value

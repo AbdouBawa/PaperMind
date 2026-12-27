@@ -13,6 +13,9 @@ type Check = [applies: (upload: Upload) => boolean, step: UploadState["step"], l
 
 /** Der erste Treffer zählt: erst Fehler, dann Warten auf einen Dienst, dann die laufende Arbeit. */
 const CHECKS: Check[] = [
+  [(u) => u.status === "trennung_offen", "waiting", "Trennung prüfen"],
+  [(u) => u.status === "getrennt", "done", "in Dokumente getrennt"],
+  [(u) => u.status === "ersetzt", "done", "ersetzt"],
   [(u) => u.status === "fehler", "failed", "Fehler", "error_text"],
   [(u) => u.read_status === "fehler", "failed", "nicht gelesen", "read_error"],
   [(u) => u.extract_status === "fehler", "failed", "nicht ausgewertet", "extract_error"],
@@ -27,6 +30,7 @@ const CHECKS: Check[] = [
   [(u) => u.read_status === "liest", "busy", "wird gelesen"],
   [(u) => u.read_status === "wartet", "busy", "wartet aufs Lesen"],
   [(u) => u.extract_status === "laeuft" || u.extract_status === "wartet", "busy", "wird ausgewertet"],
+  [(u) => u.status === "wird_getrennt", "busy", "wird getrennt"],
   [(u) => u.status !== "fertig", "busy", "wird abgelegt"],
 ];
 

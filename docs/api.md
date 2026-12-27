@@ -43,8 +43,10 @@ Schreibende Anfragen mit fremdem `Origin` bekommen immer 403 `foreign_origin`.
 
 Upload: `{id, filename, chosen_type, ai_type, status, error_text, paperless_task_id, paperless_doc_id, created_at, duplicate}`.
 `chosen_type` ist `null`, wenn der Mensch nichts gewählt hat. `hochgeladen` heißt: sicher im Eingang, wartet auf die Übergabe
-an Paperless. Ist Paperless aus, steht der Grund in `error_text`, und die Übergabe wird von selbst nachgeholt.
-Status: `hochgeladen`, `wird_verarbeitet`, `fertig`, `fehler`.
+an Paperless. Ist Paperless aus, gestört oder lehnt es den Token ab, steht der Grund in `error_text`, und die Übergabe wird von selbst nachgeholt.
+Status: `hochgeladen`, `wird_verarbeitet`, `fertig`, `fehler`. Bei mehrseitigen Dateien davor `wird_getrennt` und, wenn der
+Mensch entscheiden muss, `trennung_offen`. `getrennt`: Die Datei wurde in einzelne Uploads geteilt. `ersetzt`: Das Dokument
+wurde nachträglich geteilt oder verbunden, es gelten die neuen.
 Mehrere Dateien: ein Aufruf je Datei.
 
 ## Scan-Ordner (F01)
@@ -56,6 +58,21 @@ Mehrere Dateien: ein Aufruf je Datei.
 
 Meldung: `{id, filename, kind (vorhanden | fehler), text, paperless_doc_id, created_at}`. Fehler stehen da, solange die Datei
 in `fehler` liegt, „vorhanden“ 24 Stunden. Angenommene Dateien erscheinen als normale Uploads.
+
+## Stapel trennen (F04)
+
+| Methode | Pfad | Beschreibung |
+|---|---|---|
+| GET | `/stacks` | Stapel, die auf eine Entscheidung warten |
+| GET | `/stacks/{upload_id}` | Seiten eines Uploads, auch eines schon abgelegten |
+| GET | `/stacks/{upload_id}/pages/{seite}` | Bild einer Seite (JPEG) |
+| POST | `/stacks/{upload_id}/split` | `{starts: [3, 5]}`: Seiten, auf denen ein neues Dokument beginnt. Leer: Es bleibt ein Dokument |
+| POST | `/stacks/{upload_id}/merge` | `{with_upload_id}`: hängt ein zweites abgelegtes Dokument hinten an |
+
+Stapel: `{upload_id, filename, status, pages, blank, starts, next_id, next_filename}`. `starts`: `{page, new, sure, reason}` je
+Stelle, an der etwas beginnt oder beginnen könnte. `split` und `merge` antworten mit `{upload_ids}` der entstandenen Uploads.
+Bei abgelegten Dokumenten entstehen neue in Paperless, das alte bekommt `[ersetzt]` vor den Titel und wird nicht gelöscht.
+Die Musterbescheide lassen sich nicht teilen oder verbinden (403).
 
 ## Dokumente
 
@@ -76,7 +93,8 @@ Angabe“ steht am Ende. `groups` nennt die Gruppen der Seite in der Reihenfolge
 Typ, Absender und Datum gelten wie in PaperMind, sonst wie in Paperless (`docs/entscheidungen.md`, Nr. 33). Danach wird
 auch gefiltert.
 Liste: `{count, page, page_size, results, groups}`. Dokument: `{id, title, document_type,
-document_type_id, correspondent, created, added, mime_type, page_count, original_file_name}`.
+document_type_id, correspondent, person, upload_id, created, added, mime_type, page_count, original_file_name}`. `upload_id`
+ist `null`, wenn PaperMind das Dokument nicht selbst angenommen hat.
 
 ## Aufgaben
 

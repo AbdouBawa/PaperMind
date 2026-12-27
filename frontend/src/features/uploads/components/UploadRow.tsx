@@ -74,27 +74,11 @@ export function UploadRow({ item, typeOptions, onTypeChange, onRemove, onRetry }
           {phase === "verarbeitung" && (
             <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[0.867rem] text-muted">
               <StatusBadge status="wird_verarbeitet" />
-              {item.waitingReason
-                ? `${item.waitingReason} Die Datei ist gesichert und wird später von selbst übergeben.`
-                : "Paperless liest die Datei ein. Das dauert meist einige Sekunden."}
+              {progressText(item)}
             </p>
           )}
 
-          {phase === "fertig" && (
-            <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[0.867rem]">
-              <StatusBadge status="fertig" />
-              {item.documentId ? (
-                <Link
-                  to={`/dokumente/${item.documentId}`}
-                  className="text-accent underline underline-offset-4 hover:text-accent-strong"
-                >
-                  Dokument öffnen
-                </Link>
-              ) : (
-                <span className="text-muted">Importiert. Das Dokument steht in der Dokumentenliste.</span>
-              )}
-            </p>
-          )}
+          {phase === "fertig" && <FinishedLine item={item} />}
 
           {(phase === "verarbeitung" || phase === "fertig") && item.readStatus && (
             <ReadLine status={item.readStatus} error={item.readError} seconds={item.readSeconds} />
@@ -129,6 +113,42 @@ export function UploadRow({ item, typeOptions, onTypeChange, onRemove, onRetry }
         </div>
       )}
     </li>
+  );
+}
+
+function progressText(item: UploadItem): string {
+  if (item.split) return "Mehrere Seiten: Erst wird geprüft, wo ein neues Dokument beginnt, dann wird abgelegt.";
+  if (item.waitingReason) {
+    return `${item.waitingReason} Die Datei ist gesichert und wird später von selbst übergeben.`;
+  }
+  return "Paperless liest die Datei ein. Das dauert meist einige Sekunden.";
+}
+
+const LINK = "text-accent underline underline-offset-4 hover:text-accent-strong";
+
+/** Fertig heißt: abgelegt, oder die Datei ist in einzelne Dokumente aufgegangen. */
+function FinishedLine({ item }: { item: UploadItem }) {
+  let next = <span className="text-muted">Importiert. Das Dokument steht in der Dokumentenliste.</span>;
+  if (item.split === "trennung_offen") {
+    next = (
+      <Link to="/pruefen" className={LINK}>
+        Entscheiden, wo ein neues Dokument beginnt
+      </Link>
+    );
+  } else if (item.split) {
+    next = <span className="text-muted">Die einzelnen Dokumente stehen in der Übersicht.</span>;
+  } else if (item.documentId) {
+    next = (
+      <Link to={`/dokumente/${item.documentId}`} className={LINK}>
+        Dokument öffnen
+      </Link>
+    );
+  }
+  return (
+    <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[0.867rem]">
+      <StatusBadge status={item.split ?? "fertig"} />
+      {next}
+    </p>
   );
 }
 

@@ -155,8 +155,8 @@ def test_paperless_nicht_erreichbar_upload_bleibt_im_eingang_und_wartet(client, 
     assert body["paperless_task_id"] is None
 
 
-def test_fehler_von_paperless_ergibt_502_und_upload_bleibt_als_fehler(client, paperless_mock):
-    paperless_mock.post("/api/documents/post_document/").respond(500, text="Internal Server Error")
+def test_ablehnung_von_paperless_ergibt_502_und_upload_bleibt_als_fehler(client, paperless_mock):
+    paperless_mock.post("/api/documents/post_document/").respond(400, text="Bad Request")
 
     response = post_upload(client)
 
@@ -165,13 +165,13 @@ def test_fehler_von_paperless_ergibt_502_und_upload_bleibt_als_fehler(client, pa
     assert client.get("/api/uploads").json()[0]["status"] == "fehler"
 
 
-def test_abgelehnter_token_ergibt_502_ohne_token_in_der_antwort(client, paperless_mock):
+def test_abgelehnter_token_laesst_warten_ohne_token_in_der_antwort(client, paperless_mock):
     paperless_mock.post("/api/documents/post_document/").respond(401, json={"detail": "Invalid token."})
 
     response = post_upload(client)
 
-    assert response.status_code == 502
-    assert response.json()["code"] == "paperless_auth_failed"
+    assert response.status_code == 201
+    assert response.json()["status"] == "hochgeladen" and "API-Token" in response.json()["error_text"]
     assert TEST_TOKEN not in response.text
 
 

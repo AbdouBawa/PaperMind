@@ -104,9 +104,18 @@ it("meldet aussortierte und schon vorhandene Scans", async () => {
   expect(screen.getByText("1 Datei im Scan-Ordner wird geprüft")).toBeInTheDocument();
 });
 
-it("fragt nur nach, solange etwas läuft", async () => {
-  await show([upload()]);
-  const calls = vi.mocked(getScans).mock.calls.length + vi.mocked(getUploads).mock.calls.length;
+const calls = () => vi.mocked(getScans).mock.calls.length + vi.mocked(getUploads).mock.calls.length;
+
+it("fragt im Leerlauf nur nach, wenn ein Scan-Ordner überwacht wird, und dann gemächlich", async () => {
+  await show([upload()], { enabled: false });
+  const before = calls();
   await tick(30_000);
-  expect(vi.mocked(getScans).mock.calls.length + vi.mocked(getUploads).mock.calls.length).toBe(calls);
+  expect(calls()).toBe(before);
+});
+
+it("zeigt einen neuen Scan auf der offenen Seite ohne Neuladen", async () => {
+  await show([]);
+  vi.mocked(getUploads).mockResolvedValue([upload({ filename: "neu.pdf" })]);
+  await tick(10_000);
+  expect(screen.getByText("neu.pdf")).toBeInTheDocument();
 });

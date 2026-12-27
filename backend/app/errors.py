@@ -58,6 +58,10 @@ class PaperlessError(AppError):
     code = "paperless_error"
 
 
+class PaperlessServerError(PaperlessError):
+    """Paperless hat selbst eine Störung (Fehler 5xx). Später kann dieselbe Anfrage gelingen."""
+
+
 class PaperlessAuthError(PaperlessError):
     """Paperless lehnt den hinterlegten Token ab."""
 

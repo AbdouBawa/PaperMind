@@ -3,16 +3,21 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { getScans, retryScan } from "./api";
 
+/** Abstand im Leerlauf: Scans kommen ohne Zutun der Seite an. */
+export const SCAN_IDLE_MS = 10_000;
 const scansKey = ["scans"] as const;
 
-/** Stand des Scan-Ordners. Nachgefragt wird nur, solange dort Dateien liegen, sonst beim Zurückkehren zum Fenster. */
+/** Stand des Scan-Ordners. Liegt dort etwas, wird schnell nachgefragt, sonst gemächlich, damit Neues auffällt. */
 export const useScans = () =>
   useQuery({
     queryKey: scansKey,
     queryFn: getScans,
     refetchOnWindowFocus: true,
-    refetchInterval: (query) =>
-      query.state.fetchFailureCount < 3 && (query.state.data?.pending ?? 0) > 0 ? 2500 : false,
+    refetchInterval: (query) => {
+      const scans = query.state.data;
+      if (query.state.fetchFailureCount >= 3 || !scans?.enabled) return false;
+      return scans.pending > 0 ? 2500 : SCAN_IDLE_MS;
+    },
   });
 
 export function useRetryScan() {
