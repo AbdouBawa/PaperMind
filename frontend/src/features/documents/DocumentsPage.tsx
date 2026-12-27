@@ -9,7 +9,10 @@ import { useEffect, useEffectEvent, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { DatePicker } from "@/components/ui/DatePicker";
 import { Dropdown } from "@/components/ui/Dropdown";
-import { Button, FieldLabel, PageHeader, TextInput, buttonClass } from "@/components/ui/basics";
+import { PageHeader } from "@/components/ui/basics";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { staggerProps, useIntroOnce } from "@/components/ui/motion";
 import { EmptyState, ErrorState, LoadingState } from "@/components/ui/states";
 import { DocumentListItem } from "@/features/documents/components/DocumentListItem";
@@ -89,11 +92,6 @@ export function DocumentsPage() {
       <PageHeader
         title="Dokumente"
         description="Alles, was in Paperless liegt. Suche durchsucht Titel und erkannten Text."
-        actions={
-          <Link to="/hochladen" className={buttonClass("primary")}>
-            Hochladen
-          </Link>
-        }
       />
 
       <form
@@ -103,13 +101,13 @@ export function DocumentsPage() {
         className="mb-6 grid grid-cols-2 gap-x-3 gap-y-4 lg:grid-cols-[minmax(0,1fr)_11rem_9.5rem_9.5rem_14.5rem]"
       >
         <div className="col-span-2 lg:col-span-1">
-          <FieldLabel htmlFor="suche">Suche</FieldLabel>
+          <Label htmlFor="suche">Suche</Label>
           <div className="relative">
             <Search
               className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-faint"
               aria-hidden="true"
             />
-            <TextInput
+            <Input
               id="suche"
               type="search"
               placeholder="Titel oder Inhalt"
@@ -120,7 +118,7 @@ export function DocumentsPage() {
           </div>
         </div>
         <div className="col-span-2 sm:col-span-1">
-          <FieldLabel htmlFor="typ">Typ</FieldLabel>
+          <Label htmlFor="typ">Typ</Label>
           <Dropdown
             id="typ"
             label="Typ"
@@ -133,7 +131,7 @@ export function DocumentsPage() {
           />
         </div>
         <div>
-          <FieldLabel htmlFor="von">Datum von</FieldLabel>
+          <Label htmlFor="von">Datum von</Label>
           <DatePicker
             id="von"
             label="Datum von"
@@ -143,7 +141,7 @@ export function DocumentsPage() {
           />
         </div>
         <div>
-          <FieldLabel htmlFor="bis">Datum bis</FieldLabel>
+          <Label htmlFor="bis">Datum bis</Label>
           <DatePicker
             id="bis"
             label="Datum bis"
@@ -154,7 +152,7 @@ export function DocumentsPage() {
           />
         </div>
         <div className="col-span-2 sm:col-span-1">
-          <FieldLabel htmlFor="sortierung">Sortierung</FieldLabel>
+          <Label htmlFor="sortierung">Sortierung</Label>
           <Dropdown
             id="sortierung"
             label="Sortierung"
@@ -180,7 +178,7 @@ export function DocumentsPage() {
           <EmptyState
             title="Keine Treffer"
             action={
-              <Button size="sm" onClick={resetFilters}>
+              <Button variant="outline" size="sm" onClick={resetFilters}>
                 <X className="h-3.5 w-3.5" aria-hidden="true" />
                 Filter zurücksetzen
               </Button>
@@ -192,9 +190,9 @@ export function DocumentsPage() {
           <EmptyState
             title="Noch keine Dokumente"
             action={
-              <Link to="/hochladen" className={buttonClass("primary", "sm")}>
-                Erstes Dokument hochladen
-              </Link>
+              <Button asChild size="sm">
+                <Link to="/hochladen">Erstes Dokument hochladen</Link>
+              </Button>
             }
           >
             In Paperless liegt noch nichts.
@@ -270,7 +268,12 @@ export function DocumentsPage() {
                 {first}–{last} von {data.count}
               </p>
               <div className="flex items-center gap-2">
-                <Button size="sm" disabled={data.page <= 1} onClick={() => setParam("seite", String(data.page - 1))}>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  disabled={data.page <= 1}
+                  onClick={() => setParam("seite", String(data.page - 1))}
+                >
                   <ChevronLeft className="h-4 w-4" aria-hidden="true" />
                   Zurück
                 </Button>
@@ -278,6 +281,7 @@ export function DocumentsPage() {
                   {data.page} / {pageCount}
                 </span>
                 <Button
+                  variant="outline"
                   size="sm"
                   disabled={data.page >= pageCount}
                   onClick={() => setParam("seite", String(data.page + 1))}

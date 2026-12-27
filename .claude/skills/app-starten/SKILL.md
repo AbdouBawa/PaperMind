@@ -12,7 +12,7 @@ Drei Dienste, in dieser Reihenfolge. Befehle für Backend und Oberfläche stehen
 2. **Backend** auf Port 8001. Prüfen: `curl -s http://127.0.0.1:8001/api/health` zeigt `"reachable":true`.
 3. **Oberfläche** auf Port 5174. In Claude Code die Vorschau aus `.claude/launch.json` nutzen.
 
-Seiten: `/`, `/hochladen`, `/dokumente`, `/dokumente/<id>`, `/pruefen`, `/chat`.
+Seiten: `/`, `/hochladen`, `/dokumente`, `/dokumente/<id>`, `/pruefen`, `/kalender`, `/chat`, `/einstellungen`.
 
 ## Ausprobieren
 

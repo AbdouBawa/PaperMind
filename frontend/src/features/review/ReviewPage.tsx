@@ -5,7 +5,6 @@
  */
 
 import { LoaderCircle } from "lucide-react";
-import { useEffect, useRef } from "react";
 import { PageHeader } from "@/components/ui/basics";
 import { EmptyState, ErrorState, LoadingState } from "@/components/ui/states";
 import { ReviewQueue } from "@/features/review/components/ReviewQueue";
@@ -20,12 +19,6 @@ export function ReviewPage() {
   const uploads = useUploads(20);
   // Zeitpunkt der letzten Abfrage statt der Uhr: Beim Zeichnen darf sich der Wert nicht von selbst ändern
   const busy = uploads.data?.filter((upload) => isRecentlyBusy(upload, uploads.dataUpdatedAt)).length ?? 0;
-  const lastBusy = useRef(busy);
-  useEffect(() => {
-    // Eine Auswertung ist fertig geworden: Prüfliste neu laden
-    if (busy < lastBusy.current) void review.refetch();
-    lastBusy.current = busy;
-  }, [busy, review]);
   const busyNote =
     busy > 0 ? (
       <p role="status" className="mb-6 flex items-center gap-1.5 text-[0.867rem] text-warn">

@@ -93,7 +93,7 @@ tests/test_uploads.py::test_upload_grenzen_fuer_die_oberflaeche PASSED
 ============================== 58 passed in 1.34s ==============================
 ```
 
-### Frontend: 61 Tests, alle grün (Stand 2026-12-27, die Liste unten ist von Meilenstein 1, auch bei den Pfaden)
+### Frontend: 64 Tests, alle grün (Stand 2026-12-27, die Liste unten ist von Meilenstein 1, auch bei den Pfaden)
 
 Neu: Typfeld der Prüfansicht ist eine feste Auswahl (kein freier Text), Grenzen fürs Nachfragen (`features/uploads/polling.test.ts`).
 
@@ -220,12 +220,15 @@ Checkliste für den Durchgang (Ergebnis bitte hier eintragen):
 - [ ] **Detail:** PDF-Vorschau links, Metadaten rechts. Titel ändern (Stift), Typ ändern,
       „Original herunterladen“. Nur an Testdokumenten ändern, nicht an den vier Musterbescheiden.
 - [ ] **Detail, Aufgaben:** Aufgabe zum Dokument anlegen, abhaken, löschen.
-- [ ] **Dashboard:** Aufgaben mit Frist gestern, in drei Tagen und in einem Monat anlegen →
-      rot, gelb, neutral. Kennzahlen zählen mit. „Zuletzt hochgeladen“ zeigt den Status.
+- [ ] **Übersicht:** Aufgaben mit Frist gestern, in drei Tagen und in einem Monat anlegen →
+      rot, gelb, neutral. Kennzahlen zählen mit. „Neu angekommen“ zeigt den Status,
+      „Wird gerade gelesen“ erscheint nur, solange etwas läuft.
 - [ ] **Prüfen:** Tab springt zwischen den unsicheren Feldern, Enter übernimmt, E ändert,
       Entf verwirft. „Alle grünen übernehmen“. „In Kalender“ zeigt den Attrappen-Hinweis.
 - [ ] **Chat:** Frage stellen → Antwort mit Quellen `[n]`; Umschalter „Suchen“ zeigt Treffer mit Dokument und Seite.
 - [ ] **Prüfen:** Neuer Upload erscheint nach „Ausgewertet“ von selbst; Typ ändern bietet nur die 12 Typen an.
+- [ ] **Reiter „Prüfen“:** Die Zahl stimmt mit „Zu prüfen (n)“ überein und verschwindet, wenn alles entschieden ist.
+- [ ] **Einstellungen (Zahnrad):** anderes Modell wählen, auswerfen, „Jetzt laden“ (LM Studio an).
 - [ ] **Smartphone-Breite:** Fenster schmal ziehen (unter 768 px) → Leiste unten, Tabellen
       werden zu Listen.
 - [ ] **Tastatur:** Mit Tab durch eine Seite, Fokusrahmen überall sichtbar.

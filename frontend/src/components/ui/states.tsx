@@ -4,7 +4,8 @@ import { AlertTriangle, LoaderCircle, RotateCw } from "lucide-react";
 import type { ReactNode } from "react";
 import { errorMessage } from "@/lib/apiClient";
 import { cn } from "@/lib/cn";
-import { Button } from "./basics";
+import { Alert, AlertDescription, AlertTitle } from "./alert";
+import { Button } from "./button";
 
 export function LoadingState({ label = "Wird geladen", className }: { label?: string; className?: string }) {
   return (
@@ -24,19 +25,19 @@ interface ErrorStateProps {
 
 export function ErrorState({ error, title = "Das hat nicht geklappt", onRetry, className }: ErrorStateProps) {
   return (
-    <div role="alert" className={cn("rounded-lg border-l-2 border-danger bg-danger-soft px-4 py-4", className)}>
-      <p className="flex items-center gap-2 font-medium text-danger">
+    <Alert className={cn("py-4", className)}>
+      <AlertTitle>
         <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden="true" />
         {title}
-      </p>
-      <p className="mt-1 text-[0.933rem] text-ink">{errorMessage(error)}</p>
+      </AlertTitle>
+      <AlertDescription>{errorMessage(error)}</AlertDescription>
       {onRetry && (
-        <Button size="sm" className="mt-3" onClick={onRetry}>
+        <Button variant="outline" size="sm" className="mt-3" onClick={onRetry}>
           <RotateCw className="h-3.5 w-3.5" aria-hidden="true" />
           Erneut versuchen
         </Button>
       )}
-    </div>
+    </Alert>
   );
 }
 

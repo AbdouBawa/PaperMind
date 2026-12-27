@@ -1,7 +1,8 @@
 import { useMutation } from "@tanstack/react-query";
 import { SendHorizontal } from "lucide-react";
 import { type FormEvent, useState } from "react";
-import { Button, TextInput } from "@/components/ui/basics";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { ErrorState, LoadingState } from "@/components/ui/states";
 import { askDocuments } from "@/features/chat/api";
 import type { ChatAnswer } from "@/features/chat/types";
@@ -32,14 +33,14 @@ export function AskPanel() {
   return (
     <section className="max-w-3xl" aria-label="Fragen an die Dokumente">
       <form className="flex items-center gap-2" onSubmit={submit}>
-        <TextInput
+        <Input
           aria-label="Frage an die Dokumente"
           placeholder="Frage stellen, z. B. Bis wann muss ich zahlen?"
           value={question}
           maxLength={500}
           onChange={(event) => setQuestion(event.target.value)}
         />
-        <Button type="submit" variant="primary" aria-label="Fragen" disabled={!question.trim() || ask.isPending}>
+        <Button type="submit" aria-label="Fragen" disabled={!question.trim() || ask.isPending}>
           <SendHorizontal className="h-4 w-4" aria-hidden="true" />
           <span className="hidden sm:inline">Fragen</span>
         </Button>

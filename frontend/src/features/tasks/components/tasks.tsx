@@ -12,7 +12,11 @@ import { DatePicker } from "@/components/ui/DatePicker";
 import { Dropdown, type DropdownOption } from "@/components/ui/Dropdown";
 import { staggerProps } from "@/components/ui/motion";
 import { ErrorState } from "@/components/ui/states";
-import { Button, FieldLabel, IconButton, TextInput } from "@/components/ui/basics";
+import { IconButton } from "@/components/ui/basics";
+import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 
 const PRIORITY_OPTIONS: DropdownOption<TaskPriority>[] = [
   { value: "niedrig", label: "niedrig" },
@@ -54,13 +58,12 @@ export function TaskRow({ task, today, showDocumentLink = true, onToggle, onDele
         )}
         aria-hidden="true"
       />
-      <input
+      <Checkbox
         id={checkboxId}
-        type="checkbox"
         checked={done}
         disabled={busy}
-        onChange={() => onToggle(task)}
-        className="mt-1 h-4 w-4 shrink-0 cursor-pointer accent-(--pm-accent)"
+        onCheckedChange={() => onToggle(task)}
+        className="mt-1"
       />
       <div className="min-w-0 flex-1">
         <label
@@ -171,8 +174,8 @@ export function TaskForm({ documentId }: { documentId?: number }) {
     <form onSubmit={onSubmit} className="mt-4" aria-label="Aufgabe anlegen">
       <div className="grid grid-cols-2 items-end gap-3 sm:grid-cols-[minmax(0,1fr)_9.5rem_7.5rem_auto]">
         <div className="col-span-2 sm:col-span-1">
-          <FieldLabel htmlFor={`${formId}-text`}>Neue Aufgabe</FieldLabel>
-          <TextInput
+          <Label htmlFor={`${formId}-text`}>Neue Aufgabe</Label>
+          <Input
             id={`${formId}-text`}
             value={description}
             maxLength={500}
@@ -181,11 +184,11 @@ export function TaskForm({ documentId }: { documentId?: number }) {
           />
         </div>
         <div>
-          <FieldLabel htmlFor={`${formId}-frist`}>Fällig am</FieldLabel>
+          <Label htmlFor={`${formId}-frist`}>Fällig am</Label>
           <DatePicker id={`${formId}-frist`} label="Fällig am" value={dueDate} onChange={setDueDate} />
         </div>
         <div>
-          <FieldLabel htmlFor={`${formId}-prio`}>Priorität</FieldLabel>
+          <Label htmlFor={`${formId}-prio`}>Priorität</Label>
           <Dropdown
             id={`${formId}-prio`}
             label="Priorität"
@@ -194,7 +197,12 @@ export function TaskForm({ documentId }: { documentId?: number }) {
             onChange={setPriority}
           />
         </div>
-        <Button type="submit" className="col-span-2 sm:col-span-1" disabled={!description.trim() || create.isPending}>
+        <Button
+          variant="outline"
+          type="submit"
+          className="col-span-2 sm:col-span-1"
+          disabled={!description.trim() || create.isPending}
+        >
           <Plus className="h-4 w-4" aria-hidden="true" />
           Anlegen
         </Button>

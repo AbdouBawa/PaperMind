@@ -1,7 +1,8 @@
 import { useMutation } from "@tanstack/react-query";
 import { Search } from "lucide-react";
 import { type FormEvent, useState } from "react";
-import { Button, TextInput } from "@/components/ui/basics";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { EmptyState, ErrorState, LoadingState } from "@/components/ui/states";
 import { searchDocuments } from "@/features/chat/api";
 import { HitItem } from "./HitItem";
@@ -18,7 +19,7 @@ export function SearchPanel() {
   return (
     <section className="max-w-3xl" aria-label="Suche in den Dokumenten">
       <form className="flex items-center gap-2" onSubmit={submit}>
-        <TextInput
+        <Input
           type="search"
           aria-label="Suchbegriff"
           placeholder="Stichwort oder Frage, z. B. Kündigungsfrist"
@@ -26,7 +27,7 @@ export function SearchPanel() {
           maxLength={500}
           onChange={(event) => setQuery(event.target.value)}
         />
-        <Button type="submit" variant="primary" aria-label="Suchen" disabled={!query.trim() || search.isPending}>
+        <Button type="submit" aria-label="Suchen" disabled={!query.trim() || search.isPending}>
           <Search className="h-4 w-4" aria-hidden="true" />
           <span className="hidden sm:inline">Suchen</span>
         </Button>

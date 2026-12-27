@@ -88,3 +88,16 @@ Ein helles Schema ist als zweiter Variablensatz vorbereitet (`data-theme="light"
   Nicht ausgewertet“. Nach 15 Minuten ohne Änderung hört die Seite auf nachzufragen und sagt das.
 - Detailansicht: „Im Chat befragen“ führt zur Chat-Seite (fragt alle Dokumente, nicht nur dieses).
 - Nur teilweise im Browser angesehen (Screenshots des Nutzers bei Desktop-Breite). 375 px nicht geprüft.
+
+## Seitenaufbau und Bausteine (U01, 2026-12-27)
+
+- Reiter: Übersicht (Himmel), Dokumente (Sand), Prüfen (Rosé, mit Zahl), Kalender (Mint), Chat (Flieder). Seiten ohne
+  Reiter (Hochladen, Einstellungen, 404) bekommen Mint.
+- „Hochladen“ und das Zahnrad stehen im Kopf auf dem dunklen Grund, deshalb ohne eigenen Knopf auf den Seiten. Am Handy
+  rutscht der Verbindungsstatus in eine zweite Zeile.
+- Übersicht: zuerst Aufgaben, dann „Wird gerade gelesen“ (nur wenn etwas läuft) und „Neu angekommen“, zuletzt die Kennzahlen.
+- Knöpfe, Felder, Auswahllisten, Kalenderfeld, Kästchen, Meldungen und Umschalter kommen aus shadcn (Radix), eingefärbt
+  mit den Namen aus `index.css`. shadcn-Namen bedeuten bei uns anderes: `muted` ist eine Textfarbe, `accent` das Dunkelgrün
+  der Hauptknöpfe. Neue Bausteine deshalb mit `npx shadcn view <name>` ansehen und die Klassen umschreiben, kein `shadcn init`.
+- Im Browser angesehen bei 1280 und 375 px, ohne seitliches Scrollen. Dokumente, Detailseite und Modellwahl nur ohne
+  echte Daten.

@@ -1,6 +1,7 @@
 import { Check, Pencil, X } from "lucide-react";
 import { type FormEvent, useState } from "react";
-import { IconButton, TextInput } from "@/components/ui/basics";
+import { IconButton } from "@/components/ui/basics";
+import { Input } from "@/components/ui/input";
 
 interface TitleEditorProps {
   title: string;
@@ -49,7 +50,7 @@ export function TitleEditor({ title, saving, onSave }: TitleEditorProps) {
   }
   return (
     <form onSubmit={(event) => void submit(event)} className="mb-8 flex items-center gap-2 border-b border-line pb-6">
-      <TextInput
+      <Input
         autoFocus
         aria-label="Titel"
         value={draft}

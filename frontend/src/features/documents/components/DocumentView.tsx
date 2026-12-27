@@ -2,7 +2,7 @@ import { Download, ExternalLink, MessageSquare } from "lucide-react";
 import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { TypeSelect } from "@/components/ui/TypeSelect";
-import { buttonClass } from "@/components/ui/basics";
+import { Button } from "@/components/ui/button";
 import { ErrorState } from "@/components/ui/states";
 import { documentDownloadUrl, documentFileUrl } from "@/features/documents/api";
 import { useDocumentTypes, useUpdateDocument } from "@/features/documents/queries";
@@ -84,14 +84,18 @@ export function DocumentView({ document }: { document: DocumentItem }) {
           </dl>
 
           <div className="mt-6 flex flex-col gap-2">
-            <a href={documentDownloadUrl(document.id)} download className={buttonClass("primary")}>
-              <Download className="h-4 w-4" aria-hidden="true" />
-              Original herunterladen
-            </a>
-            <Link to="/chat" className={buttonClass("secondary")}>
-              <MessageSquare className="h-4 w-4" aria-hidden="true" />
-              Im Chat befragen
-            </Link>
+            <Button asChild>
+              <a href={documentDownloadUrl(document.id)} download>
+                <Download className="h-4 w-4" aria-hidden="true" />
+                Original herunterladen
+              </a>
+            </Button>
+            <Button asChild variant="outline">
+              <Link to="/chat">
+                <MessageSquare className="h-4 w-4" aria-hidden="true" />
+                Im Chat befragen
+              </Link>
+            </Button>
             <p className="text-[0.8rem] text-faint">Der Chat fragt alle Dokumente, nicht nur dieses.</p>
           </div>
         </aside>

@@ -70,7 +70,7 @@ npm run check
 ```
 
 Prüft in etwa 10 Sekunden alles: Regeln (oxlint, Ruff), Formatierung, Typen (tsc, mypy), Schichten des Backends
-(import-linter), 192 Backend-Tests, 61 Frontend-Tests und den Build. Die Tests nutzen unechte Modelle und ein simuliertes
+(import-linter), 192 Backend-Tests, 64 Frontend-Tests und den Build. Die Tests nutzen unechte Modelle und ein simuliertes
 Paperless. Dasselbe Skript läuft vor jedem Commit (ohne Tests) und Push und danach auf GitHub. Der Lauf gegen die echte
 Instanz steht in [docs/tests.md](docs/tests.md).
 
@@ -124,8 +124,9 @@ Paperless-Token und reicht auch Vorschau und Download durch. Mehr dazu:
   Sortierung, Blättern.
 - **Detail:** Vorschau, Metadaten, Titel und Typ ändern (schreibt nach Paperless),
   Original herunterladen, Aufgaben zum Dokument.
-- **Dashboard:** Kennzahlen aus echten Daten, Aufgaben nach Fälligkeit mit Farben,
-  zuletzt hochgeladene Dateien.
+- **Übersicht:** Aufgaben nach Fälligkeit mit Farben, was gerade gelesen wird, neu angekommene Dateien, Kennzahlen.
+- **Aufbau:** fünf Reiter (Übersicht, Dokumente, Prüfen mit Zahl, Kalender, Chat), „Hochladen“ und Einstellungen
+  (Modellwahl) stehen auf jeder Seite im Kopf.
 - **Aufgaben:** anlegen, abhaken, löschen (eigene Datenbank).
 - **Lesen nach dem Upload (M2):** Die Datei bleibt im Eingang (`backend/data/eingang/`), ein Hintergrund-Thread liest sie
   mit LightOnOCR-3 0.8B (Docling, LM Studio) und macht sie durchsuchbar. Die Upload-Seite zeigt „Wird gelesen“ und
@@ -146,7 +147,8 @@ Paperless-Token und reicht auch Vorschau und Download durch. Mehr dazu:
 
 ## Was nur Attrappe ist
 
-- **Prüfen speichert nicht:** Übernehmen, Ändern und Verwerfen gelten nur, solange die Seite offen ist, und ändern
+- **Kalender:** nur eine Seite mit Hinweis (geplant in `docs/features/W02-kalender.md`).
+- **Prüfen speichert nicht:** Übernehmen, Ändern und Verwerfen gelten nur bis zum Neuladen der App und ändern
   nichts in Paperless. „In Kalender“ zeigt nur einen Hinweis.
 - **„Im Chat befragen“** auf der Detailseite öffnet nur die Chat-Seite; der Chat fragt alle Dokumente, nicht nur dieses.
 - **Zusammenfassung** auf der Detailseite: leer (die KI erzeugt sie schon, angezeigt wird sie nur auf der Prüfen-Seite).
@@ -156,7 +158,7 @@ Paperless-Token und reicht auch Vorschau und Download durch. Mehr dazu:
 
 ## Bekannte Einschränkungen
 
-- **Modellwahl nur bis zum Neustart.** Das im Chat gewählte Modell wird nicht gespeichert. Auswerfen (Knopf, `npm stop`, Leerlauf) entlädt auch das Lese-Modell; LM Studio lädt es beim nächsten Upload von selbst wieder (nur wenn dort „Just-in-Time-Laden“ an ist). Sind `CHAT_MODEL` und `EXTRACTION_MODEL` verschieden eingestellt, zeigt die Auswahl bis zur ersten Wahl nur das Chat-Modell.
+- **Modellwahl nur bis zum Neustart.** Das in den Einstellungen gewählte Modell wird nicht gespeichert. Auswerfen (Knopf, `npm stop`, Leerlauf) entlädt auch das Lese-Modell; LM Studio lädt es beim nächsten Upload von selbst wieder (nur wenn dort „Just-in-Time-Laden“ an ist). Sind `CHAT_MODEL` und `EXTRACTION_MODEL` verschieden eingestellt, zeigt die Auswahl bis zur ersten Wahl nur das Chat-Modell.
 - **Auswertung nur für neue Uploads.** Dokumente, die nur in Paperless liegen (z. B. die Musterbescheide), haben keine
   Auswertung. Der Absender in der Dokumentliste stammt weiter aus Paperless.
 - **Fristen ohne Feiertage.** Wochenenden werden berücksichtigt, Feiertage nicht. Regeln mit anderem Bezug

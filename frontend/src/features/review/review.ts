@@ -75,6 +75,16 @@ export type Decision =
 
 export const OPEN: Decision = { art: "offen" };
 
+/** Entscheidungen je Dokument und Feld */
+export type Decisions = Partial<Record<string, Partial<Record<string, Decision>>>>;
+
+/** Dokumente, bei denen noch mindestens ein Feld offen ist. */
+export function countPending(queue: ReviewDocument[], decisions: Decisions): number {
+  return queue.filter((document) =>
+    document.felder.some((field) => (decisions[document.id]?.[field.key] ?? OPEN).art === "offen"),
+  ).length;
+}
+
 export function formatConfidence(konfidenz: number): string {
   return `${Math.round(konfidenz * 100)} %`;
 }

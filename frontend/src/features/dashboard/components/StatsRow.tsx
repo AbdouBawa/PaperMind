@@ -1,3 +1,4 @@
+import { SectionTitle } from "@/components/ui/basics";
 import { ErrorState, LoadingState } from "@/components/ui/states";
 import { useStats } from "@/features/dashboard/queries";
 import type { Stats } from "@/features/dashboard/types";
@@ -36,6 +37,7 @@ export function StatsRow() {
   const data: Stats = stats.data;
   return (
     <section aria-label="Kennzahlen">
+      <SectionTitle>Kennzahlen</SectionTitle>
       <dl className="grid sm:grid-cols-3">
         <Figure
           label="Überfällig"

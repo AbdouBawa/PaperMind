@@ -27,8 +27,8 @@ Zustände wie „Fertig“ oder „Fehlgeschlagen“ lassen sich per Playwright-
 - **Grund** `#10201A` mit feiner heller Diagonalfaser nur auf dem Grund. **Karte** je Seite eine Farbe
   (`.tone-*`), Radius 14, Schatten, Innenabstand 50 (Handy 20), darin die **Naht** (gestrichelt, Ton in Ton).
 - **Reiter** oben (Handy: Leiste unten), je Seite eine Farbe, aktiver Reiter höher und fett:
-  Dashboard Himmel, Hochladen Mint, Dokumente Sand, Prüfen Rosé, Chat Flieder. Unterseiten gehören zu ihrem Reiter,
-  unbekannte Seiten (404) bekommen Mint. Zuordnung nur in `Layout.tsx`.
+  Übersicht Himmel, Dokumente Sand, Prüfen Rosé, Kalender Mint, Chat Flieder. Unterseiten gehören zu ihrem Reiter,
+  Seiten ohne Reiter (Hochladen, Einstellungen, 404) bekommen Mint. Zuordnung nur in `Layout.tsx`.
 - **Schrift:** Überschriften Lora 500, alles andere Figtree. Grundschrift 16 px, Meta nie unter 12 px.
 - **Knöpfe:** Hauptknopf dunkelgrün gefüllt (`accent`), Höhe 44. Felder halbtransparent weiß, Rand `line-strong`.
 - **Status auf der Karte:** nur `ok`, `warn`, `danger` (dunkle Werte), immer mit Text oder Symbol.
@@ -37,7 +37,8 @@ Zustände wie „Fertig“ oder „Fehlgeschlagen“ lassen sich per Playwright-
 ## Regeln
 
 - Keine Hex-Farben in Seiten, nur Variablen und Tailwind-Namen aus `index.css`. Wiederholt sich ein
-  Muster zum dritten Mal, wird es ein Baustein in `components/ui/basics.tsx`. Nicht anfassen: `api.ts`, `queries.ts`, `hooks/`, `lib/`, Backend.
+  Muster zum dritten Mal, wird es ein Baustein in `components/ui/`. Knöpfe, Felder, Auswahl, Meldungen kommen aus den
+  shadcn-Bausteinen dort, nicht von Hand (siehe `docs/design.md`, Abschnitt U01). Nicht anfassen: `api.ts`, `queries.ts`, `hooks/`, `lib/`, Backend.
 - Tailwind verwirft unbekannte Klassen stumm. Nach dem Entfernen oder Umbenennen eines Tokens mit
   `/usr/bin/grep` suchen, ein grüner Build beweist nichts.
 - Nicht verwenden: Schraffur auf der Karte, kräftige Naht, GROSSBUCHSTABEN-Beschriftungen, Verläufe,

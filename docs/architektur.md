@@ -92,9 +92,9 @@ gibt es noch nicht, siehe „Bekannte Einschränkungen“ im README.
 
 | Ordner | Inhalt |
 |---|---|
-| `app/` | `App.tsx` (Adressen), `Layout.tsx`, `NotFoundPage.tsx`, `health.ts` |
+| `app/` | `App.tsx` (Adressen), `Layout.tsx` (Reiter), `Header.tsx` (Hochladen, Einstellungen), `SettingsPage.tsx`, `CalendarPage.tsx`, `NotFoundPage.tsx`, `health.ts` |
 | `features/<thema>/` | Je Thema ein Ordner: Seite, `api.ts` (Aufrufe), `types.ts`, `queries.ts` (TanStack Query), `components/`, eigene Logik |
-| `components/ui/` | Grundbausteine (`basics.tsx`), Zustände, Datumsfeld, Auswahllisten |
+| `components/ui/` | Bausteine aus shadcn (klein geschrieben: `button.tsx`, `select.tsx` …) und daraus Zusammengesetztes (`DatePicker.tsx`, `TypeSelect.tsx`, `Dropdown.tsx`, `states.tsx`, `basics.tsx`) |
 | `hooks/` | `useDebouncedValue.ts` |
 | `lib/` | `apiClient.ts` (einzige Stelle mit `fetch`), Formate, `cn.ts`, gemeinsamer Schlüssel der Kennzahlen |
 
@@ -102,6 +102,9 @@ Themen: `dashboard`, `uploads`, `documents`, `review`, `tasks`, `chat`. Importie
 Ordner über `./`. Erlaubt ist `app` → `features` → `components`, `hooks` → `lib`. Zwischen den Themen:
 `dashboard` → `uploads`, `tasks`; `review` → `uploads`, `documents`, `tasks`; `uploads` → `documents`; `documents` → `tasks`.
 oxlint sperrt alles andere (`frontend/.oxlintrc.json`).
+
+Die Entscheidungen aus „Prüfen“ liegen über den Seiten (`features/review/decisions.tsx`), damit der Reiter dieselbe Zahl
+zeigt wie die Seite (`usePendingReviews.ts`). Gespeichert werden sie noch nicht.
 
 Der Vite-Dev-Server leitet `/api` an `127.0.0.1:8001` weiter. Dadurch braucht das Backend
 keine CORS-Freigaben.

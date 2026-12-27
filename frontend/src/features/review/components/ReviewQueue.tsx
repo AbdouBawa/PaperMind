@@ -1,22 +1,29 @@
 import { CalendarPlus, CheckCheck, ChevronLeft, ChevronRight } from "lucide-react";
 import { type ReactNode, useMemo, useRef, useState } from "react";
-import { Button, PageHeader, SectionTitle } from "@/components/ui/basics";
+import { PageHeader, SectionTitle } from "@/components/ui/basics";
+import { Button } from "@/components/ui/button";
 import { useDocumentTypes } from "@/features/documents/queries";
-import { type Decision, OPEN, type ReviewDocument, ampelFor, sortByAttention } from "@/features/review/review";
+import { useReviewDecisions } from "@/features/review/decisions";
+import {
+  type Decision,
+  OPEN,
+  type ReviewDocument,
+  ampelFor,
+  countPending,
+  sortByAttention,
+} from "@/features/review/review";
 import { URGENCY_TEXT_CLASS, dueLabel, dueUrgency } from "@/features/tasks/due";
 import { cn } from "@/lib/cn";
 import { formatDate } from "@/lib/format";
 import { OriginalPreview } from "./OriginalPreview";
 import { ReviewFieldRow } from "./ReviewFieldRow";
 
-type Decisions = Partial<Record<string, Partial<Record<string, Decision>>>>;
-
 export function ReviewQueue({ queue, note }: { queue: ReviewDocument[]; note: ReactNode }) {
   // Position über die ID merken, nicht über den Index: neue Auswertungen kommen vorne dazu
   const [currentId, setCurrentId] = useState<string>(() => queue[0].id);
   const found = queue.findIndex((document) => document.id === currentId);
   const index = found === -1 ? 0 : found;
-  const [decisions, setDecisions] = useState<Decisions>({});
+  const { decisions, setDecisions } = useReviewDecisions();
   const [calendarNote, setCalendarNote] = useState<string | null>(null);
   const rowRefs = useRef(new Map<string, HTMLDivElement>());
   // Der Dokumenttyp ist eine feste Auswahl, kein freier Text
@@ -33,10 +40,6 @@ export function ReviewQueue({ queue, note }: { queue: ReviewDocument[]; note: Re
   const safe = sorted.filter((field) => ampelFor(field) === "gruen");
   const openSafe = safe.filter((field) => decisionFor(field.key).art === "offen");
   const openCount = current.felder.filter((field) => decisionFor(field.key).art === "offen").length;
-  // „Zu prüfen“ zählt Dokumente, bei denen noch mindestens ein Feld offen ist
-  const pendingDocuments = queue.filter((document) =>
-    document.felder.some((field) => (decisions[document.id]?.[field.key] ?? OPEN).art === "offen"),
-  ).length;
 
   function decide(key: string, decision: Decision) {
     setDecisions((all) => ({ ...all, [current.id]: { ...all[current.id], [key]: decision } }));
@@ -71,18 +74,18 @@ export function ReviewQueue({ queue, note }: { queue: ReviewDocument[]; note: Re
   return (
     <>
       <PageHeader
-        title={`Zu prüfen (${pendingDocuments})`}
+        title={`Zu prüfen (${countPending(queue, decisions)})`}
         description="Erkannte Angaben kontrollieren, bevor sie ins Archiv geschrieben werden."
         actions={
           <>
-            <Button size="sm" disabled={index === 0} onClick={() => go(-1)}>
+            <Button variant="outline" size="sm" disabled={index === 0} onClick={() => go(-1)}>
               <ChevronLeft className="h-4 w-4" aria-hidden="true" />
               Vorheriges
             </Button>
             <span className="num px-1 text-[0.867rem] text-muted">
               {index + 1} / {queue.length}
             </span>
-            <Button size="sm" disabled={index === queue.length - 1} onClick={() => go(1)}>
+            <Button variant="outline" size="sm" disabled={index === queue.length - 1} onClick={() => go(1)}>
               Nächstes
               <ChevronRight className="h-4 w-4" aria-hidden="true" />
             </Button>
@@ -155,7 +158,7 @@ export function ReviewQueue({ queue, note }: { queue: ReviewDocument[]; note: Re
             ))}
           </details>
 
-          <Button className="mt-5" variant="primary" disabled={openSafe.length === 0} onClick={acceptAllSafe}>
+          <Button className="mt-5" disabled={openSafe.length === 0} onClick={acceptAllSafe}>
             <CheckCheck className="h-4 w-4" aria-hidden="true" />
             Alle grünen übernehmen
           </Button>
@@ -199,6 +202,7 @@ export function ReviewQueue({ queue, note }: { queue: ReviewDocument[]; note: Re
                   )}
                 </div>
                 <Button
+                  variant="outline"
                   size="sm"
                   disabled={!deadline.faellig_am}
                   onClick={() =>

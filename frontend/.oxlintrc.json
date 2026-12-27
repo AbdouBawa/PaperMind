@@ -270,20 +270,6 @@
 
     // Altlasten: Dateien von vor den Regeln. Die Liste darf nur kürzer werden (backend/tests/test_leitplanken.py).
     {
-      "files": ["src/components/ui/DatePicker.tsx"],
-      "rules": { "max-lines-per-function": "off", "typescript/no-unsafe-type-assertion": "off" }
-    },
-    {
-      "files": ["src/components/ui/TypeSelect.tsx"],
-      "rules": {
-        "max-lines-per-function": "off",
-        "react/set-state-in-effect": "off",
-        "jsx-a11y/role-supports-aria-props": "off",
-        "jsx-a11y/no-noninteractive-element-to-interactive-role": "off",
-        "typescript/no-unsafe-type-assertion": "off"
-      }
-    },
-    {
       "files": ["src/features/uploads/components/UploadRow.tsx"],
       "rules": { "max-lines-per-function": "off", "complexity": "off" }
     },
@@ -299,7 +285,7 @@
     { "files": ["src/features/tasks/components/tasks.tsx"], "rules": { "complexity": "off" } },
     {
       "files": ["src/features/chat/components/ModelPicker.tsx"],
-      "rules": { "max-lines-per-function": "off", "complexity": "off" }
+      "rules": { "complexity": "off" }
     },
     { "files": ["src/features/documents/components/DocumentView.tsx"], "rules": { "max-lines-per-function": "off" } },
     {

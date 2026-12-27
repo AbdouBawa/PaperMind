@@ -1,6 +1,7 @@
 import { Eject } from "lucide-react";
 import { Dropdown } from "@/components/ui/Dropdown";
-import { Button } from "@/components/ui/basics";
+import { Alert } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
 import { useEjectModels, useModels, useSetModel } from "@/features/chat/queries";
 
 /**
@@ -63,24 +64,20 @@ export function ModelPicker() {
         <p className="mt-1.5 text-[0.867rem] text-muted">Lädt das Modell, das kann eine Minute dauern …</p>
       )}
       {eject.isPending && <p className="mt-1.5 text-[0.867rem] text-muted">Wirft die Modelle aus …</p>}
-      {error && (
-        <p role="alert" className="mt-1.5 text-[0.867rem] text-danger">
-          {error instanceof Error ? error.message : "Das hat nicht geklappt."}
-        </p>
-      )}
+      {error && <Alert className="mt-3">{error instanceof Error ? error.message : "Das hat nicht geklappt."}</Alert>}
       {!busy && !currentLoaded && (
         <p className="mt-1.5 text-[0.867rem] text-muted">
           „{current}“ ist nicht geladen.{" "}
-          <button
-            type="button"
-            className="text-accent underline underline-offset-4 hover:text-accent-strong"
+          <Button
+            variant="link"
+            size="inline"
             onClick={() => {
               eject.reset();
               change.mutate(current);
             }}
           >
             Jetzt laden
-          </button>{" "}
+          </Button>{" "}
           (mit dem richtigen Kontext). Sonst lädt LM Studio es womöglich selbst, mit seinem eigenen Kontext.
         </p>
       )}

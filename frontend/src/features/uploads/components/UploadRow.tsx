@@ -3,7 +3,9 @@
 import { AlertTriangle, Check, FileText, Image as ImageIcon, LoaderCircle, RotateCw, X } from "lucide-react";
 import { Link } from "react-router-dom";
 import { TypeSelect } from "@/components/ui/TypeSelect";
-import { Button, IconButton } from "@/components/ui/basics";
+import { IconButton } from "@/components/ui/basics";
+import { Button } from "@/components/ui/button";
+import { Progress } from "@/components/ui/progress";
 import { fileExtension } from "@/features/uploads/fileValidation";
 import type { ExtractStatus, ReadStatus } from "@/features/uploads/types";
 import type { UploadItem } from "@/features/uploads/uploadItems";
@@ -61,16 +63,7 @@ export function UploadRow({ item, typeOptions, onTypeChange, onRemove, onRetry }
         <div className="col-span-full" aria-live="polite">
           {phase === "laedt" && (
             <div className="flex items-center gap-3">
-              <div
-                role="progressbar"
-                aria-label={`Übertragung von ${file.name}`}
-                aria-valuemin={0}
-                aria-valuemax={100}
-                aria-valuenow={percent}
-                className="h-1 flex-1 overflow-hidden rounded-full bg-raised"
-              >
-                <div className="h-full bg-accent transition-[width] duration-200" style={{ width: `${percent}%` }} />
-              </div>
+              <Progress value={percent} aria-label={`Übertragung von ${file.name}`} className="flex-1" />
               <span className="num w-10 text-right text-[0.8rem] text-muted">{percent} %</span>
             </div>
           )}
@@ -122,7 +115,7 @@ export function UploadRow({ item, typeOptions, onTypeChange, onRemove, onRetry }
                 <StatusBadge status="fehler" className="mr-2" />
                 {item.error ?? "Unbekannter Fehler."}
               </p>
-              <Button size="sm" onClick={() => onRetry(item.key)} disabled={!item.documentType}>
+              <Button variant="outline" size="sm" onClick={() => onRetry(item.key)} disabled={!item.documentType}>
                 <RotateCw className="h-3.5 w-3.5" aria-hidden="true" />
                 Erneut versuchen
               </Button>

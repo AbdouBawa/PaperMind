@@ -49,14 +49,6 @@ OXLINT_FILE_EXCEPTIONS = {
     "src/test/**": {"typescript/no-unnecessary-condition", "typescript/unbound-method"},
     "*.config.ts": {"import/no-default-export"},
     # Altlasten: Dateien von vor den Regeln. Zeile löschen, sobald die Datei aufgeräumt ist.
-    "src/components/ui/DatePicker.tsx": {"max-lines-per-function", "typescript/no-unsafe-type-assertion"},
-    "src/components/ui/TypeSelect.tsx": {
-        "max-lines-per-function",
-        "react/set-state-in-effect",
-        "jsx-a11y/role-supports-aria-props",
-        "jsx-a11y/no-noninteractive-element-to-interactive-role",
-        "typescript/no-unsafe-type-assertion",
-    },
     "src/features/uploads/components/UploadRow.tsx": {"max-lines-per-function", "complexity"},
     "src/features/review/components/ReviewFieldRow.tsx": {
         "max-lines-per-function",
@@ -65,7 +57,7 @@ OXLINT_FILE_EXCEPTIONS = {
         "jsx-a11y/no-noninteractive-element-interactions",
     },
     "src/features/tasks/components/tasks.tsx": {"complexity"},
-    "src/features/chat/components/ModelPicker.tsx": {"max-lines-per-function", "complexity"},
+    "src/features/chat/components/ModelPicker.tsx": {"complexity"},
     "src/features/documents/components/DocumentView.tsx": {"max-lines-per-function"},
     "src/features/documents/DocumentsPage.tsx": SIZE,
     "src/features/review/components/ReviewQueue.tsx": {"max-lines-per-function"},

@@ -15,7 +15,7 @@ neue Felder anlegt und die vorhandenen Daten bleiben sollen. Das passt nur, sola
 
 | Nr. | Datei | Deckt ab | Vorrang | Stand heute |
 |---|---|---|---|---|
-| 1 | [U01 Seitenaufbau](U01-seitenaufbau.md) | Wunsch | | anders angeordnet, viele Eigenbauten |
+| 1 | [U01 Seitenaufbau](U01-seitenaufbau.md) | Wunsch | | gebaut, Kalender und Einstellungen füllen sich mit den anderen Funktionen |
 | 2 | [F14 Personen](F14-personen.md) | F14, W01 | Soll | Empfänger ist nur ein Textfeld |
 | 3 | [F06 Angaben speichern](F06-angaben-speichern.md) | F06, W01 | **Muss** | erkannt, aber „Prüfen“ speichert nichts |
 | 4 | [F07 Aufgaben aus Fristen](F07-aufgaben.md) | F07, F09 | **Muss** | Fristen erkannt, keine Aufgaben daraus, Bearbeiten nur im Backend |

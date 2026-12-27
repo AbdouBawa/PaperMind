@@ -9,6 +9,14 @@ const dateTimeFormat = new Intl.DateTimeFormat("de-DE", {
   minute: "2-digit",
 });
 
+/** „Samstag, 14. März 2026“ */
+export const DAY_FORMAT = new Intl.DateTimeFormat("de-DE", {
+  weekday: "long",
+  day: "numeric",
+  month: "long",
+  year: "numeric",
+});
+
 /** Liest „2026-03-14“ als lokalen Kalendertag (nicht als UTC-Zeitpunkt). */
 export function parseDay(value: string): Date {
   const [year, month, day] = value.slice(0, 10).split("-").map(Number);
@@ -41,7 +49,7 @@ export function formatBytes(bytes: number): string {
   return `${value.toLocaleString("de-DE", { minimumFractionDigits: digits, maximumFractionDigits: digits })} ${units[unit]}`;
 }
 
-/** Heutiges Datum als „JJJJ-MM-TT“ in Ortszeit. */
+/** Ein Tag als „JJJJ-MM-TT“ in Ortszeit, ohne Angabe heute. */
 export function todayIso(now: Date = new Date()): string {
   const month = String(now.getMonth() + 1).padStart(2, "0");
   const day = String(now.getDate()).padStart(2, "0");

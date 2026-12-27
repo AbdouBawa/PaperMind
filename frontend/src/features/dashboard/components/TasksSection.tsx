@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { SectionTitle } from "@/components/ui/basics";
+import { Checkbox } from "@/components/ui/checkbox";
 import { useIntroOnce } from "@/components/ui/motion";
 import { EmptyState, ErrorState, LoadingState } from "@/components/ui/states";
 import { TaskForm, TaskList } from "@/features/tasks/components/tasks";
@@ -15,15 +16,12 @@ export function TasksSection() {
     <section aria-label="Aufgaben">
       <SectionTitle
         aside={
-          <label className="flex cursor-pointer items-center gap-2 text-[0.867rem] text-muted">
-            <input
-              type="checkbox"
-              checked={showDone}
-              onChange={(event) => setShowDone(event.target.checked)}
-              className="h-3.5 w-3.5 accent-(--pm-accent)"
-            />
-            Erledigte anzeigen
-          </label>
+          <div className="flex items-center gap-2 text-[0.867rem] text-muted">
+            <Checkbox id="erledigte" checked={showDone} onCheckedChange={(checked) => setShowDone(checked === true)} />
+            <label htmlFor="erledigte" className="cursor-pointer">
+              Erledigte anzeigen
+            </label>
+          </div>
         }
       >
         Aufgaben nach Fälligkeit

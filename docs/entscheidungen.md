@@ -70,3 +70,7 @@ Kurze Begründungen für Stellen, an denen es mehrere Wege gab.
     stehen weiter als Altlasten in `.oxlintrc.json`.
     Offen: Innerhalb eines Themas gibt es keine Grenze mehr. Früher durften `api/` und `lib/` keine Oberfläche und
     Bausteine keine Seite importieren. Für Dateien, die jetzt in `features/` liegen, prüft das keine Regel.
+28. **Fünf Reiter und fertige Bausteine aus shadcn (U01, 2026-12-27).** Löst den Ort der Modellwahl aus 25 ab (jetzt
+    Einstellungen). Die Bausteine liegen als eigener Quelltext in `components/ui/` und nutzen unsere Farbnamen, weil
+    `shadcn init` Farben und Schrift überschrieben hätte. Einstellungen und Kalender liegen vorerst in `src/app/`. Der
+    Kalender bekommt mit W02 einen eigenen Themenordner samt Regel in `.oxlintrc.json`.

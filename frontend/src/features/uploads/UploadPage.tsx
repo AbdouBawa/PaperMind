@@ -4,11 +4,13 @@
  */
 
 import { useQueryClient } from "@tanstack/react-query";
-import { FilePlus2, Upload as UploadIcon, X } from "lucide-react";
+import { FilePlus2, Upload as UploadIcon } from "lucide-react";
 import { type DragEvent, useEffect, useEffectEvent, useMemo, useReducer, useRef, useState } from "react";
-import { Button, IconButton, PageHeader } from "@/components/ui/basics";
+import { PageHeader } from "@/components/ui/basics";
+import { Button } from "@/components/ui/button";
 import { ErrorState } from "@/components/ui/states";
 import { useDocumentTypes } from "@/features/documents/queries";
+import { RejectedFiles } from "@/features/uploads/components/RejectedFiles";
 import { UploadRow } from "@/features/uploads/components/UploadRow";
 import { errorMessage } from "@/lib/apiClient";
 import { cn } from "@/lib/cn";
@@ -184,7 +186,9 @@ export function UploadPage() {
             Datei
           </p>
         </div>
-        <Button onClick={() => fileInputRef.current?.click()}>Dateien auswählen</Button>
+        <Button variant="outline" onClick={() => fileInputRef.current?.click()}>
+          Dateien auswählen
+        </Button>
         <input
           ref={fileInputRef}
           type="file"
@@ -201,28 +205,7 @@ export function UploadPage() {
         />
       </div>
 
-      {rejected.length > 0 && (
-        <div role="alert" className="mt-4 rounded-lg border-l-2 border-danger bg-danger-soft px-4 py-3">
-          <div className="flex items-start justify-between gap-4">
-            <p className="font-medium text-danger">
-              {rejected.length === 1
-                ? "Eine Datei wurde nicht angenommen"
-                : `${rejected.length} Dateien wurden nicht angenommen`}
-            </p>
-            <IconButton label="Hinweis schließen" className="-mr-2 -mt-1.5" onClick={() => setRejected([])}>
-              <X className="h-4 w-4" aria-hidden="true" />
-            </IconButton>
-          </div>
-          <ul className="mt-1 space-y-1 text-[0.933rem]">
-            {rejected.map((entry) => (
-              <li key={entry.id}>
-                <span className="font-medium">{entry.name}</span>
-                <span className="text-muted"> · {entry.reason}</span>
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
+      {rejected.length > 0 && <RejectedFiles files={rejected} onClose={() => setRejected([])} />}
 
       {items.length > 0 && (
         <section className="mt-8" aria-label="Ausgewählte Dateien">
@@ -238,7 +221,6 @@ export function UploadPage() {
                 </Button>
               )}
               <Button
-                variant="primary"
                 disabled={ready.length === 0 || typeMissing || busy}
                 onClick={() => ready.forEach((item) => void startUpload(item))}
               >

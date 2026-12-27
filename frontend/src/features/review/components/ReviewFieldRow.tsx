@@ -16,7 +16,8 @@ import {
   formatConfidence,
 } from "@/features/review/review";
 import { TypeSelect } from "@/components/ui/TypeSelect";
-import { Button, TextInput } from "@/components/ui/basics";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 
 const DOT_CLASS: Record<Ampel, string> = {
   gruen: "bg-ok",
@@ -136,7 +137,7 @@ export const ReviewFieldRow = forwardRef<HTMLDivElement, ReviewFieldRowProps>(fu
                 className="min-w-0 flex-1"
               />
             ) : (
-              <TextInput
+              <Input
                 autoFocus
                 aria-label={`${field.label} ändern`}
                 value={draft}
@@ -147,13 +148,11 @@ export const ReviewFieldRow = forwardRef<HTMLDivElement, ReviewFieldRowProps>(fu
                     setEditing(false);
                   }
                 }}
-                className="h-9"
               />
             )}
             <Button
               type="submit"
               size="sm"
-              variant="primary"
               disabled={!draft.trim() || (options !== undefined && !options.includes(draft.trim()))}
             >
               Speichern
@@ -197,7 +196,7 @@ export const ReviewFieldRow = forwardRef<HTMLDivElement, ReviewFieldRowProps>(fu
             <>
               {/* tabIndex -1: Tab springt von Feld zu Feld, die Aktionen liegen auf Enter, E und Entf */}
               {ampel !== "rot" && (
-                <Button size="sm" tabIndex={-1} onClick={accept}>
+                <Button variant="outline" size="sm" tabIndex={-1} onClick={accept}>
                   <Check className="h-3.5 w-3.5" aria-hidden="true" />
                   Übernehmen
                 </Button>
