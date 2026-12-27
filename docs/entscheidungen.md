@@ -60,3 +60,7 @@ Kurze Begründungen für Stellen, an denen es mehrere Wege gab.
     Freigeben ohne Ladezeit pro Frage: Die Modelle bleiben geladen, solange die App benutzt wird. Ausgeworfen wird beim
     Beenden (`npm stop`, nicht bei `restart`) und nach `MODEL_IDLE_MINUTES` (Standard 30) ohne Frage, Upload, Lesen und
     Auswerten. Der Leerlauf-Wächter im Backend hält dieselbe Sperre wie Laden und Auswerfen.
+26. **Funktionen für Meilenstein 3 festgelegt (Nutzer, 2026-12-27).** Sie stehen je in einer Datei unter
+    `docs/features/`. Zwei ältere Entscheidungen gelten nur noch, bis die Datei freigegeben ist: 22 (nichts ungeprüft nach
+    Paperless schreiben) wird durch `F06-angaben-speichern.md` abgelöst, der Ort der Modellwahl aus 25 durch
+    `U01-seitenaufbau.md`. Weggelassen sind F13 (wöchentliche Zusammenfassung) und die Übernahme direkt aus Paperless.

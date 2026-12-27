@@ -1,43 +1,58 @@
 # Funktionen: was PaperMind können soll
 
-Diese Liste ist der Maßstab für Meilenstein 3. Grundlage sind die Anforderungen aus dem Konzept (Übung 1, Tabelle 4)
-und die Wünsche des Nutzers. Stand: 2026-12-27, am Code geprüft, nicht an der laufenden App.
+Diese Liste ist der Maßstab für Meilenstein 3. Grundlage sind die Anforderungen aus dem Konzept (Übung 1, Tabellen 4 und 5)
+und die Entscheidungen des Nutzers vom 2026-12-27. Der Stand ist am Code geprüft, nicht an der laufenden App.
 
-**So wird gearbeitet:** Jede Funktion bekommt vor dem Bauen eine eigene Datei `docs/features/<ID>-<name>.md` nach
-[VORLAGE.md](VORLAGE.md). Gebaut wird erst, wenn dort `Freigabe: ja` steht. Das setzt nur der Mensch.
+**So wird gearbeitet:** Jede Funktion hat eine Datei nach [VORLAGE.md](VORLAGE.md). Gebaut wird erst, wenn dort
+`Freigabe: ja` steht. Das setzt nur der Mensch. Nicht Besprochenes steht in jeder Datei unter „Annahmen“.
 
-## Aus dem Konzept
+## Reihenfolge (Vorschlag, noch nicht entschieden)
 
-| ID | Funktion | Vorrang | Stand | Was fehlt |
+Zuerst kommt, worauf anderes aufbaut: Personen vor dem Speichern, Speichern vor Aufgaben, Aufgaben vor dem Kalender.
+Davor stünde der Umbau der Ordner und die Einführung von **Datenbank-Migrationen** (Alembic), weil fast jede Funktion
+neue Felder anlegt und die vorhandenen Daten bleiben sollen. Das passt nur, solange die Abgabe weit weg ist (Nutzer:
+„später“, kein Datum bekannt). **Wird es knapp, gehen F01, F04 und F02 vor**, denn diese Muss-Funktionen fehlen ganz.
+
+| Nr. | Datei | Deckt ab | Vorrang | Stand heute |
 |---|---|---|---|---|
-| F01 | PDF automatisch aus einem überwachten Ordner importieren | Muss | **fehlt** | Dateien kommen nur über die Seite „Hochladen“ hinein |
-| F02 | Kisten- und Blattnummer je Seite speichern | Muss | **fehlt** | kein Feld in der Datenbank |
-| F03 | Texterkennung für jede Seite | Muss | fertig | nur für Uploads über PaperMind |
-| F04 | Scan-Stapel automatisch in Dokumente trennen | Muss | **fehlt** | eine Datei ist heute immer ein Dokument |
-| F05 | Trennung von Hand korrigieren | Muss | **fehlt** | hängt an F04 |
-| F06 | Absender, Empfänger, Datum, Typ, Zusammenfassung erkennen | Muss | teilweise | erkannt und angezeigt, aber „Prüfen“ speichert nichts |
-| F07 | Handlungsbedarf erkennen und als Aufgabe mit Frist anlegen | Muss | teilweise | Fristen werden erkannt, aber keine Aufgaben daraus |
-| F08 | Dashboard mit offenen Aufgaben nach Fälligkeit | Muss | fertig | |
-| F09 | Aufgaben abhaken, bearbeiten, von Hand anlegen | Muss | teilweise | Bearbeiten kann das Backend, die Oberfläche nicht |
-| F10 | Fragen in natürlicher Sprache stellen | Muss | fertig | schwach bei Tabellen (siehe [KI-Verbesserungen](../ki-verbesserungen.md)) |
-| F11 | Antworten nennen Quelle **und Ablageort** | Muss | teilweise | Quelle ja, Ablageort hängt an F02 |
-| F12 | Filtern nach Absender, Person, Typ, Zeitraum | Soll | teilweise | Typ und Zeitraum ja, Absender und Person fehlen |
-| F13 | Wöchentliche Zusammenfassung per E-Mail oder Push | Soll | fehlt | |
-| F14 | Mehrere Haushaltsmitglieder als Empfänger verwalten | Soll | fehlt | Empfänger ist nur ein Textfeld |
-| F15 | Sprachmodell austauschbar | Kann | fertig | Wahl im Chat gilt bis zum Neustart |
+| 1 | [U01 Seitenaufbau](U01-seitenaufbau.md) | Wunsch | | anders angeordnet, viele Eigenbauten |
+| 2 | [F14 Personen](F14-personen.md) | F14, W01 | Soll | Empfänger ist nur ein Textfeld |
+| 3 | [F06 Angaben speichern](F06-angaben-speichern.md) | F06, W01 | **Muss** | erkannt, aber „Prüfen“ speichert nichts |
+| 4 | [F07 Aufgaben aus Fristen](F07-aufgaben.md) | F07, F09 | **Muss** | Fristen erkannt, keine Aufgaben daraus, Bearbeiten nur im Backend |
+| 5 | [W02 Kalender](W02-kalender.md) | W02 | Wunsch | Knopf ist Attrappe |
+| 6 | [F01 Scan-Ordner](F01-scan-ordner.md) | F01, W03 | **Muss** | fehlt |
+| 7 | [F04 Stapel trennen](F04-stapel-trennen.md) | F04, F05 | **Muss** | fehlt |
+| 8 | [F02 Kiste und Blatt](F02-kisten.md) | F02, F11 | **Muss** | fehlt |
+| 9 | [F10 Chat mit Werkzeugen](F10-chat.md) | F10, F11, N02 | **Muss** | Fragen mit Quellen fertig (schwach bei Tabellen), Ablageort und Aufgaben fehlen |
+| 10 | [F12 Dokumente finden](F12-dokumente-finden.md) | F12, W01 | Soll | Typ und Zeitraum fertig, Person und Absender fehlen |
+| 11 | [N04 Anmeldung](N04-anmeldung.md) | N04, N07 | Konzept | fehlt |
 
-Weitere Zusagen aus dem Konzept, die noch fehlen: Chat mit Werkzeugen (Aufgaben abfragen und abschließen),
-gestreamte Antworten (N02), Anmeldung (N04), Start aller Dienste mit einem Docker-Befehl (N09, vorhanden, ungetestet),
-Messung der Fristen an 50 Dokumenten (N03).
+## Schon fertig
 
-## Wünsche des Nutzers
+| ID | Funktion | Bemerkung |
+|---|---|---|
+| F03 | Texterkennung für jede Seite | nur für Uploads über PaperMind |
+| F08 | Übersicht mit offenen Aufgaben nach Fälligkeit | |
+| F15 | Sprachmodell austauschbar | Wahl in der App gilt bis zum Neustart |
 
-| ID | Funktion | Stand | Gehört zu |
-|---|---|---|---|
-| W01 | Dokumente werden automatisch nach Typ, Person und Datum sortiert | fehlt | F06, F14 |
-| W02 | Kalender mit erkannten Terminen, Fristen und Aufgaben | fehlt (Knopf ist Attrappe) | F07 |
-| W03 | Mit dem Handy scannen, alles Weitere läuft von selbst | fehlt | F01, N06 |
-| W04 | Dokumente, die direkt in Paperless landen, auch lesen und auswerten | fehlt (nur einzeln per API) | F01 |
+## Bewusst weggelassen
+
+| ID | Was | Grund |
+|---|---|---|
+| F13 (Soll) | wöchentliche Zusammenfassung per Mail oder Push | Übersicht und Kalender genügen (Nutzer, 2026-12-27) |
+| W04 | Dokumente, die direkt in Paperless landen, von selbst übernehmen | Scans kommen über den Scan-Ordner (Nutzer, 2026-12-27) |
+
+## Anforderungen an das Ganze (Konzept, Tabelle 5)
+
+| ID | Ziel | Stand |
+|---|---|---|
+| N01 | Dokument bis drei Seiten in 60 Sekunden fertig | **fraglich:** Lesen etwa 13 s je Seite, Auswerten 9 bis 75 s. Wird mit F01 gemessen |
+| N02 | Chat-Antwort in 10 Sekunden, fortlaufend | Zeit passt (2,6 bis 3,5 s), fortlaufend fehlt, siehe F10 |
+| N03 | 90 % der Fälligkeiten in 50 Dokumenten richtig | nicht gemessen, es fehlen 50 Testdokumente mit Lösung |
+| N05, N10 | alles lokal, keine laufenden Kosten | erfüllt |
+| N06 | vom Scan bis zur Übersicht kein Klick | mit F01, F04, F06 |
+| N08 | Fehlgeschlagenes wird wiederholt, nichts geht verloren | teilweise, siehe F01 |
+| N09 | alle Dienste mit einem Befehl | `npm start` ja, Docker Compose ungetestet |
 
 ## Bewusst anders als im Konzept
 
