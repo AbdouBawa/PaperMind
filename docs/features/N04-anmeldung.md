@@ -29,7 +29,7 @@ Im Heimnetz erreichbar, geschützt durch ein Passwort.
 ## Annahmen
 
 - Ein Passwort für alle. Es wird mit einem Befehl gesetzt und nur verschlüsselt (als Hash) gespeichert.
-- Im Heimnetz ohne HTTPS: Wer im selben WLAN mitliest, könnte das Passwort sehen. Das steht so im README.
+- Im Heimnetz ohne HTTPS: Wer im selben WLAN mitliest, könnte das Passwort sehen. Das steht so in `docs/betrieb.md`.
 
 ## Nicht Teil davon
 

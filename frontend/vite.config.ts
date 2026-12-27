@@ -10,7 +10,7 @@ const BACKEND_URL = process.env.PAPERMIND_BACKEND_URL ?? "http://127.0.0.1:8001"
 
 /**
  * Der Entwicklungsserver bleibt auf diesem Rechner. Offen im Netz (vite --host) leitete er fremde Anfragen so weiter,
- * dass das Backend sie für lokale hielte. Fürs Heimnetz liefert das Backend die gebaute Oberfläche selbst (README).
+ * dass das Backend sie für lokale hielte. Fürs Heimnetz liefert das Backend die gebaute Oberfläche selbst (docs/betrieb.md).
  */
 const localOnly: Plugin = {
   name: "papermind-nur-lokal",

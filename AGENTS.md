@@ -55,7 +55,7 @@ Architektur: `docs/architektur.md`, API: `docs/api.md`.
   Fehlerfälle bekommen einen pytest-Test, für reines Aussehen schreibt man keine. Wichtiger ist,
   die Funktion einmal echt durchzuspielen.
 - Commit und Push nur auf Anweisung.
-- README und `docs/` aktuell halten. Attrappen und Einschränkungen ehrlich benennen.
+- README (kurz, für Fremde), `docs/betrieb.md` und `docs/einschraenkungen.md` aktuell halten. Attrappen und Einschränkungen ehrlich benennen.
 
 ## Skills und Agenten (Claude Code lädt sie selbst, andere Agents lesen die Datei bei Bedarf)
 

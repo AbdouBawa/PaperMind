@@ -12,11 +12,10 @@ Browser (React)  ──/api──▶  PaperMind-Backend (FastAPI)  ──REST + 
 - Der Browser spricht **nur** mit dem eigenen Backend unter `/api`. Er kennt weder die
   Adresse von Paperless noch den Token. Auch Vorschau, Thumbnail und Download werden vom
   Backend durchgereicht.
-- Das Backend ist die einzige Stelle mit dem Paperless-Token (`backend/.env`). Die
-  spätere KI-Logik gehört ebenfalls hierher.
-- Paperless-ngx bleibt das Archiv (Dateien, OCR, Volltext). PaperMind speichert nur, was
-  Paperless nicht kennt: die Uploads mit dem gewählten Typ, die Aufgaben und später den
-  Änderungsverlauf.
+- Das Backend ist die einzige Stelle mit dem Paperless-Token (`backend/.env`) und mit
+  KI-Logik.
+- Paperless-ngx bleibt das Archiv. PaperMind speichert, was Paperless nicht kennt: gelesenen
+  Text und Suchindex, Angaben mit Verlauf, Aufgaben, Termine, Personen und Kisten.
 
 ## Backend (`backend/app`)
 

@@ -45,4 +45,4 @@ durchsuchbar ist.
 
 ## Nicht Teil davon
 
-Eine eigene Handy-App, Abruf aus E-Mails, Einrichtung der Netzwerkfreigabe am Scanner (kommt als Anleitung ins README).
+Eine eigene Handy-App, Abruf aus E-Mails, Einrichtung der Netzwerkfreigabe am Scanner (Anleitung in `docs/betrieb.md`).

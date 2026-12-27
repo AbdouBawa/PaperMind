@@ -16,7 +16,7 @@ jede Funktion neue Felder anlegt und die vorhandenen Daten bleiben sollen. Das p
 | Nr. | Datei | Deckt ab | Vorrang | Stand heute |
 |---|---|---|---|---|
 | 1 | [U01 Seitenaufbau](U01-seitenaufbau.md) | Wunsch | | gebaut, Kalender und Einstellungen füllen sich mit den anderen Funktionen |
-| 2 | [F14 Personen](F14-personen.md) | F14, W01 | Soll | Empfänger ist nur ein Textfeld |
+| 2 | [F14 Personen](F14-personen.md) | F14, W01 | Soll | fertig (2026-12-27) |
 | 3 | [F06 Angaben speichern](F06-angaben-speichern.md) | F06, W01 | **Muss** | fertig, Eintragen ohne Klick noch aus |
 | 4 | [F07 Aufgaben aus Fristen](F07-aufgaben.md) | F07, F09 | **Muss** | fertig |
 | 5 | [W02 Kalender](W02-kalender.md) | W02 | Wunsch | fertig, im Browser noch nicht angesehen |
@@ -49,7 +49,7 @@ jede Funktion neue Felder anlegt und die vorhandenen Daten bleiben sollen. Das p
 | ID | Ziel | Stand |
 |---|---|---|
 | N01 | Dokument bis drei Seiten in 60 Sekunden fertig | ein Dokument 33,5 s (Paperless nachgebaut), zwei Dokumente auf drei Seiten 62 und 70 s (echt, siehe F01) |
-| N02 | Chat-Antwort in 10 Sekunden, fortlaufend | Zeit passt (2,6 bis 3,5 s), fortlaufend fehlt, siehe F10 |
+| N02 | Chat-Antwort in 10 Sekunden, fortlaufend | erstes Wort im Median nach 4,7 s, fortlaufend seit F10, die erste Frage nach dem Start dauert 13 bis 20 s |
 | N03 | 90 % der Fälligkeiten in 50 Dokumenten richtig | nicht gemessen, es fehlen 50 Testdokumente mit Lösung |
 | N05, N10 | alles lokal, keine laufenden Kosten | erfüllt |
 | N06 | vom Scan bis zur Übersicht kein Klick | mit F01, F04, F06 |

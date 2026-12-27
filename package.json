@@ -3,6 +3,7 @@
   "private": true,
   "version": "0.1.0",
   "description": "Startbefehle für die lokale Arbeit (Paperless, Backend, Oberfläche)",
+  "license": "MIT",
   "scripts": {
     "setup": "bash scripts/setup.sh",
     "start": "bash scripts/start.sh",

@@ -92,7 +92,7 @@ def _refusal(connection: HTTPConnection, method: str, access: Access) -> tuple[i
         return (
             403,
             "local_only",
-            "Im Netz erst nutzbar, wenn ein Passwort gesetzt ist (npm run passwort, siehe README).",
+            "Im Netz erst nutzbar, wenn ein Passwort gesetzt ist (npm run passwort, siehe docs/betrieb.md).",
         )
     if _is_foreign_write(connection, method):
         return 403, "foreign_origin", "Diese Anfrage kommt von einer fremden Seite und wurde abgelehnt."

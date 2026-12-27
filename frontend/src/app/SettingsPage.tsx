@@ -4,7 +4,7 @@ import { BoxList } from "@/features/boxes/components/BoxList";
 import { ModelPicker } from "@/features/chat/components/ModelPicker";
 import { PersonList } from "@/features/persons/components/PersonList";
 
-/** Einstellungen. Den Scan-Ordner trägt man in backend/.env ein (README). */
+/** Einstellungen. Den Scan-Ordner trägt man in backend/.env ein (docs/betrieb.md). */
 export function SettingsPage() {
   return (
     <>
