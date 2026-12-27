@@ -4,9 +4,12 @@
   "version": "0.1.0",
   "description": "Startbefehle für die lokale Arbeit (Paperless, Backend, Oberfläche)",
   "scripts": {
+    "setup": "bash scripts/setup.sh",
     "start": "bash scripts/start.sh",
     "stop": "bash scripts/stop.sh",
     "restart": "bash scripts/papermind.sh restart",
-    "status": "bash scripts/papermind.sh status"
+    "status": "bash scripts/papermind.sh status",
+    "check": "bash scripts/check.sh",
+    "check:schnell": "bash scripts/check.sh schnell"
   }
 }

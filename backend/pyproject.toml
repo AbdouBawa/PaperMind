@@ -45,6 +45,8 @@ max-statements = 50
 # SQL aus festen Textbausteinen, Werte nur als Parameter
 "app/db/repositories.py" = ["S608"]
 "tests/**" = ["S101", "S105", "S106", "PLC0415", "PT018"]
+# Startet die eigenen Hook-Skripte
+"tests/test_claude_hooks.py" = ["S603"]
 # Messwerkzeuge: Skripte für die Kommandozeile, nicht Teil der App
 "tools/**" = ["T20", "S", "PLC0415", "E402", "C90", "PLR0912", "PLR0915", "PERF401", "DTZ", "E501", "B023"]
 

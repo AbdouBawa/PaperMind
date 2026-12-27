@@ -7,11 +7,50 @@
       "Bash(npm --prefix frontend run build:*)",
       "Bash(git status:*)",
       "Bash(git diff:*)",
-      "Bash(git log:*)"
+      "Bash(git log:*)",
+      "Bash(npm run check:*)",
+      "Bash(bash scripts/check.sh:*)"
     ],
     "deny": [
       "Read(./backend/.env)",
       "Read(./.env)"
+    ],
+    "ask": [
+      "Edit(/frontend/.oxlintrc.json)",
+      "Edit(/frontend/tsconfig.json)",
+      "Edit(/backend/pyproject.toml)",
+      "Edit(/backend/tests/test_leitplanken.py)",
+      "Edit(/scripts/check.sh)",
+      "Edit(/scripts/hooks/**)",
+      "Edit(/.githooks/**)",
+      "Edit(/.github/workflows/**)",
+      "Edit(/.claude/settings.json)"
+    ]
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$CLAUDE_PROJECT_DIR\"/scripts/hooks/befehl-pruefen.sh",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$CLAUDE_PROJECT_DIR\"/scripts/hooks/datei-pruefen.sh",
+            "timeout": 60
+          }
+        ]
+      }
     ]
   }
 }

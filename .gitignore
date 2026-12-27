@@ -9,6 +9,8 @@ __pycache__/
 *.pyc
 .pytest_cache/
 .ruff_cache/
+.mypy_cache/
+.import_linter_cache/
 
 # Lokale Datenbank
 backend/data/*.db

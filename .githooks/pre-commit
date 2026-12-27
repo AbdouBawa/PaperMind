@@ -1,0 +1,3 @@
+#!/usr/bin/env bash
+# Vor jedem Commit: Regeln, Formatierung, Typen und Schichten (ohne Tests).
+exec bash "$(git rev-parse --show-toplevel)/scripts/check.sh" schnell
