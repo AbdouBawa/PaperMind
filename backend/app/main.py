@@ -15,6 +15,8 @@ from fastapi import APIRouter, FastAPI
 from app.config import Settings, get_settings
 from app.db.session import create_db_engine, create_session_factory, init_db
 from app.errors import PaperlessError
+from app.features.auth import routes as auth
+from app.features.auth.service import AuthService
 from app.features.calendar import routes as calendar
 from app.features.chat import routes as chat
 from app.features.chat.service import ChatModel, ChatService, LmStudioChatModel
@@ -44,13 +46,16 @@ from app.features.uploads.status import refresh_upload
 from app.paperless.client import PaperlessClient
 from app.paperless.stores import PaperlessNames
 from app.paperless.type_registry import DocumentTypeRegistry
+from app.web.access import AccessMiddleware
 from app.web.access_log import hide_secrets_in_access_log
 from app.web.error_handlers import register_error_handlers
+from app.web.ui import UiMount
 
 logger = logging.getLogger("papermind")
 
 # Alle Themen mit eigenen Endpunkten
 FEATURES = (
+    auth,
     health,
     document_types,
     uploads,
@@ -90,6 +95,7 @@ def create_app(
         engine = create_db_engine(settings.database_url)
         init_db(engine)
         app.state.session_factory = create_session_factory(engine)
+        app.state.auth_service = AuthService(app.state.session_factory)
         reranker = CrossEncoderReranker(settings.reranker_model) if settings.reranker_model else None
         app.state.search_service = SearchService(app.state.session_factory, embedder, reranker)
         app.state.chat_service = ChatService(
@@ -170,13 +176,18 @@ def create_app(
         lifespan=lifespan,
         docs_url="/api/docs",
         openapi_url="/api/openapi.json",
+        # Lägen außerhalb von /api
+        redoc_url=None,
+        swagger_ui_oauth2_redirect_url=None,
     )
     register_error_handlers(app)
+    app.add_middleware(AccessMiddleware)
 
     api = APIRouter(prefix="/api")
     for feature in FEATURES:
         api.include_router(feature.router)
     app.include_router(api)
+    app.router.routes.append(UiMount(settings.frontend_dist))
     return app
 
 

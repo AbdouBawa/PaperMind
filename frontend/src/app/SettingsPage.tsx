@@ -1,4 +1,5 @@
 import { PageHeader, SectionTitle } from "@/components/ui/basics";
+import { LogoutSection } from "@/features/auth/components/LogoutSection";
 import { ModelPicker } from "@/features/chat/components/ModelPicker";
 import { PersonList } from "@/features/persons/components/PersonList";
 
@@ -16,6 +17,7 @@ export function SettingsPage() {
           <SectionTitle>Sprachmodell</SectionTitle>
           <ModelPicker />
         </section>
+        <LogoutSection />
       </div>
     </>
   );

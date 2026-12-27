@@ -26,7 +26,7 @@ Browser (React)  ──/api──▶  PaperMind-Backend (FastAPI)  ──REST + 
 | `config.py` | Einstellungen aus `backend/.env`, Token als `SecretStr` |
 | `errors.py` | Eigene Fehlerklassen und einheitliches Fehlerformat `{detail, code}` |
 | `document_types.py` | Die zwölf festen Dokumenttypen |
-| `web/` | Gemeinsames der Endpunkte: Abhängigkeiten (`deps.py`), Fehler als JSON (`error_handlers.py`) |
+| `web/` | Gemeinsames der Endpunkte: Zugriffsschutz (`access.py`), Abhängigkeiten (`deps.py`), Fehler als JSON (`error_handlers.py`), gebaute Oberfläche ausliefern (`ui.py`) |
 | `paperless/client.py` | Einziger Zugriff auf Paperless (httpx, feste API-Version 10) |
 | `paperless/stores.py` | Absender und eigene Felder: Name → Paperless-ID, Fehlendes wird angelegt |
 | `paperless/type_registry.py` | Legt fehlende Typen in Paperless an, hält Name → Paperless-ID |
@@ -47,10 +47,25 @@ Browser (React)  ──/api──▶  PaperMind-Backend (FastAPI)  ──REST + 
 | `records` | `service.py` (geltende Angaben, entscheiden, zurücknehmen), `values.py`, `paperless_sync.py` (trägt im Hintergrund ein) |
 | `llm` | `model_choice.py` (Modellwahl, Laden, Auswerfen), `model_idle.py` (Auswerfen im Leerlauf) |
 | `documents` | `catalog.py` (geltende Angaben, filtern, sortieren, gruppieren), `lookups.py` (kurzer Zwischenspeicher für Absendernamen) |
+| `auth` | `service.py` (Anmelden, Sitzungen, Sperre), `passwords.py` (scrypt), `command.py` (`npm run passwort`) |
 | `document_types`, `tasks`, `stats`, `health` | nur Endpunkte und Formate |
 
 Wer wen benutzen darf, prüft `import-linter` (Verträge in `backend/pyproject.toml`): `main` → `features` → `web` →
 `paperless` und `db`. Zwischen den Themen: `uploads` → `reading` → `extraction` und `chat` → `search` → die übrigen.
+
+### Zugriffsschutz (N04)
+
+`web/access.py` sitzt als Middleware vor der ganzen App. Neue Endpunkte unter `/api` sind damit von selbst geschützt,
+Ausnahmen stehen nur in der Liste `PUBLIC`. `tests/test_auth.py` ruft jede Route ohne Anmeldung auf und erwartet 401.
+
+- **Ohne Passwort** zählt nur, ob die Anfrage von diesem Rechner kommt: Gegenstelle und `Host`-Kopf lokal, kein
+  `X-Forwarded-For`. Der `Host`-Kopf fängt Seiten ab, deren Name auf 127.0.0.1 zeigt, und versehentlich offene Vermittler.
+  Einen gefälschten `Host`-Kopf hinter einem offenen Vermittler erkennt das Backend nicht, darum weigert sich
+  `vite.config.ts`, woanders als auf 127.0.0.1 zu lauschen.
+- **Mit Passwort** zählt nur die Sitzung, auch auf diesem Rechner. In der Datenbank (`passwort`, `sitzungen`) stehen nur
+  Hashes. Der Hash der Sitzung hängt am Passwort, ein neues Passwort macht also alle ungültig.
+- **Fremde Seiten:** Cookie mit `HttpOnly` und `SameSite=Strict`, dazu muss `Origin` bei schreibenden Anfragen zu `Host`
+  passen, samt Port.
 
 ### Ablauf eines Uploads
 
@@ -79,6 +94,9 @@ Wer wen benutzen darf, prüft `import-linter` (Verträge in `backend/pyproject.t
 | Lokales Modell lädt nicht (Suchmodell, Reranker) | 503 `model_unavailable`, der Reranker fällt still weg |
 | LM Studio fehlt (Chat, Auswertung) | 503 `chat_unavailable` / `extraction_unavailable` |
 | Ungültige KI-Antwort bei der Auswertung | 502 `extraction_invalid` |
+| Nicht angemeldet | 401 `login_required` |
+| Kein Passwort gesetzt und Anfrage aus dem Netz | 403 `local_only` |
+| Schreibende Anfrage von einer fremden Seite | 403 `foreign_origin` |
 | Unerwarteter Fehler | 500 `internal_error` (Einzelheiten nur im Protokoll) |
 
 `/api/health`, `/api/stats`, `/api/document-types` und die Statusabfrage der Uploads
@@ -107,7 +125,7 @@ Einen Weg zurück gibt es nicht, dafür ist die Sicherung da. Sicherungen lösch
 | `hooks/` | `useDebouncedValue.ts` |
 | `lib/` | `apiClient.ts` (einzige Stelle mit `fetch`), Formate, `cn.ts`, gemeinsamer Schlüssel der Kennzahlen |
 
-Themen: `dashboard`, `uploads`, `documents`, `review`, `tasks`, `chat`, `persons`, `records`, `calendar`. Importiert wird über `@/` (= `src/`), im selben
+Themen: `auth`, `dashboard`, `uploads`, `documents`, `review`, `tasks`, `chat`, `persons`, `records`, `calendar`. Importiert wird über `@/` (= `src/`), im selben
 Ordner über `./`. Erlaubt ist `app` → `features` → `components`, `hooks` → `lib`. Zwischen den Themen:
 `dashboard` → `uploads`, `tasks`; `review` → `uploads`, `documents`, `tasks`, `records`, `persons`;
 `uploads` → `documents`; `documents` → `tasks`, `records`, `persons`; `records` → `persons`;
@@ -115,6 +133,9 @@ Ordner über `./`. Erlaubt ist `app` → `features` → `components`, `hooks` �
 oxlint sperrt alles andere (`frontend/.oxlintrc.json`).
 
 Entscheidungen aus „Prüfen“ speichert das Backend sofort. Der Reiter zählt die Einträge aus `GET /api/review`.
+
+`features/auth/components/AuthGate.tsx` umschließt alle Seiten und zeigt bei Bedarf die Anmeldung, ohne die Adresse zu
+ändern. Antwortet das Backend mit `login_required`, meldet `apiClient.ts` das dorthin.
 
 Der Vite-Dev-Server leitet `/api` an `127.0.0.1:8001` weiter. Dadurch braucht das Backend
 keine CORS-Freigaben.

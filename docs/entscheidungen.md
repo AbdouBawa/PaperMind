@@ -98,3 +98,8 @@ Kurze Begründungen für Stellen, an denen es mehrere Wege gab.
     Anfrage) und filtert selbst. Mit 5000 erfundenen Dokumenten kostet das im Backend unter 0,1 s. Wie lange das echte
     Paperless für die Liste braucht, ist nicht gemessen.
     Nachteil: Wer eine Angabe direkt in Paperless ändert, sieht das in PaperMind nicht, sobald PaperMind einen eigenen Wert hat.
+34. **Ein Passwort und eine Middleware statt Anmeldung je Endpunkt (N04, 2026-12-27).** Der Schutz sitzt vor der App, damit
+    ein vergessener Endpunkt nicht offen steht. Das Backend erkennt selbst, ob eine Anfrage von diesem Rechner kommt, statt
+    sich auf den Startbefehl zu verlassen. Im Heimnetz liefert es die gebaute Oberfläche aus, der Entwicklungsserver bleibt
+    lokal. Die Sperre zählt alle Geräte zusammen: Wer im WLAN stört, kann neue Anmeldungen aufhalten, aber nicht durch
+    Adresswechsel weiterraten. Angemeldete Geräte betrifft das nicht.

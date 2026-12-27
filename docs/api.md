@@ -8,6 +8,19 @@ Fehler haben immer die Form `{"detail": "deutsche Meldung", "code": "…"}`, auc
 im Protokoll des Servers). Lässt sich ein lokales Modell nicht laden (z. B. ohne Internet beim ersten Start):
 503 `model_unavailable`.
 
+## Anmeldung (N04)
+
+| Methode | Pfad | Beschreibung |
+|---|---|---|
+| GET | `/auth/status` | `{password_set, logged_in}` |
+| POST | `/auth/login` | `{password}`, setzt den Cookie `papermind_sitzung`. 401 `wrong_password`, 429 `login_locked` (mit `retry_after_seconds`), 409 `no_password_set` |
+| POST | `/auth/logout` | 204, die Sitzung gilt danach nicht mehr |
+
+Ist ein Passwort gesetzt, antwortet alles unter `/api` ohne Anmeldung mit 401 `login_required`, auch `/health`, `/docs` und
+unbekannte Adressen. Ausnahmen: `/auth/status`, `/auth/login` und `GET /calendar/feed/{schlüssel}.ics` (kommt mit W02).
+Ohne Passwort bekommen Anfragen, die nicht von diesem Rechner kommen, 403 `local_only`.
+Schreibende Anfragen mit fremdem `Origin` bekommen immer 403 `foreign_origin`.
+
 ## Zustand
 
 | Methode | Pfad | Beschreibung |

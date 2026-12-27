@@ -18,10 +18,21 @@ export class ApiError extends Error {
 
 export const BACKEND_DOWN_MESSAGE = "Der PaperMind-Server antwortet nicht. Läuft das Backend?";
 
-/** Liest die Fehlermeldung aus einer Antwort des Backends. */
+const loginListeners = new Set<() => void>();
+
+/** Meldet sich, sobald das Backend eine Anmeldung verlangt (N04). Gibt das Abbestellen zurück. */
+export function onLoginRequired(listener: () => void): () => void {
+  loginListeners.add(listener);
+  return () => {
+    loginListeners.delete(listener);
+  };
+}
+
+/** Liest die Fehlermeldung aus einer Antwort des Backends. Jede gescheiterte Anfrage kommt hier vorbei. */
 export function errorFromBody(body: unknown, status: number): ApiError {
   if (body && typeof body === "object") {
     const { detail, code } = body as { detail?: unknown; code?: unknown };
+    if (code === "login_required") loginListeners.forEach((listener) => listener());
     if (typeof detail === "string") {
       return new ApiError(detail, status, typeof code === "string" ? code : "unknown");
     }

@@ -15,6 +15,9 @@ vi.mock("@/features/documents/api");
 vi.mock("@/features/records/api");
 vi.mock("@/features/review/api");
 vi.mock("@/features/uploads/api");
+vi.mock("@/features/auth/queries", () => ({
+  useAuthStatus: () => ({ data: { password_set: false, logged_in: false } }),
+}));
 vi.mock("./health", () => ({ useHealth: () => ({ isError: true }) }));
 
 function reviewItem(id: number): ReviewItem {

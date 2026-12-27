@@ -9,6 +9,7 @@
     "stop": "bash scripts/stop.sh",
     "restart": "bash scripts/papermind.sh restart",
     "status": "bash scripts/papermind.sh status",
+    "passwort": "PYTHONPATH=backend backend/.venv/bin/python -m app.features.auth.command",
     "check": "bash scripts/check.sh",
     "check:schnell": "bash scripts/check.sh schnell"
   }

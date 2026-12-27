@@ -4,6 +4,8 @@ Paperless wird in allen Tests mit ``respx`` simuliert. Es geht keine einzige
 Anfrage an eine echte Instanz, und die Datenbank liegt nur im Arbeitsspeicher.
 """
 
+from functools import partialmethod
+
 import pytest
 import respx
 from fastapi.testclient import TestClient
@@ -28,6 +30,16 @@ def paginated(results: list) -> dict:
 
 def existing_types_payload() -> dict:
     return paginated([{"id": type_id, "name": name} for name, type_id in TYPE_IDS.items()])
+
+
+@pytest.fixture(autouse=True)
+def local_test_client(monkeypatch):
+    """Ohne Passwort antwortet das Backend nur diesem Rechner, also kommen die Test-Anfragen von dort."""
+    monkeypatch.setattr(
+        TestClient,
+        "__init__",
+        partialmethod(TestClient.__init__, base_url="http://127.0.0.1", client=("127.0.0.1", 50000)),
+    )
 
 
 @pytest.fixture

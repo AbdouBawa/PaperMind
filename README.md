@@ -36,6 +36,7 @@ npm stop            # wirft die Modelle in LM Studio aus, beendet Backend und Ob
 npm run stop -- keep # beendet, lässt die Modelle aber geladen
 npm run stop -- all # beendet zusätzlich Paperless
 npm run status      # zeigt, was läuft
+npm start -- heimnetz # zusätzlich im eigenen WLAN erreichbar, siehe „Am Handy im Heimnetz“
 ```
 
 Das Skript `scripts/papermind.sh` startet Paperless (nur `redis` und `paperless`, nicht Paperless-AI),
@@ -62,6 +63,30 @@ Dann im Browser **http://127.0.0.1:5174** öffnen.
 
 Beim ersten Start legt das Backend die zwölf Dokumenttypen in Paperless an, falls sie
 fehlen. Die SQLite-Datei entsteht unter `backend/data/papermind.db`.
+
+## Am Handy im Heimnetz
+
+Von selbst ist PaperMind nur auf diesem Rechner erreichbar, ohne Anmeldung. Fürs eigene WLAN braucht es ein Passwort:
+
+```bash
+npm run passwort                 # fragt das Passwort ab (mindestens 8 Zeichen), gilt sofort
+npm run restart -- heimnetz      # oder npm start -- heimnetz, wenn noch nichts läuft
+```
+
+Das Skript baut die Oberfläche und nennt danach die Adresse fürs Handy (`http://<IP dieses Rechners>:8001`). Fragt macOS, ob
+Python eingehende Verbindungen annehmen darf: erlauben. `npm run restart` ohne Zusatz nimmt die Freigabe zurück.
+
+- **Ein Passwort für alle.** Es gilt danach auch auf diesem Rechner. Jedes Gerät bleibt 30 Tage angemeldet oder bis zum
+  Abmelden („Einstellungen“). Nach 5 falschen Versuchen ist das Anmelden für alle 60 Sekunden gesperrt.
+- **Passwort vergessen oder ändern:** `npm run passwort` noch einmal ausführen. Alle Geräte müssen sich neu anmelden.
+  `npm run passwort -- entfernen` schaltet die Anmeldung wieder ab.
+- **Ohne HTTPS:** Wer im selben WLAN mitliest, kann das Passwort und die Dokumente sehen. Nur im eigenen, verschlüsselten
+  WLAN nutzen, kein Passwort nehmen, das auch woanders gilt, und keinen Port am Router ins Internet öffnen.
+- **Ohne Passwort bleibt alles zu:** Das Skript gibt dann nichts frei. Startet jemand `uvicorn` von Hand mit
+  `--host 0.0.0.0`, lehnt das Backend jede Anfrage ab, die nicht von diesem Rechner kommt.
+- **Die Oberfläche auf Port 5174 bleibt auf diesem Rechner.** Der Entwicklungsserver leitet Anfragen weiter, das Backend
+  sähe dann nur noch diesen Rechner als Absender. Darum startet er nicht mit `--host`. Im Heimnetz liefert das Backend die
+  gebaute Oberfläche selbst aus. Einen anderen Vermittler (Proxy) davor nur mit gesetztem Passwort betreiben.
 
 ## Prüfungen und Tests
 
@@ -94,6 +119,7 @@ Instanz steht in [docs/tests.md](docs/tests.md).
 | `EXTRACTION_MAX_CHARS` | Höchstens so viel gelesener Text geht in die Auswertung | `36000` |
 | `READ_AFTER_UPLOAD` | Neue Uploads lesen und durchsuchbar machen | `true` |
 | `INBOX_DIR` | Eingang für hochgeladene Dateien | `backend/data/eingang` |
+| `FRONTEND_DIST` | Gebaute Oberfläche, die das Backend selbst ausliefert | `frontend/dist` |
 
 `backend/.env` steht in `.gitignore` und wird nie eingecheckt.
 
@@ -150,6 +176,7 @@ Paperless-Token und reicht auch Vorschau und Download durch. Mehr dazu:
   Jede Entscheidung gilt sofort und wird in Paperless eingetragen, auch wenn Paperless gerade aus ist (dann später).
 - **Angaben am Dokument:** alle erkannten Angaben mit Herkunft (KI oder du), direkt korrigierbar, Verlauf mit „Zurücknehmen“.
 - **Personen:** entstehen aus dem Empfänger. Verwalten unter „Einstellungen“, Rückfragen unter „Prüfen“.
+- **Zugriff im Heimnetz:** mit einem Passwort, siehe „Am Handy im Heimnetz“. Am echten Handy noch nicht geprüft.
 - **Fehlerbehandlung:** LM Studio aus, ungültige KI-Antwort, Modell ohne Internet, von Paperless abgelehnter Import und
   Neustart mitten in der Arbeit enden mit einer deutschen Meldung, nie mit einem hängenden Stand (siehe `docs/architektur.md`).
 
@@ -193,8 +220,7 @@ Paperless-Token und reicht auch Vorschau und Download durch. Mehr dazu:
   ([docs/messungen.md](docs/messungen.md)), die Antworten des Chats sind noch nicht systematisch geprüft.
 - Die Stichwortsuche gibt es nur auf SQLite. BGE-M3 (ca. 2,3 GB) und der Reranker laden bei der ersten Suche.
   Einzelheiten in [docs/architektur.md](docs/architektur.md).
-- **Keine Anmeldung.** Das Backend ist für den Betrieb auf dem eigenen Rechner gedacht
-  (`127.0.0.1`). Nicht ins Netz stellen.
+- **Anmeldung nur fürs Heimnetz gedacht:** ein Passwort, keine einzelnen Benutzer, kein HTTPS. Nicht ins Internet stellen.
 - **Nur Python 3.12 getestet.** Der Code nutzt `X | None` und `StrEnum` und läuft deshalb
   nicht mit Python 3.9. Python 3.11 sollte gehen, ist aber nicht geprüft.
 - **Datenbank-Migrationen nur vorwärts.** Beim Start passt das Backend den Aufbau selbst an und legt vorher eine Kopie
@@ -224,6 +250,9 @@ Paperless-Token und reicht auch Vorschau und Download durch. Mehr dazu:
 ```bash
 docker compose up --build
 ```
+
+Das Backend sieht dort jede Anfrage aus dem Netz der Container kommen und antwortet deshalb erst mit gesetztem Passwort:
+`docker compose exec backend python -m app.features.auth.command`.
 
 Danach http://localhost:8080. Die Dateien sind geschrieben und syntaktisch geprüft,
 die Container wurden aber noch nicht gebaut und gestartet.

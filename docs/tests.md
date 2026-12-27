@@ -232,6 +232,7 @@ Checkliste für den Durchgang (Ergebnis bitte hier eintragen):
 - [ ] **Einstellungen (Zahnrad):** anderes Modell wählen, auswerfen, „Jetzt laden“ (LM Studio an).
 - [ ] **Smartphone-Breite:** Fenster schmal ziehen (unter 768 px) → Leiste unten, Tabellen
       werden zu Listen.
+- [ ] **Heimnetz (N04):** Passwort setzen, `npm run restart -- heimnetz`, am Handy anmelden, alle Seiten durchgehen, abmelden.
 - [ ] **Tastatur:** Mit Tab durch eine Seite, Fokusrahmen überall sichtbar.
 
 Hinweis: `testvertrag.pdf` liegt schon in Paperless (siehe Abschnitt 2). Für den eigenen

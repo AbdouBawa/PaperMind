@@ -2,6 +2,7 @@
 # PaperMind starten, beenden, neu starten.
 # Aufruf: scripts/papermind.sh start|stop|restart|status   (kurz: npm start / npm stop / npm run restart / npm run status)
 #   start    Paperless (falls aus), Backend (8001) und Oberfläche (5174) im Hintergrund starten
+#            "start heimnetz" (auch "restart heimnetz") macht PaperMind im eigenen WLAN erreichbar, nur mit gesetztem Passwort
 #   stop     Modelle in LM Studio auswerfen, dann Backend und Oberfläche beenden (Paperless bleibt an)
 #            "stop keep" lässt die Modelle geladen, "stop all" beendet auch Paperless
 #   restart  stop und start (Paperless und Modelle bleiben, keine Ladezeit)
@@ -58,7 +59,26 @@ start_paperless() {
   paperless_up || fail "Paperless antwortet nach 3 Minuten nicht. Logs: cd $PAPERLESS_DIR && docker compose logs paperless"
 }
 
+password_cmd() { (cd "$ROOT" && PYTHONPATH=backend backend/.venv/bin/python -m app.features.auth.command "$1"); }
+
+check_option() { # leer oder heimnetz
+  case "${1:-}" in
+    "") ;;
+    heimnetz) password_cmd pruefen || fail "Nicht im Heimnetz freigegeben, es wurde nichts gestartet." ;;
+    *) fail "Unbekannt: $1 (erlaubt: heimnetz)" ;;
+  esac
+}
+
+# Heimnetz: Das Backend liefert die gebaute Oberfläche selbst aus. Vite bleibt auf 127.0.0.1
+build_ui() {
+  echo "Baue die Oberfläche fürs Heimnetz …"
+  npm --prefix "$ROOT/frontend" run build >/dev/null || fail "Die Oberfläche ließ sich nicht bauen (npm --prefix frontend run build)."
+}
+
 start_all() {
+  local host=127.0.0.1
+  check_option "${1:-}"
+  [ "${1:-}" = heimnetz ] && host=0.0.0.0
   [ -x "$ROOT/backend/.venv/bin/uvicorn" ] || fail "Backend-Umgebung fehlt (backend/.venv). Siehe README, Abschnitt Start."
   [ -f "$ROOT/backend/.env" ] || fail "backend/.env fehlt (Vorlage: .env.example, Paperless-Token eintragen)."
   [ -d "$ROOT/frontend/node_modules" ] || { echo "Frontend-Pakete fehlen, installiere …"; npm --prefix "$ROOT/frontend" install || fail "npm install fehlgeschlagen."; }
@@ -68,9 +88,10 @@ start_all() {
   [ -n "$(port_pid $BACKEND_PORT)" ] && fail "Port $BACKEND_PORT ist von einem fremden Prozess belegt ($(port_pid $BACKEND_PORT)). Bitte selbst beenden."
   [ -n "$(port_pid $FRONTEND_PORT)" ] && fail "Port $FRONTEND_PORT ist von einem fremden Prozess belegt ($(port_pid $FRONTEND_PORT)). Bitte selbst beenden."
 
+  [ "$host" = 127.0.0.1 ] || build_ui
   start_paperless
 
-  nohup "$ROOT/backend/.venv/bin/uvicorn" app.main:app --port "$BACKEND_PORT" --app-dir "$ROOT/backend" \
+  nohup "$ROOT/backend/.venv/bin/uvicorn" app.main:app --host "$host" --port "$BACKEND_PORT" --app-dir "$ROOT/backend" \
     --reload --reload-dir "$ROOT/backend/app" >"$RUN/backend.log" 2>&1 &
   echo $! >"$RUN/backend.pid"
   (cd "$ROOT/frontend" && nohup ./node_modules/.bin/vite --port "$FRONTEND_PORT" --strictPort >"$RUN/frontend.log" 2>&1 &
@@ -86,6 +107,7 @@ start_all() {
   echo
   echo
   echo "  PaperMind:  http://127.0.0.1:$FRONTEND_PORT"
+  [ "$host" = 127.0.0.1 ] || echo "  Heimnetz:   http://$(ipconfig getifaddr en0 2>/dev/null || hostname):$BACKEND_PORT (mit Passwort)"
   echo "  Paperless:  $PAPERLESS_URL"
   echo "  Beenden:    npm stop     Neu starten: npm run restart     Logs: $RUN/"
   echo "  (LM Studio mit Gemma 4 muss selbst laufen.)"
@@ -94,8 +116,11 @@ start_all() {
 eject_models() {
   alive "$(pid_of backend)" || { echo "Modelle nicht ausgeworfen (Backend läuft nicht). Notfalls in LM Studio auswerfen."; return; }
   printf "Werfe Modelle in LM Studio aus … "
-  local code
-  code="$(curl -s -o /dev/null -w '%{http_code}' --max-time 60 -X POST "http://127.0.0.1:$BACKEND_PORT/api/models/eject")"
+  local code session
+  # Mit gesetztem Passwort braucht auch das Skript eine Sitzung (zwei Minuten gültig, nicht in der Prozessliste sichtbar)
+  session="$(password_cmd sitzung 2>/dev/null)"
+  code="$(printf 'Cookie: papermind_sitzung=%s' "$session" |
+    curl -s -o /dev/null -w '%{http_code}' --max-time 60 -H @- -X POST "http://127.0.0.1:$BACKEND_PORT/api/models/eject")"
   case "$code" in
     200) echo "fertig." ;;
     409) echo "übersprungen (es wird gerade gelesen oder ausgewertet). Das Backend wirft sie nach Leerlauf von selbst aus." ;;
@@ -132,9 +157,9 @@ status() {
 }
 
 case "${1:-}" in
-  start) start_all ;;
+  start) shift; start_all "$@" ;;
   stop) shift; stop_all "$@" ;;
-  restart) stop_all keep; start_all ;;
+  restart) shift; check_option "${1:-}"; stop_all keep; start_all "$@" ;;
   status) status ;;
-  *) echo "Aufruf: $0 start|stop [keep] [all]|restart|status" >&2; exit 2 ;;
+  *) echo "Aufruf: $0 start [heimnetz]|stop [keep] [all]|restart [heimnetz]|status" >&2; exit 2 ;;
 esac

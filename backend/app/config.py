@@ -66,6 +66,9 @@ class Settings(BaseSettings):
     read_after_upload: bool = True
     inbox_dir: Path = BACKEND_DIR / "data" / "eingang"
 
+    # Gebaute Oberfläche, die das Backend für den Zugriff im Heimnetz selbst ausliefert (N04)
+    frontend_dist: Path = BACKEND_DIR.parent / "frontend" / "dist"
+
     # Eigene Datenbank (SQLite als Standard, PostgreSQL später über dieselbe URL möglich)
     database_url: str = DEFAULT_DATABASE_URL
 

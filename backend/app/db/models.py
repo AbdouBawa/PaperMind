@@ -330,3 +330,23 @@ class PaperlessOriginal(Base):
     upload_id: Mapped[int] = mapped_column(Integer, primary_key=True)
     key: Mapped[str] = mapped_column("feld", String(50), primary_key=True)
     value_json: Mapped[str] = mapped_column("wert", Text)
+
+
+class LoginPassword(Base):
+    """Das eine Passwort für den Zugriff im Heimnetz (N04), nur als Hash. Höchstens eine Zeile."""
+
+    __tablename__ = "passwort"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    hash: Mapped[str] = mapped_column(Text)
+    set_at: Mapped[datetime] = mapped_column("gesetzt_am", UtcDateTime, default=utc_now)
+
+
+class LoginSession(Base):
+    """Ein angemeldetes Gerät. Gespeichert ist nur der Hash des Schlüssels, der im Cookie steht."""
+
+    __tablename__ = "sitzungen"
+
+    key_hash: Mapped[str] = mapped_column("schluessel_hash", String(64), primary_key=True)
+    created_at: Mapped[datetime] = mapped_column("erstellt_am", UtcDateTime)
+    expires_at: Mapped[datetime] = mapped_column("gueltig_bis", UtcDateTime)
