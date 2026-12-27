@@ -18,7 +18,7 @@ import { formatDate } from "../lib/format";
 import { isRecentlyBusy } from "../lib/polling";
 import { type Decision, OPEN, type ReviewDocument, ampelFor, sortByAttention } from "../lib/review";
 
-type Decisions = Record<string, Record<string, Decision>>;
+type Decisions = Partial<Record<string, Partial<Record<string, Decision>>>>;
 
 /** Antwort des Backends in das Datenmodell der Prüfansicht übersetzen. */
 export function toReviewDocument(item: ReviewItem): ReviewDocument {
@@ -45,7 +45,8 @@ export function ReviewPage() {
   const review = useReview();
   // Was noch gelesen oder ausgewertet wird, steht nicht in /api/review. Die Uploads fragen nach, solange etwas läuft.
   const uploads = useUploads(20);
-  const busy = uploads.data?.filter((upload) => isRecentlyBusy(upload, Date.now())).length ?? 0;
+  // Zeitpunkt der letzten Abfrage statt der Uhr: Beim Zeichnen darf sich der Wert nicht von selbst ändern
+  const busy = uploads.data?.filter((upload) => isRecentlyBusy(upload, uploads.dataUpdatedAt)).length ?? 0;
   const lastBusy = useRef(busy);
   useEffect(() => {
     // Eine Auswertung ist fertig geworden: Prüfliste neu laden
@@ -69,7 +70,7 @@ export function ReviewPage() {
       <ErrorState
         error={review.error}
         title="Die Prüfliste konnte nicht geladen werden"
-        onRetry={() => review.refetch()}
+        onRetry={() => void review.refetch()}
       />
     );
   }

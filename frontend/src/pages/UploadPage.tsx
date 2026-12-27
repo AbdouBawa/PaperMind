@@ -5,7 +5,7 @@
 
 import { useQueryClient } from "@tanstack/react-query";
 import { FilePlus2, Upload as UploadIcon, X } from "lucide-react";
-import { type DragEvent, useEffect, useMemo, useReducer, useRef, useState } from "react";
+import { type DragEvent, useEffect, useEffectEvent, useMemo, useReducer, useRef, useState } from "react";
 import { errorMessage } from "../api/client";
 import { getUpload, uploadFile } from "../api/endpoints";
 import type { Upload } from "../api/types";
@@ -85,7 +85,7 @@ function needsPolling(item: UploadItem): boolean {
 
 export function UploadPage() {
   const [items, dispatch] = useReducer(reducer, []);
-  const [rejected, setRejected] = useState<RejectedFile[]>([]);
+  const [rejected, setRejected] = useState<(RejectedFile & { id: number })[]>([]);
   const [dragging, setDragging] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const queryClient = useQueryClient();
@@ -119,57 +119,60 @@ export function UploadPage() {
   const processingKey = processing
     .map((item) => `${item.key}:${item.uploadId}:${item.phase}:${item.readStatus}:${item.extractStatus}`)
     .join(",");
+  /** Holt den neuen Stand einer Datei und aktualisiert Zeile und veraltete Listen. */
+  async function refresh(item: UploadItem, uploadId: number, meta: PollMeta) {
+    let upload: Upload;
+    try {
+      upload = await getUpload(uploadId);
+    } catch {
+      // Vorübergehender Ausfall: beim nächsten Durchlauf erneut versuchen, aber nicht endlos
+      meta.failures += 1;
+      return;
+    }
+    meta.failures = 0;
+    const changes = changesFromUpload(upload);
+    const imported = changes.phase !== "verarbeitung" && item.phase === "verarbeitung";
+    if (imported || changes.readStatus !== item.readStatus || changes.extractStatus !== item.extractStatus) {
+      dispatch({ type: "patch", key: item.key, changes });
+    }
+    // Fertig ausgewertet: die Prüfliste hat jetzt einen Eintrag mehr
+    if (changes.extractStatus === "fertig" && item.extractStatus !== "fertig") {
+      void queryClient.invalidateQueries({ queryKey: ["review"] });
+    }
+    if (imported) {
+      // Dokumentliste, Kennzahlen und „Zuletzt hochgeladen“ sind jetzt veraltet
+      void queryClient.invalidateQueries({ queryKey: ["documents"] });
+      void queryClient.invalidateQueries({ queryKey: ["uploads"] });
+      void queryClient.invalidateQueries({ queryKey: ["stats"] });
+    }
+  }
+
+  const poll = useEffectEvent(() => {
+    const now = Date.now();
+    for (const item of processing) {
+      if (item.uploadId === undefined) continue;
+      // Neuer Stand (processingKey hat sich geändert): Zeit neu starten
+      const stateKey = `${item.phase}:${item.readStatus}:${item.extractStatus}`;
+      let meta = pollMeta.current.get(item.key);
+      if (meta?.stateKey !== stateKey) {
+        meta = { lastChangeAt: now, failures: 0, stateKey };
+        pollMeta.current.set(item.key, meta);
+      }
+      if (keepPolling(meta, now)) void refresh(item, item.uploadId, meta);
+      else dispatch({ type: "patch", key: item.key, changes: { pollStopped: true } });
+    }
+  });
   useEffect(() => {
     if (!processingKey) return;
-    const timer = window.setInterval(() => {
-      const now = Date.now();
-      for (const item of processing) {
-        // Neuer Stand (processingKey hat sich geändert): Zeit neu starten
-        const stateKey = `${item.phase}:${item.readStatus}:${item.extractStatus}`;
-        let meta = pollMeta.current.get(item.key);
-        if (!meta || meta.stateKey !== stateKey) {
-          meta = { lastChangeAt: now, failures: 0, stateKey };
-          pollMeta.current.set(item.key, meta);
-        }
-        if (!keepPolling(meta, now)) {
-          dispatch({ type: "patch", key: item.key, changes: { pollStopped: true } });
-          continue;
-        }
-        const current = meta;
-        getUpload(item.uploadId!)
-          .then((upload) => {
-            current.failures = 0;
-            const changes = changesFromUpload(upload);
-            if (changes.readStatus !== item.readStatus || changes.extractStatus !== item.extractStatus) {
-              dispatch({ type: "patch", key: item.key, changes });
-            }
-            // Fertig ausgewertet: die Prüfliste hat jetzt einen Eintrag mehr
-            if (changes.extractStatus === "fertig" && item.extractStatus !== "fertig") {
-              void queryClient.invalidateQueries({ queryKey: ["review"] });
-            }
-            if (changes.phase !== "verarbeitung" && item.phase === "verarbeitung") {
-              dispatch({ type: "patch", key: item.key, changes });
-              // Dokumentliste, Kennzahlen und „Zuletzt hochgeladen“ sind jetzt veraltet
-              void queryClient.invalidateQueries({ queryKey: ["documents"] });
-              void queryClient.invalidateQueries({ queryKey: ["uploads"] });
-              void queryClient.invalidateQueries({ queryKey: ["stats"] });
-            }
-          })
-          .catch(() => {
-            // Vorübergehender Ausfall: beim nächsten Durchlauf erneut versuchen, aber nicht endlos
-            current.failures += 1;
-          });
-      }
-    }, POLL_INTERVAL_MS);
+    const timer = window.setInterval(() => poll(), POLL_INTERVAL_MS);
     return () => window.clearInterval(timer);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [processingKey, queryClient]);
+  }, [processingKey]);
 
   function addFiles(fileList: FileList | File[]) {
     const existing = new Set(items.map((item) => item.key));
     const result = checkFiles(Array.from(fileList), existing, limits);
     if (result.accepted.length > 0) dispatch({ type: "add", files: result.accepted, defaultType });
-    setRejected(result.rejected);
+    setRejected(result.rejected.map((entry, id) => ({ ...entry, id })));
   }
 
   async function startUpload(item: UploadItem) {
@@ -267,8 +270,8 @@ export function UploadPage() {
             </IconButton>
           </div>
           <ul className="mt-1 space-y-1 text-[0.933rem]">
-            {rejected.map((entry, index) => (
-              <li key={`${entry.name}-${index}`}>
+            {rejected.map((entry) => (
+              <li key={entry.id}>
                 <span className="font-medium">{entry.name}</span>
                 <span className="text-muted"> · {entry.reason}</span>
               </li>

@@ -8,17 +8,17 @@ import * as Select from "@radix-ui/react-select";
 import { Check, ChevronDown } from "lucide-react";
 import { cn } from "../lib/cn";
 
-export interface DropdownOption {
-  value: string;
+export interface DropdownOption<T extends string = string> {
+  value: T;
   label: string;
 }
 
-interface DropdownProps {
+interface DropdownProps<T extends string> {
   /** Wird mit `<label htmlFor={id}>` verknüpft. */
   id: string;
-  value: string;
-  options: DropdownOption[];
-  onChange: (value: string) => void;
+  value: T;
+  options: DropdownOption<T>[];
+  onChange: (value: T) => void;
   /** Beschriftung für Screenreader, z. B. „Typ“. Der gewählte Wert wird angehängt. */
   label: string;
   disabled?: boolean;
@@ -30,12 +30,26 @@ interface DropdownProps {
 // Radix erlaubt keinen leeren Wert („Alle Typen“), darum wird er unterwegs ersetzt
 const EMPTY = "__leer__";
 const toInner = (value: string) => (value === "" ? EMPTY : value);
-const fromInner = (value: string) => (value === EMPTY ? "" : value);
 
-export function Dropdown({ id, value, options, onChange, label, disabled, className, compact }: DropdownProps) {
+export function Dropdown<T extends string>({
+  id,
+  value,
+  options,
+  onChange,
+  label,
+  disabled,
+  className,
+  compact,
+}: DropdownProps<T>) {
   const current = options.find((option) => option.value === value);
+
+  function choose(inner: string) {
+    const next = options.find((option) => toInner(option.value) === inner);
+    if (next) onChange(next.value);
+  }
+
   return (
-    <Select.Root value={toInner(value)} onValueChange={(next) => onChange(fromInner(next))} disabled={disabled}>
+    <Select.Root value={toInner(value)} onValueChange={choose} disabled={disabled}>
       <Select.Trigger
         id={id}
         aria-label={`${label}: ${current?.label ?? ""}`}

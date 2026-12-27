@@ -14,12 +14,13 @@ import { cn } from "../lib/cn";
 import { formatDateTime } from "../lib/format";
 
 export function DashboardPage() {
+  const [now] = useState(() => new Date());
   const today = new Intl.DateTimeFormat("de-DE", {
     weekday: "long",
     day: "numeric",
     month: "long",
     year: "numeric",
-  }).format(new Date());
+  }).format(now);
   return (
     <>
       <PageHeader

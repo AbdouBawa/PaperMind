@@ -64,7 +64,7 @@ export const AMPEL_LABEL: Record<Ampel, string> = {
 const AMPEL_ORDER: Record<Ampel, number> = { rot: 0, gelb: 1, gruen: 2 };
 
 export function sortByAttention(fields: ReviewField[]): ReviewField[] {
-  return [...fields].sort((a, b) => AMPEL_ORDER[ampelFor(a)] - AMPEL_ORDER[ampelFor(b)] || a.konfidenz - b.konfidenz);
+  return fields.toSorted((a, b) => AMPEL_ORDER[ampelFor(a)] - AMPEL_ORDER[ampelFor(b)] || a.konfidenz - b.konfidenz);
 }
 
 /** Entscheidung des Nutzers zu einem Feld. */

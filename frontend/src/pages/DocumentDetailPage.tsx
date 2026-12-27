@@ -70,7 +70,7 @@ function DocumentView({ document }: { document: DocumentItem }) {
     <>
       <TitleEditor
         title={document.title}
-        saving={update.isPending && update.variables?.title !== undefined}
+        saving={update.isPending && update.variables.title !== undefined}
         onSave={(title) => update.mutateAsync({ title })}
       />
       {update.isError && (
@@ -212,7 +212,7 @@ function TitleEditor({ title, saving, onSave }: TitleEditorProps) {
     );
   }
   return (
-    <form onSubmit={submit} className="mb-8 flex items-center gap-2 border-b border-line pb-6">
+    <form onSubmit={(event) => void submit(event)} className="mb-8 flex items-center gap-2 border-b border-line pb-6">
       <TextInput
         autoFocus
         aria-label="Titel"

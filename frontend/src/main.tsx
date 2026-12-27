@@ -10,7 +10,10 @@ import "@fontsource/figtree/latin-600.css";
 import "@fontsource/figtree/latin-700.css";
 import "./index.css";
 
-createRoot(document.getElementById("root")!).render(
+const root = document.getElementById("root");
+if (!root) throw new Error("In index.html fehlt das Element mit der ID root.");
+
+createRoot(root).render(
   <StrictMode>
     <App />
   </StrictMode>,

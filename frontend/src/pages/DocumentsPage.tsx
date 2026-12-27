@@ -5,7 +5,7 @@
  */
 
 import { ChevronLeft, ChevronRight, Search, X } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useEffectEvent, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import type { DocumentItem, DocumentQuery, DocumentSort } from "../api/types";
 import { staggerProps, useIntroOnce } from "../components/motion";
@@ -52,9 +52,12 @@ export function DocumentsPage() {
   // Die Sucheingabe wird verzögert in die Adresse übernommen, damit nicht jeder Tastendruck sucht
   const [searchText, setSearchText] = useState(query.q ?? "");
   const debouncedSearch = useDebouncedValue(searchText);
+  // Nur auf neue Eingaben reagieren, nicht auf die Adresse: Sonst überschriebe „Zurück“ sich selbst
+  const applySearch = useEffectEvent((text: string) => {
+    if (text !== (params.get("q") ?? "")) setParam("q", text);
+  });
   useEffect(() => {
-    if (debouncedSearch !== (params.get("q") ?? "")) setParam("q", debouncedSearch);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    applySearch(debouncedSearch);
   }, [debouncedSearch]);
 
   /** Setzt einen Filter und springt dabei zurück auf Seite 1. */
@@ -225,7 +228,7 @@ export function DocumentsPage() {
                   <tr
                     key={document.id}
                     {...staggerProps(intro, index)}
-                    onClick={() => navigate(`/dokumente/${document.id}`)}
+                    onClick={() => void navigate(`/dokumente/${document.id}`)}
                     className={cn(
                       "cursor-pointer border-b border-line transition-colors duration-150 hover:bg-surface",
                       intro && "stagger-in",

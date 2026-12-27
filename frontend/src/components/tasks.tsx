@@ -9,12 +9,12 @@ import { cn } from "../lib/cn";
 import { URGENCY_MARK_CLASS, URGENCY_TEXT_CLASS, dueLabel, dueUrgency } from "../lib/due";
 import { formatDate } from "../lib/format";
 import { DatePicker } from "./DatePicker";
-import { Dropdown } from "./Dropdown";
+import { Dropdown, type DropdownOption } from "./Dropdown";
 import { staggerProps } from "./motion";
 import { ErrorState } from "./states";
 import { Button, FieldLabel, IconButton, TextInput } from "./ui";
 
-const PRIORITY_OPTIONS = [
+const PRIORITY_OPTIONS: DropdownOption<TaskPriority>[] = [
   { value: "niedrig", label: "niedrig" },
   { value: "mittel", label: "mittel" },
   { value: "hoch", label: "hoch" },
@@ -129,7 +129,7 @@ export function TaskList({
             task={task}
             showDocumentLink={showDocumentLink}
             busy={
-              (update.isPending && update.variables?.id === task.id) ||
+              (update.isPending && update.variables.id === task.id) ||
               (remove.isPending && remove.variables === task.id)
             }
             onToggle={(target) =>
@@ -191,7 +191,7 @@ export function TaskForm({ documentId }: { documentId?: number }) {
             label="Priorität"
             value={priority}
             options={PRIORITY_OPTIONS}
-            onChange={(value) => setPriority(value as TaskPriority)}
+            onChange={setPriority}
           />
         </div>
         <Button type="submit" className="col-span-2 sm:col-span-1" disabled={!description.trim() || create.isPending}>

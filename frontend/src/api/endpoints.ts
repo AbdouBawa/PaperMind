@@ -43,11 +43,11 @@ export function uploadFile(file: File, documentType: string, onProgress: (fracti
     const request = new XMLHttpRequest();
     request.open("POST", "/api/uploads");
     request.setRequestHeader("Accept", "application/json");
-    request.upload.onprogress = (event) => {
+    request.upload.addEventListener("progress", (event) => {
       if (event.lengthComputable) onProgress(event.loaded / event.total);
-    };
-    request.onerror = () => reject(new ApiError(BACKEND_DOWN_MESSAGE, 0, "backend_unreachable"));
-    request.onload = () => {
+    });
+    request.addEventListener("error", () => reject(new ApiError(BACKEND_DOWN_MESSAGE, 0, "backend_unreachable")));
+    request.addEventListener("load", () => {
       let body: unknown = null;
       try {
         body = JSON.parse(request.responseText);
@@ -59,7 +59,7 @@ export function uploadFile(file: File, documentType: string, onProgress: (fracti
       } else {
         reject(errorFromBody(body, request.status));
       }
-    };
+    });
     request.send(form);
   });
 }

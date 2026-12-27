@@ -5,13 +5,14 @@
  */
 
 import { useMutation } from "@tanstack/react-query";
-import { ChevronDown, Eject, FileText, Search, SendHorizontal } from "lucide-react";
+import { Eject, FileText, Search, SendHorizontal } from "lucide-react";
 import { type FormEvent, useState } from "react";
 import { Link } from "react-router-dom";
 import { askDocuments, searchDocuments } from "../api/endpoints";
 import type { ChatAnswer, SearchHit } from "../api/types";
+import { Dropdown } from "../components/Dropdown";
 import { EmptyState, ErrorState, LoadingState } from "../components/states";
-import { Button, FIELD_CLASS, PageHeader, TextInput } from "../components/ui";
+import { Button, PageHeader, TextInput } from "../components/ui";
 import { useEjectModels, useModels, useSetModel } from "../hooks/queries";
 import { cn } from "../lib/cn";
 
@@ -91,30 +92,21 @@ function ModelPicker() {
         Modell für Chat und Auswertung
       </label>
       <div className="flex items-center gap-2">
-        <div className="relative min-w-0 flex-1">
-          <select
-            id="model-select"
-            className={cn(FIELD_CLASS, "appearance-none pr-10")}
-            value={current}
-            disabled={busy}
-            onChange={(event) => {
-              eject.reset();
-              change.mutate(event.target.value);
-            }}
-          >
-            {options.map((entry) => (
-              <option key={entry.name} value={entry.name}>
-                {entry.name}
-                {entry.loaded ? "" : " (nicht geladen)"}
-              </option>
-            ))}
-          </select>
-          <ChevronDown
-            className="pointer-events-none absolute right-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted"
-            strokeWidth={2}
-            aria-hidden="true"
-          />
-        </div>
+        <Dropdown
+          id="model-select"
+          label="Modell"
+          className="min-w-0 flex-1"
+          value={current}
+          disabled={busy}
+          options={options.map((entry) => ({
+            value: entry.name,
+            label: entry.loaded ? entry.name : `${entry.name} (nicht geladen)`,
+          }))}
+          onChange={(name) => {
+            eject.reset();
+            change.mutate(name);
+          }}
+        />
         <Button
           type="button"
           variant="ghost"
@@ -167,11 +159,11 @@ function ModelPicker() {
 
 function AskPanel() {
   const [question, setQuestion] = useState("");
-  const [answers, setAnswers] = useState<ChatAnswer[]>([]);
+  const [answers, setAnswers] = useState<(ChatAnswer & { id: number })[]>([]);
   const ask = useMutation({
     mutationFn: askDocuments,
     onSuccess: (answer) => {
-      setAnswers((previous) => [answer, ...previous]);
+      setAnswers((previous) => [{ ...answer, id: previous.length }, ...previous]);
       setQuestion("");
     },
   });
@@ -203,7 +195,7 @@ function AskPanel() {
           className="mt-6"
           error={ask.error}
           title="Keine Antwort"
-          onRetry={() => ask.mutate(ask.variables!)}
+          onRetry={() => ask.mutate(ask.variables)}
         />
       )}
 
@@ -228,8 +220,8 @@ function AskPanel() {
       )}
 
       <ol className="mt-6 space-y-8" aria-live="polite">
-        {answers.map((answer, index) => (
-          <li key={answers.length - index} className="fade-in border-t border-line pt-5">
+        {answers.map((answer) => (
+          <li key={answer.id} className="fade-in border-t border-line pt-5">
             <p className="text-[0.933rem] text-muted">{answer.question}</p>
             <p className="mt-2 text-[1.0625rem] leading-relaxed">{answer.answer}</p>
             <Sources answer={answer} />
@@ -306,7 +298,7 @@ function SearchPanel() {
           className="mt-6"
           error={search.error}
           title="Suche gescheitert"
-          onRetry={() => search.mutate(search.variables!)}
+          onRetry={() => search.mutate(search.variables)}
         />
       )}
       {search.isSuccess && search.data.hits.length === 0 && (

@@ -20,7 +20,10 @@ export function useIntroOnce(ready = true): boolean {
   return ready && !done;
 }
 
+/** Die Klasse stagger-in liest den Staffelindex aus der CSS-Variable --i. */
+type StaggerStyle = CSSProperties & { "--i": number };
+
 /** Klasse und Staffelindex für eine einblendende Listenzeile. */
-export function staggerProps(intro: boolean, index: number): { className?: string; style?: CSSProperties } {
-  return intro ? { className: "stagger-in", style: { "--i": index } as CSSProperties } : {};
+export function staggerProps(intro: boolean, index: number): { className?: string; style?: StaggerStyle } {
+  return intro ? { className: "stagger-in", style: { "--i": index } } : {};
 }

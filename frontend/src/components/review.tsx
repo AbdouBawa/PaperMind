@@ -178,11 +178,9 @@ export const ReviewFieldRow = forwardRef<HTMLDivElement, ReviewFieldRowProps>(fu
 
       {!editing && (
         <div className="col-start-2 flex flex-wrap items-center gap-1.5">
-          {decided ? (
+          {decision.art !== "offen" ? (
             <>
-              <span className="text-[0.867rem] text-muted">
-                {DECISION_TEXT[decision.art as keyof typeof DECISION_TEXT]}
-              </span>
+              <span className="text-[0.867rem] text-muted">{DECISION_TEXT[decision.art]}</span>
               <Button size="sm" variant="ghost" tabIndex={-1} onClick={() => onDecide(field.key, { art: "offen" })}>
                 <Undo2 className="h-3.5 w-3.5" aria-hidden="true" />
                 Zurück

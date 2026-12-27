@@ -43,6 +43,12 @@ function CaptionDropdown({ options, value, onChange, disabled, "aria-label": ari
   );
 }
 
+/** Pfeile zum Blättern zwischen den Monaten */
+function MonthChevron({ orientation }: { orientation?: "up" | "down" | "left" | "right" }) {
+  const Icon = orientation === "left" ? ChevronLeft : ChevronRight;
+  return <Icon className="h-4 w-4" aria-hidden="true" />;
+}
+
 // Jahre, die der Kalender anbietet: von 1990 bis zehn Jahre nach heute
 const FIRST_YEAR = 1990;
 const YEARS_AHEAD = 10;
@@ -70,7 +76,7 @@ interface DatePickerProps {
 export function DatePicker({ id, value, onChange, label, min, max, alignEnd, disabled, className }: DatePickerProps) {
   const [open, setOpen] = useState(false);
   const selected = value ? parseDay(value) : undefined;
-  const today = new Date();
+  const [today] = useState(() => new Date());
   const todayIso = toIso(today);
   const outOfRange = (iso: string) => Boolean((min && iso < min) || (max && iso > max));
 
@@ -133,12 +139,7 @@ export function DatePicker({ id, value, onChange, label, min, max, alignEnd, dis
             }}
             components={{
               Dropdown: CaptionDropdown,
-              Chevron: ({ orientation }) =>
-                orientation === "left" ? (
-                  <ChevronLeft className="h-4 w-4" aria-hidden="true" />
-                ) : (
-                  <ChevronRight className="h-4 w-4" aria-hidden="true" />
-                ),
+              Chevron: MonthChevron,
             }}
             classNames={{
               root: "relative",

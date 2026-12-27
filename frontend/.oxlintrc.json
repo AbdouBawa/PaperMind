@@ -54,11 +54,17 @@
 
     // Allgemein
     "no-console": "error",
-    "eqeqeq": "error",
+    "eqeqeq": ["error", "always", { "null": "ignore" }],
     "prefer-const": "error",
 
     // Abgeschaltet, weil hier nur Lärm: role="status" und Co. sind gültig, CSS-Importe haben keinen Namen
     "jsx-a11y/prefer-tag-over-role": "off",
+    // Eigene Bausteine dürfen den Fokus setzen, wenn der Mensch das Feld gerade selbst geöffnet hat
+    "jsx-a11y/no-autofocus": ["error", { "ignoreNonDOM": true }],
+    // Chromium zeigt in einem iframe mit sandbox keine PDF an. Eingebettet wird nur das eigene Backend.
+    "react/iframe-missing-sandbox": "off",
+    // Prüft TypeScript selbst (noImplicitReturns)
+    "typescript/consistent-return": "off",
     "import/no-unassigned-import": [
       "error",
       { "allow": ["**/*.css", "@fontsource/**", "@testing-library/jest-dom/vitest"] }
@@ -66,8 +72,9 @@
   },
   "overrides": [
     {
+      // Grenze zum Backend: Hier bekommen die Antworten ihren Typ
       "files": ["src/api/**"],
-      "rules": { "no-restricted-globals": "off" }
+      "rules": { "no-restricted-globals": "off", "typescript/no-unsafe-type-assertion": "off" }
     },
     {
       "files": ["src/components/**", "src/hooks/**"],
@@ -103,8 +110,54 @@
       }
     },
     {
+      // Ersatz für Browserfunktionen, die jsdom nicht kennt
+      "files": ["src/test/**"],
+      "rules": { "typescript/no-unnecessary-condition": "off", "typescript/unbound-method": "off" }
+    },
+    {
       "files": ["*.config.ts"],
       "rules": { "import/no-default-export": "off" }
+    },
+
+    // Altlasten: Dateien von vor den Regeln. Die Liste darf nur kürzer werden (backend/tests/test_leitplanken.py).
+    {
+      "files": ["src/components/DatePicker.tsx"],
+      "rules": { "max-lines-per-function": "off", "typescript/no-unsafe-type-assertion": "off" }
+    },
+    {
+      "files": ["src/components/TypeSelect.tsx"],
+      "rules": {
+        "max-lines-per-function": "off",
+        "react/set-state-in-effect": "off",
+        "jsx-a11y/role-supports-aria-props": "off",
+        "jsx-a11y/no-noninteractive-element-to-interactive-role": "off",
+        "typescript/no-unsafe-type-assertion": "off"
+      }
+    },
+    { "files": ["src/components/UploadRow.tsx"], "rules": { "max-lines-per-function": "off", "complexity": "off" } },
+    {
+      "files": ["src/components/review.tsx"],
+      "rules": {
+        "max-lines-per-function": "off",
+        "complexity": "off",
+        "jsx-a11y/no-noninteractive-tabindex": "off",
+        "jsx-a11y/no-noninteractive-element-interactions": "off"
+      }
+    },
+    { "files": ["src/components/tasks.tsx"], "rules": { "complexity": "off" } },
+    {
+      "files": ["src/pages/ChatPage.tsx"],
+      "rules": { "max-lines": "off", "max-lines-per-function": "off", "complexity": "off" }
+    },
+    { "files": ["src/pages/DocumentDetailPage.tsx"], "rules": { "max-lines-per-function": "off" } },
+    {
+      "files": ["src/pages/DocumentsPage.tsx"],
+      "rules": { "max-lines": "off", "max-lines-per-function": "off", "complexity": "off" }
+    },
+    { "files": ["src/pages/ReviewPage.tsx"], "rules": { "max-lines": "off", "max-lines-per-function": "off" } },
+    {
+      "files": ["src/pages/UploadPage.tsx"],
+      "rules": { "max-lines": "off", "max-lines-per-function": "off", "complexity": "off" }
     }
   ],
   "ignorePatterns": ["dist/**", "node_modules/**"]
