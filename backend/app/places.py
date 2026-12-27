@@ -55,6 +55,11 @@ def join(parts: list[tuple[str | None, int]]) -> str | None:
     return dump_places(joined)
 
 
+def without_box(stored: str | None, box: int) -> str | None:
+    """Ablageort, wenn es die Kiste nicht mehr gibt. Blätter in anderen Kisten bleiben."""
+    return dump_places([None if place is not None and place[0] == box else place for place in load_places(stored)])
+
+
 def place_text(stored: str | None) -> str | None:
     """„Kiste 2, Blatt 47–49“. ``None``: kein Ablageort."""
     parts = []

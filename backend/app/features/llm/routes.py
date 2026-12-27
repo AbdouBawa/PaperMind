@@ -58,6 +58,13 @@ def get_models(request: Request, manager: Annotated[ModelManager, Depends(_manag
     return _out(request, manager)
 
 
+@router.post("/models/start")
+def start_models(request: Request, manager: Annotated[ModelManager, Depends(_manager)]) -> ModelsOut:
+    """Startet LM Studio, ohne ein Modell zu laden. Läuft es schon, ändert sich nichts."""
+    manager.start()
+    return _out(request, manager)
+
+
 @router.put("/models")
 def set_model(
     body: ModelIn,

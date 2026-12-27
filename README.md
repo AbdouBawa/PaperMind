@@ -44,7 +44,7 @@ wartet bis es antwortet und startet dann Backend (Port 8001, mit `--reload`) und
 (Port 5174; 5173 gehört einer anderen App). Beendet werden nur Prozesse, die das Skript selbst gestartet hat
 (Prozessnummern und Logs in `.run/`, nicht eingecheckt). Läuft auf einem Port schon ein fremder Prozess, meldet
 es das und beendet ihn nicht. Es meldet auch, wenn Docker aus ist oder `backend/.env` fehlt.
-LM Studio mit Gemma 4 muss man selbst starten.
+LM Studio startet man selbst oder mit dem Knopf unter „Einstellungen → Sprachmodell“.
 Der Ordner mit der Paperless-`docker-compose.yml` steht in `PAPERLESS_DIR`
 (Vorgabe `/Users/abdullah/LokaleKI/paperless`, mit `PAPERLESS_DIR=… npm start` änderbar).
 Das Skript ist nur unter macOS/Linux mit `bash`, `curl` und `lsof` getestet.
@@ -173,6 +173,8 @@ Paperless-Token und reicht auch Vorschau und Download durch. Mehr dazu:
   oder verbinden, das alte Dokument heißt in Paperless dann `[ersetzt] …`.
 - **Kisten:** In den Einstellungen eine Kiste anlegen, danach zählt PaperMind die Blätter mit. „Kiste 2, Blatt 47–49“ steht am
   Dokument, an der Aufgabe und in den Quellen des Chats und lässt sich von Hand ändern oder entfernen.
+  Welche Kiste gerade gefüllt wird, wählt man in den Einstellungen. Dort lassen sich Kisten auch löschen.
+- **Personen:** Ein Klick auf den Namen in den Einstellungen zeigt alle Dokumente dieser Person.
 - **Dokumente:** Liste mit Thumbnail, Suche in Titel und Text, Filter nach Person, Absender (auch
   „ohne Angabe“), Typ und Zeitraum, Sortierung, Gruppen nach Typ, Person oder Monat, Blättern. Am Handy liegen die Filter
   hinter einem Knopf.

@@ -1,7 +1,7 @@
 /** Serverdaten über TanStack Query: Schlüssel, Abrufe und Änderungen. */
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { createBox, getBoxes, getPlace, setBoxActive, setPlace } from "./api";
+import { createBox, deleteBox, getBoxes, getPlace, setBoxActive, setPlace } from "./api";
 import type { PlaceInput } from "./types";
 
 const queryKeys = {
@@ -29,6 +29,15 @@ export function useSetBoxActive() {
   return useMutation({
     mutationFn: ({ number, active }: { number: number; active: boolean }) => setBoxActive(number, active),
     onSuccess: useInvalidateBoxes(),
+  });
+}
+
+export function useDeleteBox() {
+  const invalidate = useInvalidateBoxes();
+  return useMutation({
+    mutationFn: ({ number, withPlaces }: { number: number; withPlaces: boolean }) => deleteBox(number, withPlaces),
+    // Auch nach einem Fehler: Dann liegt inzwischen etwas in der Kiste
+    onSettled: invalidate,
   });
 }
 

@@ -4,6 +4,7 @@ Nur das Chat-Modell wird gewählt. Das Lese-Modell (``reader_model``), Embedding
 stehen nicht in der Liste.
 """
 
+from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any, Protocol
 
@@ -26,6 +27,9 @@ class ModelInfo:
 class ModelManager(Protocol):
     def list_models(self) -> list[ModelInfo]: ...
 
+    def start(self) -> None:
+        """Startet LM Studio auf diesem Rechner, falls es nicht läuft."""
+
     def activate(self, name: str) -> None:
         """Macht ``name`` zum geladenen Chat-Modell (lädt es, falls nötig, und wirft andere Chat-Modelle aus)."""
 
@@ -39,11 +43,19 @@ def _is_chat_model(entry: dict[str, Any], reader: str) -> bool:
 
 
 class LmStudioModels:
-    def __init__(self, base_url: str, reader_model: str, context_length: int, load_timeout: float = 600) -> None:
+    def __init__(
+        self,
+        base_url: str,
+        reader_model: str,
+        context_length: int,
+        load_timeout: float = 600,
+        start_server: Callable[[], None] | None = None,
+    ) -> None:
         self._base = f"{base_url.rstrip('/')}/api/v1/models"
         self._reader = reader_model
         self._context = context_length
         self._load_timeout = load_timeout
+        self._start_server = start_server
 
     def _entries(self) -> list[dict[str, Any]]:
         try:
@@ -63,6 +75,16 @@ class LmStudioModels:
             ]
         except (KeyError, TypeError, AttributeError) as error:
             raise ModelManagerError("LM Studio hat eine unerwartete Modellliste geschickt.") from error
+
+    def start(self) -> None:
+        if self._start_server is not None:
+            self._start_server()
+        try:
+            self._entries()
+        except ModelManagerError as error:
+            raise ModelManagerError(
+                "LM Studio ließ sich nicht starten. Bitte das Programm selbst öffnen und den Server einschalten."
+            ) from error
 
     def _post(self, action: str, body: dict[str, Any], timeout: float, error_text: str) -> None:
         try:

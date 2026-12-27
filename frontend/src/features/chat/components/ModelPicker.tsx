@@ -2,7 +2,9 @@ import { Eject } from "lucide-react";
 import { Dropdown } from "@/components/ui/Dropdown";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
+import { LoadingState } from "@/components/ui/states";
 import { useEjectModels, useModels, useSetModel } from "@/features/chat/queries";
+import { ModelsUnavailable } from "./ModelsUnavailable";
 
 /**
  * Wählt das Chat-Modell (gilt für Chat und Auswertung, bis das Backend neu startet) und wirft Modelle aus.
@@ -12,10 +14,8 @@ export function ModelPicker() {
   const models = useModels();
   const change = useSetModel();
   const eject = useEjectModels();
-  if (models.isPending) return null;
-  if (models.isError) {
-    return <p className="mb-4 text-[0.867rem] text-muted">Modellliste nicht abrufbar. Läuft LM Studio?</p>;
-  }
+  if (models.isPending) return <LoadingState label="Modelle werden geladen" />;
+  if (models.isError) return <ModelsUnavailable error={models.error} onRetry={() => void models.refetch()} />;
   const { current, available } = models.data;
   // Das aktuelle Modell steht immer in der Liste, auch wenn LM Studio es nicht (mehr) führt
   const options = available.some((entry) => entry.name === current)

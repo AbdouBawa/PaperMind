@@ -1,8 +1,9 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { beforeEach, expect, it, vi } from "vitest";
-import { createBox, getBoxes, getPlace, setBoxActive, setPlace } from "./api";
+import { createBox, deleteBox, getBoxes, getPlace, setBoxActive, setPlace } from "./api";
 import { BoxList } from "./components/BoxList";
 import { DocumentPlace } from "./components/DocumentPlace";
 
@@ -17,19 +18,30 @@ function show(children: ReactNode) {
 
 beforeEach(() => {
   vi.mocked(getBoxes).mockResolvedValue([
-    { number: 1, active: false, last_sheet: 90 },
-    { number: 2, active: true, last_sheet: 1 },
+    { number: 1, active: false, last_sheet: 90, documents: 31 },
+    { number: 2, active: true, last_sheet: 0, documents: 0 },
   ]);
 });
 
-it("zeigt die Kisten, legt eine neue an und führt eine alte weiter", async () => {
-  vi.mocked(createBox).mockResolvedValue({ number: 3, active: true, last_sheet: 0 });
+it("zeigt die Kisten, legt eine neue an und füllt eine andere weiter", async () => {
+  vi.mocked(createBox).mockResolvedValue({ number: 3, active: true, last_sheet: 0, documents: 0 });
+  const user = userEvent.setup();
   show(<BoxList />);
-  expect(await screen.findByText("90 Blätter")).toBeInTheDocument();
-  fireEvent.click(screen.getByRole("button", { name: "Kiste 1 weiterführen" }));
+  expect(await screen.findByText("90 Blätter · 31 Dokumente")).toBeInTheDocument();
+  await user.click(screen.getByRole("combobox"));
+  await user.click(screen.getByRole("option", { name: "Kiste 1" }));
   await waitFor(() => expect(setBoxActive).toHaveBeenCalledWith(1, true));
   fireEvent.click(screen.getByRole("button", { name: "Neue Kiste" }));
   await waitFor(() => expect(createBox).toHaveBeenCalled());
+});
+
+it("löscht eine Kiste nach Rückfrage und sagt, was mit den Dokumenten passiert", async () => {
+  vi.mocked(deleteBox).mockResolvedValue(undefined);
+  show(<BoxList />);
+  fireEvent.click(await screen.findByRole("button", { name: "Kiste 1 löschen" }));
+  expect(screen.getByText(/31 Dokumente liegen in dieser Kiste/)).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "Löschen" }));
+  await waitFor(() => expect(deleteBox).toHaveBeenCalledWith(1, true));
 });
 
 it("trägt einen Ablageort von Hand ein, ein Blatt genügt", async () => {

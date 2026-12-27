@@ -33,7 +33,7 @@ from app.features.llm import routes as models
 from app.features.llm.model_choice import LmStudioModels, ModelManager
 from app.features.llm.model_idle import ModelIdleWatcher
 from app.features.persons import routes as persons
-from app.features.reading.reader import LmStudioReader, Reader
+from app.features.reading.reader import LmStudioReader, Reader, start_server
 from app.features.reading.reading_queue import ReadingQueue
 from app.features.records import routes as records
 from app.features.records.paperless_sync import PaperlessSync
@@ -145,7 +145,10 @@ def create_app(
             app.state.session_factory, app.state.search_service, language_model, settings.chat_top_k
         )
         app.state.model_manager = model_manager or LmStudioModels(
-            settings.lmstudio_url, settings.reader_model, settings.chat_context_length
+            settings.lmstudio_url,
+            settings.reader_model,
+            settings.chat_context_length,
+            start_server=start_server,
         )
         app.state.model_idle = ModelIdleWatcher(
             app.state.session_factory, app.state.model_manager, settings.model_idle_minutes

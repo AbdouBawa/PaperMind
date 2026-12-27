@@ -9,7 +9,7 @@ from app.db.models import Box, Upload
 from app.db.repositories.boxes import BoxRepository
 from app.db.repositories.read_states import ReadStateRepository
 from app.db.repositories.uploads import UploadRepository
-from app.errors import NotFoundError, ValidationError
+from app.errors import AppError, NotFoundError, ValidationError
 from app.features.boxes.schemas import BoxOut, BoxUpdate, PlaceIn, PlaceOut
 from app.places import dump_places, known, load_places, place_text, spread
 from app.web.deps import get_session
@@ -19,25 +19,45 @@ router = APIRouter(tags=["Kisten"])
 Db = Annotated[Session, Depends(get_session)]
 
 
-@router.get("/boxes", response_model=list[BoxOut])
-def list_boxes(session: Db) -> list[Box]:
-    return BoxRepository(session).list_all()
+class BoxInUseError(AppError):
+    status_code = 409
+    code = "box_in_use"
 
 
-@router.post("/boxes", response_model=BoxOut, status_code=201)
-def create_box(session: Db) -> Box:
+@router.get("/boxes")
+def list_boxes(session: Db) -> list[BoxOut]:
+    boxes = BoxRepository(session)
+    counts = boxes.document_counts()
+    return [_box_out(box, counts[box.number]) for box in boxes.list_all()]
+
+
+@router.post("/boxes", status_code=201)
+def create_box(session: Db) -> BoxOut:
     """Legt die nächste Kiste an. Sie ist dann aktiv, die Zählung beginnt bei 1."""
-    return BoxRepository(session).add()
+    return _box_out(BoxRepository(session).add(), 0)
 
 
-@router.patch("/boxes/{number}", response_model=BoxOut)
-def update_box(number: int, body: BoxUpdate, session: Db) -> Box:
+@router.patch("/boxes/{number}")
+def update_box(number: int, body: BoxUpdate, session: Db) -> BoxOut:
     boxes = BoxRepository(session)
     box = _box(boxes, number)
     if body.active or box.active:
         boxes.activate(number if body.active else None)
     session.refresh(box)
-    return box
+    return _box_out(box, boxes.document_counts()[number])
+
+
+@router.delete("/boxes/{number}", status_code=204)
+def delete_box(number: int, session: Db, with_places: bool = False) -> None:
+    """Löscht eine Kiste. Liegen Dokumente darin, nur mit ``with_places``: Sie haben danach keinen Ablageort mehr."""
+    boxes = BoxRepository(session)
+    box = _box(boxes, number)
+    documents = boxes.document_counts()[number]
+    if documents and not with_places:
+        raise BoxInUseError(
+            f"In Kiste {number} liegen inzwischen Dokumente ({documents}). Bitte noch einmal bestätigen."
+        )
+    boxes.delete(box)
 
 
 @router.get("/uploads/{upload_id}/place")
@@ -62,6 +82,10 @@ def set_place(upload_id: int, body: PlaceIn, session: Db) -> PlaceOut:
     boxes.recount(upload, place)
     session.commit()
     return _place_out(upload)
+
+
+def _box_out(box: Box, documents: int) -> BoxOut:
+    return BoxOut(number=box.number, active=box.active, last_sheet=box.last_sheet, documents=documents)
 
 
 def _place_out(upload: Upload) -> PlaceOut:

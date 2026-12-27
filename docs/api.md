@@ -78,9 +78,10 @@ Die Musterbescheide lassen sich nicht teilen oder verbinden (403).
 
 | Methode | Pfad | Beschreibung |
 |---|---|---|
-| GET | `/boxes` | Kisten: `[{number, active, last_sheet}]` |
+| GET | `/boxes` | Kisten: `[{number, active, last_sheet, documents}]`, `documents`: so viele Dokumente liegen darin |
 | POST | `/boxes` | Legt die nächste Kiste an. Sie ist dann aktiv und beginnt bei Blatt 1 |
-| PATCH | `/boxes/{number}` | `{active}`: diese Kiste weiterführen oder anhalten. Höchstens eine ist aktiv |
+| PATCH | `/boxes/{number}` | `{active}`: Neues Papier kommt in diese Kiste oder in keine. Höchstens eine ist aktiv |
+| DELETE | `/boxes/{number}` | Löscht die Kiste. Liegen Dokumente darin: 409 `box_in_use`, außer mit `?with_places=true`, dann verlieren sie ihren Ablageort. War sie aktiv, wird die Kiste davor aktiv |
 | GET | `/uploads/{id}/place` | `{text, box, first_sheet, last_sheet}`, alles `null`: kein Ablageort |
 | PUT | `/uploads/{id}/place` | `{box, first_sheet, last_sheet?}` setzt den Ablageort von Hand, `{box: null}` entfernt ihn |
 
@@ -156,6 +157,7 @@ Beide sind nur innerhalb einer Antwort vergleichbar.
 |---|---|---|
 | GET | `/api/models` | `{current, available: [{name, loaded}]}`: aktuelles Modell und die Chat-Modelle in LM Studio (ohne Lese-, Embedding- und OCR-Modelle). 503 `model_list_unavailable`, wenn LM Studio nicht antwortet. |
 | PUT | `/api/models` | Body `{model}`. Setzt das Modell für Chat und Auswertung. Ein nicht geladenes Modell lädt das Backend mit `CHAT_CONTEXT_LENGTH` (Standard 16.384) und wirft vorher das bisherige Chat-Modell aus (kann Minuten dauern). 422 für unbekannte Modelle, 409 `models_busy`, wenn gerade gelesen oder ausgewertet wird oder schon ein Laden/Auswerfen läuft. 503 auch, wenn Laden oder Auswerfen scheitert (scheitert das Laden, ist das alte Modell schon ausgeworfen). Gilt bis zum Neustart. |
+| POST | `/api/models/start` | Startet den Server von LM Studio auf dem Rechner des Backends, ohne ein Modell zu laden. Antwort wie GET, 503, wenn er danach nicht antwortet. |
 | POST | `/api/models/eject` | Wirft Chat- und Lese-Modell aus dem Speicher. 409 `models_busy` wie oben. Danach lädt LM Studio ein Modell bei Bedarf womöglich selbst, mit eigenem Standard-Kontext. Dasselbe Auswerfen löst das Backend nach `MODEL_IDLE_MINUTES` (Standard 30, 0 = nie) Leerlauf selbst aus, und `npm stop` ruft diesen Endpunkt auf. |
 
 ## Chat (Meilenstein 2)

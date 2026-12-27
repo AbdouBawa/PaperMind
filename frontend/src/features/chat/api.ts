@@ -20,4 +20,7 @@ export const getModels = () => api<ModelChoice>("/models");
 export const setModel = (model: string) =>
   api<ModelChoice>("/models", { method: "PUT", body: JSON.stringify({ model }) });
 
+/** Startet LM Studio auf dem Rechner des Backends. */
+export const startModels = () => api<ModelChoice>("/models/start", { method: "POST" });
+
 export const ejectModels = () => api<ModelChoice>("/models/eject", { method: "POST" });

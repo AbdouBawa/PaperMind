@@ -39,4 +39,4 @@ Drei erfundene Briefe echt gelesen und ausgewertet, dazu `backend/tests/test_per
 
 ## Nicht Teil davon
 
-Eigene Anmeldung je Person, Rechte je Person.
+Eigene Anmeldung je Person, Rechte je Person. Briefe an mehrere Personen: [W05](W05-familienbriefe.md).

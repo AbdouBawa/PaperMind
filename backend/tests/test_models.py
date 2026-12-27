@@ -25,6 +25,10 @@ class FakeManager:
             raise ModelManagerError("Die Modellliste ist nicht abrufbar. Läuft LM Studio?")
         return self.models
 
+    def start(self):
+        self.calls.append("start")
+        self.down = False
+
     def activate(self, name):
         self.calls.append(f"activate {name}")
         self.models = [ModelInfo(m.name, m.name == name) for m in self.models]
@@ -107,6 +111,14 @@ def test_lm_studio_down_gives_503(models_client, manager):
         assert "LM Studio" in response.json()["detail"]
 
 
+def test_start_brings_the_list_back(models_client, manager):
+    manager.down = True
+    response = models_client.post("/api/models/start")
+    assert response.status_code == 200
+    assert [m["name"] for m in response.json()["available"]] == ["modell-a", "modell-b"]
+    assert manager.calls == ["start"]
+
+
 BASE = "http://lm:1234/api/v1/models"
 ENTRIES = {
     "models": [
@@ -150,6 +162,18 @@ def test_lm_studio_errors_are_german():
     respx.get(BASE).mock(side_effect=httpx.ConnectError("aus"))
     with pytest.raises(ModelManagerError, match="LM Studio"):
         LmStudioModels("http://lm:1234", "leser", 16384).list_models()
+
+
+@respx.mock
+def test_lm_studio_start_runs_the_command_and_checks_the_answer():
+    started = []
+    models = LmStudioModels("http://lm:1234", "leser", 16384, start_server=lambda: started.append(True))
+    respx.get(BASE).respond(200, json=ENTRIES)
+    models.start()
+    assert started == [True]
+    respx.get(BASE).mock(side_effect=httpx.ConnectError("aus"))
+    with pytest.raises(ModelManagerError, match="ließ sich nicht starten"):
+        models.start()
 
 
 def test_parallel_switch_is_refused(models_client, manager):

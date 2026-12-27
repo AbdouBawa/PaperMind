@@ -2,7 +2,7 @@
 
 import { skipToken, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { statsKey } from "@/lib/queryKeys";
-import { completeTask, ejectModels, getChatDocument, getModels, setModel } from "./api";
+import { completeTask, ejectModels, getChatDocument, getModels, setModel, startModels } from "./api";
 
 const queryKeys = {
   models: ["models"] as const,
@@ -11,6 +11,14 @@ const queryKeys = {
 
 /** Geladene Sprachmodelle in LM Studio und das gewählte (für Chat und Auswertung). */
 export const useModels = () => useQuery({ queryKey: queryKeys.models, queryFn: getModels, retry: false });
+
+export function useStartModels() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: startModels,
+    onSuccess: (choice) => client.setQueryData(queryKeys.models, choice),
+  });
+}
 
 export function useEjectModels() {
   const client = useQueryClient();

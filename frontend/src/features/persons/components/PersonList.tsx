@@ -1,5 +1,6 @@
 import { Merge, Pencil, Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
+import { Link } from "react-router-dom";
 import { IconButton } from "@/components/ui/basics";
 import { Button } from "@/components/ui/button";
 import { ErrorState, LoadingState } from "@/components/ui/states";
@@ -36,10 +37,12 @@ export function PersonList() {
         {persons.data.map((person) => (
           <li key={person.id} className="flex items-center gap-2 border-b border-line py-1.5">
             <div className="min-w-0 flex-1">
-              <p className="truncate">{person.name}</p>
-              <p className="num text-[0.867rem] text-muted">
-                {person.documents === 1 ? "1 Dokument" : `${person.documents} Dokumente`}
-              </p>
+              <Link to={`/dokumente?person=${person.id}`} className="group block" title="Dokumente ansehen">
+                <span className="block truncate underline-offset-4 group-hover:underline">{person.name}</span>
+                <span className="num block text-[0.867rem] text-accent">
+                  {person.documents === 1 ? "1 Dokument" : `${person.documents} Dokumente`}
+                </span>
+              </Link>
             </div>
             <IconButton label={`${person.name} umbenennen`} onClick={() => setAction({ kind: "rename", person })}>
               <Pencil className="h-4 w-4" aria-hidden="true" />

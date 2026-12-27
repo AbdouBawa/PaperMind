@@ -2,6 +2,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
+import { MemoryRouter } from "react-router-dom";
 import { expect, it, vi } from "vitest";
 import { deletePerson, getPersons, setDocumentPerson } from "@/features/persons/api";
 import type { DocumentPerson } from "@/features/persons/types";
@@ -12,7 +13,11 @@ vi.mock("@/features/persons/api");
 
 function show(ui: ReactNode) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  render(<QueryClientProvider client={client}>{ui}</QueryClientProvider>);
+  render(
+    <QueryClientProvider client={client}>
+      <MemoryRouter>{ui}</MemoryRouter>
+    </QueryClientProvider>,
+  );
   return userEvent.setup();
 }
 
@@ -30,6 +35,13 @@ it("löscht eine Person mit Dokumenten erst nach der Wahl, wem sie danach gehör
   await user.click(screen.getByRole("option", { name: "ohne Person" }));
   await user.click(confirm);
   expect(deletePerson).toHaveBeenCalledWith(1, { without_person: true });
+});
+
+it("führt vom Namen zu den Dokumenten der Person", async () => {
+  vi.mocked(getPersons).mockResolvedValue([erika]);
+  show(<PersonList />);
+  const link = await screen.findByRole("link", { name: /Erika Mustermann/ });
+  expect(link).toHaveAttribute("href", "/dokumente?person=1");
 });
 
 it("beantwortet die Rückfrage mit einem Klick auf die mögliche Person", async () => {

@@ -1,10 +1,15 @@
 """Datenzugriff für Kisten (F02)."""
 
+from collections import Counter
+
 from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session
 
-from app.db.models import Box, Upload
-from app.places import dump_places, known, next_places
+from app.db.models import Box, Upload, UploadStatus
+from app.places import dump_places, known, next_places, without_box
+
+# Ihr Papier zählt bei den Dokumenten, die daraus entstanden sind
+NOT_COUNTED = (UploadStatus.SPLIT.value, UploadStatus.REPLACED.value)
 
 
 class BoxRepository:
@@ -25,6 +30,27 @@ class BoxRepository:
         self._session.flush()
         self.activate(box.number)
         return box
+
+    def document_counts(self) -> Counter[int]:
+        """Wie viele Dokumente in jeder Kiste liegen."""
+        stored = self._session.scalars(
+            select(Upload.place).where(Upload.place.is_not(None), Upload.status.not_in(NOT_COUNTED))
+        )
+        return Counter(number for text in stored for number in {number for number, _ in known(text)})
+
+    def delete(self, box: Box) -> None:
+        """Löscht die Kiste und ihren Ablageort an allen Uploads, auch an geteilten: Die Nummer wird wieder frei.
+
+        War sie aktiv, wird die Kiste davor wieder gefüllt. So lässt sich ein versehentliches „Neue Kiste“ zurücknehmen.
+        """
+        number, active = box.number, box.active
+        for upload in self._session.scalars(select(Upload).where(Upload.place.is_not(None))):
+            upload.place = without_box(upload.place, number)
+        self._session.delete(box)
+        self._session.flush()
+        if active:
+            self.activate(self._session.scalar(select(func.max(Box.number)).where(Box.number < number)))
+        self._session.commit()
 
     def activate(self, number: int | None) -> None:
         """Höchstens eine Kiste ist aktiv. ``None``: keine, dann bekommt Neues keinen Ablageort."""

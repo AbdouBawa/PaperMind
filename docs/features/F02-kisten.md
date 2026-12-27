@@ -18,6 +18,8 @@ Automatisch: Eine Kiste ist gerade aktiv, die App zählt die Blätter von selbst
 2. Stapel scannen und in derselben Reihenfolge in die Kiste legen.
 3. Jedes Dokument bekommt Kiste und Blattbereich aus der Scanreihenfolge.
 4. Ist die Kiste voll: „Neue Kiste“ anklicken, die Zählung beginnt dort bei 1.
+5. Unter „Neues Papier kommt in“ wählt man, welche Kiste gerade gefüllt wird, oder „keine Kiste“.
+6. Eine Kiste lässt sich löschen. Liegen Dokumente darin, haben sie danach keinen Ablageort mehr, das sagt die Rückfrage.
 
 ## Fertig, wenn
 
@@ -26,6 +28,7 @@ Automatisch: Eine Kiste ist gerade aktiv, die App zählt die Blätter von selbst
 - [x] Der Ablageort steht am Dokument, an der Aufgabe und in den Quellen des Chats.
 - [x] Wird eine Trennung korrigiert, stimmen die Blattbereiche danach wieder, ohne dass sich andere Dokumente verschieben.
 - [x] Kiste und Blatt lassen sich am Dokument von Hand ändern oder entfernen.
+- [x] Eine versehentlich angelegte Kiste lässt sich löschen, danach wird die Kiste davor wieder gefüllt.
 - [x] Ohne aktive Kiste läuft alles weiter, das Dokument zeigt „kein Ablageort“.
 
 Durchgespielt mit echtem Paperless und LM Studio: ein beidseitiger Stapel über den Scan-Ordner (vier Seiten, zwei Briefe)

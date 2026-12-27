@@ -6,6 +6,8 @@ export interface Box {
   active: boolean;
   /** Zuletzt vergebenes Blatt, 0 = noch leer */
   last_sheet: number;
+  /** So viele Dokumente haben ihren Ablageort in dieser Kiste */
+  documents: number;
 }
 
 /** Wo das Papier eines Dokuments liegt. ``text`` leer: kein Ablageort */

@@ -7,7 +7,7 @@ from app.db.models import Stack, Upload
 from app.features.chat.documents import DocumentFinder
 from app.features.uploads.file_validation import validate_file
 from app.main import create_app
-from app.places import dump_places, join, load_places, next_places, pick, place_text, spread
+from app.places import dump_places, join, load_places, next_places, pick, place_text, spread, without_box
 from tests.test_search_service import FakeEmbedder
 from tests.test_splitting import (
     LETTER,
@@ -68,7 +68,7 @@ def test_zwei_stapel_zaehlen_weiter_auch_nach_neustart(make_client, paperless_mo
     client = make_client([LETTER, OTHER], "ja")
     assert client.get("/api/boxes").json() == []
     ohne = accept(client, [LETTER, LETTER], "ohne.pdf")
-    assert client.post("/api/boxes").json() == {"number": 1, "active": True, "last_sheet": 0}
+    assert client.post("/api/boxes").json() == {"number": 1, "active": True, "last_sheet": 0, "documents": 0}
     first = accept(client, [LETTER, OTHER], "a.pdf")
     again = accept(client, [OTHER, LETTER], "b.pdf")
     second = accept(client, [LETTER, OTHER, OTHER], "c.pdf", duplex=True)
@@ -99,6 +99,40 @@ def test_neue_kiste_beginnt_bei_eins_und_loest_die_alte_ab(make_client, paperles
     client.patch("/api/boxes/1", json={"active": True})
     assert place(client, accept(client, [OTHER, LETTER], "d.pdf")) == "Kiste 1, Blatt 3–4"
     assert client.patch("/api/boxes/9", json={"active": True}).status_code == 404
+
+
+def test_versehentlich_angelegte_kiste_laesst_sich_zuruecknehmen(make_client, paperless_mock):
+    client = make_client([LETTER], "ja")
+    client.post("/api/boxes")
+    client.post("/api/boxes")
+    assert client.delete("/api/boxes/2").status_code == 204
+    # Die Kiste davor wird wieder gefüllt, die Nummer 2 ist wieder frei
+    assert [(box["number"], box["active"]) for box in client.get("/api/boxes").json()] == [(1, True)]
+    assert client.post("/api/boxes").json()["number"] == 2
+    assert client.delete("/api/boxes/9").status_code == 404
+
+
+def test_kiste_mit_dokumenten_loeschen_nur_bestaetigt(make_client, paperless_mock):
+    client = make_client([LETTER, OTHER], "ja")
+    client.post("/api/boxes")
+    stack = send(client, [LETTER, OTHER])["id"]
+    work(client)
+    client.post("/api/boxes")
+    kept = accept(client, [OTHER], "b.pdf")
+    # Der geteilte Stapel zählt nicht mit, nur seine zwei Dokumente
+    assert [box["documents"] for box in client.get("/api/boxes").json()] == [2, 1]
+    assert client.delete("/api/boxes/1").status_code == 409
+    assert place(client, stack + 1) == "Kiste 1, Blatt 1"
+
+    assert client.delete("/api/boxes/1", params={"with_places": True}).status_code == 204
+    assert [place(client, i) for i in (stack, stack + 1, stack + 2, kept)] == [None, None, None, "Kiste 2, Blatt 1"]
+    assert [(box["number"], box["active"]) for box in client.get("/api/boxes").json()] == [(2, True)]
+
+
+def test_loeschen_laesst_blaetter_in_anderen_kisten():
+    stored = without_box(dump_places([(1, 90), None, (2, 1)]), 1)
+    assert load_places(stored) == [None, None, (2, 1)]
+    assert without_box(stored, 2) is None
 
 
 def test_getrennte_dokumente_nehmen_ihre_blaetter_mit(make_client, paperless_mock):

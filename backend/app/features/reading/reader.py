@@ -35,6 +35,14 @@ PARALLEL = 4
 PAGE_HEIGHT = 1600
 
 
+def start_server() -> None:
+    """Startet den Server von LM Studio. Ob er danach antwortet, prüft der Aufrufer."""
+    try:
+        subprocess.run([LMS, "server", "start"], capture_output=True, timeout=60)
+    except (OSError, subprocess.SubprocessError) as error:
+        logger.warning("LM Studio ließ sich nicht starten: %s", error)
+
+
 class ReaderUnavailableError(AppError):
     """LM Studio antwortet nicht. Das liegt nicht am Dokument, darum später noch einmal."""
 
@@ -134,10 +142,7 @@ class LmStudioReader:
             return
         if not self._start_tried:
             self._start_tried = True
-            try:
-                subprocess.run([LMS, "server", "start"], capture_output=True, timeout=60)
-            except (OSError, subprocess.SubprocessError) as error:
-                logger.warning("LM Studio ließ sich nicht starten: %s", error)
+            start_server()
             if self._reachable():
                 return
         raise ReaderUnavailableError("LM Studio antwortet nicht. Das Lesen startet von selbst, sobald es läuft.")
