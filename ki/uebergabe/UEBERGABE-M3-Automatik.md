@@ -19,8 +19,8 @@ Wird vom Skill `m3-weiterbauen` gelesen und nach jedem Schritt aktualisiert. Abl
 | Nr. | Was | Stand | Commit |
 |---|---|---|---|
 | 0 | Alembic | fertig | `f8b5efa` |
-| 1 | F14 Personen | fertig | „Funktion: Personen“ |
-| 2 | F06 Angaben speichern | offen | |
+| 1 | F14 Personen | fertig | `1c6478a` |
+| 2 | F06 Angaben speichern | fertig | siehe Commit „F06“ |
 | 3 | F07 Aufgaben aus Fristen | offen | |
 | 4 | W02 Kalender | offen | |
 | 5 | F01 Scan-Ordner | offen | |
@@ -32,9 +32,11 @@ Wird vom Skill `m3-weiterbauen` gelesen und nach jedem Schritt aktualisiert. Abl
 
 ## Plan der laufenden Funktion
 
-Nr. 1 F14: Empfänger aus der Auswertung → `persons/names.py` (feste Regeln) → vorhandene Person, neue Person oder
-Rückfrage in `dokument_person`. Rückfrage unter „Prüfen“, Verwalten unter „Einstellungen“, Person an der Detailseite.
-Altbestand wird beim Start nachgetragen. Fehlerfälle: Firma, Paar, nur Initiale, unsicher gelesen → immer Rückfrage.
+Nr. 2 F06: Auswertung → `records` speichert je Angabe Wert, Vorschlag, Herkunft (KI/Mensch), offen, „in Paperless“
+(`angaben`). Jede Änderung steht in `aenderungsverlauf` mit dem Stand davor (Zurücknehmen). Nach Paperless geht nur, was in
+`paperless_warteliste` steht: Ein Hintergrundlauf holt den aktuellen Wert und trägt ihn ein, Paperless aus → bleibt liegen.
+Vor dem ersten Eintragen merkt er sich den Wert aus Paperless. KI-Werte kommen nur mit Schalter (Standard aus) in die Liste.
+Schreibsperre für die Musterbescheide sitzt im Client. Fehlerfälle: Import läuft noch, abgelehnt, Dokument gelöscht.
 
 ## Laufender Betrieb (für das Ende)
 
@@ -52,11 +54,14 @@ Neue Themen stehen in `.oxlintrc.json` und `pyproject.toml` (nur ergänzt): Back
   Modellwahl sind noch nicht mit echten Daten geprüft.
 - F14: Einstellungen → Personen (umbenennen, zusammenführen, löschen im Dialog), Prüfen → „Wem gehört das Dokument?“,
   Detailseite → Person. Je 1280 und 375 px.
+- F06: Prüfen (neu aufgebaut, speichert sofort) und Detailseite → Angaben mit Verlauf und „Zurücknehmen“.
 
 ## Vom Nutzer einzutragen oder einzuschalten
 
 - Beim ersten Start mit dem neuen Stand ändert das Backend den Aufbau der echten Datenbank und legt vorher eine Kopie
   `backend/data/papermind-sicherung-<Zeit>.db` an. Mit einer Kopie der Datenbank geprüft (gleiche Zeilenzahlen).
+- F06: `PAPERLESS_AUTO_WRITE=true` in `backend/.env` trägt sichere KI-Angaben ohne Klick in Paperless ein. Standard aus.
+  Vorher den Messwert unten ansehen.
 
 ## Offene Fragen
 
@@ -66,4 +71,4 @@ Neue Themen stehen in `.oxlintrc.json` und `pyproject.toml` (nur ergänzt): Back
 
 ## Messwerte
 
-(leer)
+- F06: 1 von 51 „sicheren“ Angaben falsch, Typ bei 16 von 17 richtig (`docs/messungen.md`, Abschnitt 8).

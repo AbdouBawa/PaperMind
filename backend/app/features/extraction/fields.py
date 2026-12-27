@@ -63,6 +63,9 @@ TYPE_GROUP = {
 }
 
 
+FIELD_KINDS = {spec.key: spec.kind for spec in (*BASE_FIELDS, *(s for group in GROUP_FIELDS.values() for s in group))}
+
+
 def fields_for(doc_type: str) -> tuple[FieldSpec, ...]:
     return BASE_FIELDS + GROUP_FIELDS.get(TYPE_GROUP.get(doc_type, ""), ())
 

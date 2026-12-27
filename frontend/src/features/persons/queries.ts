@@ -30,7 +30,9 @@ export const useDocumentPerson = (uploadId: number) =>
 function useInvalidatePersons() {
   const client = useQueryClient();
   return () =>
-    Promise.all([["persons"], ["documents"], ["review"]].map((queryKey) => client.invalidateQueries({ queryKey })));
+    Promise.all(
+      [["persons"], ["documents"], ["review"], ["records"]].map((queryKey) => client.invalidateQueries({ queryKey })),
+    );
 }
 
 export function useCreatePerson() {

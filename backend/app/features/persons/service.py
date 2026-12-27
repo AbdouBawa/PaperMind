@@ -2,6 +2,7 @@
 
 import threading
 from dataclasses import dataclass
+from typing import Any
 
 from sqlalchemy.orm import Session
 
@@ -12,7 +13,7 @@ from app.features.persons.names import Match, Name, compare, parse_name
 
 # Lese-Thread und Endpunkte ändern Personen gleichzeitig. Ohne Sperre entstünden sie doppelt, oder ein Dokument zeigte
 # auf eine gerade gelöschte Person
-_assign_lock = threading.RLock()
+assign_lock = threading.RLock()
 
 
 @dataclass(frozen=True)
@@ -45,19 +46,26 @@ class PersonService:
 
     # --------------------------------------------------------------- Zuordnen
 
-    def assign(self, upload_id: int, recipient: str | None, *, certain: bool) -> DocumentPerson:
+    def assign(self, upload_id: int, recipient: str | None, *, certain: bool, mirrored: bool = False) -> DocumentPerson:
         """Ordnet nach dem gelesenen Empfänger zu. Hat ein Mensch entschieden, bleibt es dabei.
 
         ``certain``: Der Name steht so im Text. Sonst entsteht daraus keine Person, der Mensch wird gefragt.
+        ``mirrored``: Die Person soll gleich nach Paperless.
         """
-        with _assign_lock:
-            existing = self._persons.link(upload_id)
-            if existing is not None and existing.source == ChangeSource.HUMAN.value:
-                return existing
-            person_id, status = self._decide(recipient, certain)
-            return self._persons.set_link(
-                upload_id, person_id=person_id, status=status, source=ChangeSource.AI, read_name=recipient
-            )
+        with assign_lock:
+            link = self._persons.link(upload_id) or self._persons.new_link(upload_id, recipient)
+            if link.source != ChangeSource.HUMAN.value:
+                link.read_name = recipient
+                person_id, status = self._decide(recipient, certain)
+                if link.mirrored and not mirrored and person_id != link.person_id:
+                    # Steht schon in Paperless, und ohne Schalter ändert die KI dort nichts ohne Klick
+                    return link
+                keep = person_id is not None and (mirrored or link.mirrored)
+                self._persons.change_link(
+                    link, person_id=person_id, status=status, source=ChangeSource.AI, mirrored=keep
+                )
+            self._session.commit()
+            return link
 
     def _decide(self, recipient: str | None, certain: bool) -> tuple[int | None, PersonLinkStatus]:
         if not recipient or not recipient.strip():
@@ -92,32 +100,60 @@ class PersonService:
         War es die Antwort auf eine Rückfrage, wird der ausgeschriebene Name gemerkt. Nicht gemerkt wird die Korrektur
         eines einzelnen Dokuments (sonst gingen alle Briefe an Max künftig an Erika) und nichts mit bloßer Initiale.
         """
-        with _assign_lock:
-            link = self._persons.link(upload_id)
-            read_name = link.read_name if link else None
-            name = parse_name(read_name)
-            answered = link is not None and link.status == PersonLinkStatus.UNCLEAR.value
+        with assign_lock:
+            link = self._persons.link(upload_id) or self._persons.new_link(upload_id, None)
+            name = parse_name(link.read_name)
+            answered = link.status == PersonLinkStatus.UNCLEAR.value
             if person_id is not None:
                 self.get(person_id)
                 if answered and name is not None and name.is_complete:
                     self._persons.remember(person_id, {name.key})
                     self._resolve_waiting(name.key, person_id)
-            return self._persons.set_link(
-                upload_id,
+            self._set_by_human(link, person_id)
+            self._session.commit()
+            return link
+
+    def _set_by_human(self, link: DocumentPerson, person_id: int | None) -> None:
+        assigned = person_id is not None
+        self._persons.change_link(
+            link,
+            person_id=person_id,
+            status=PersonLinkStatus.ASSIGNED if assigned else PersonLinkStatus.MISSING,
+            source=ChangeSource.HUMAN,
+            mirrored=assigned,
+        )
+
+    def undo(self, upload_id: int, before: dict[str, Any], *, by_ai: bool) -> None:
+        """Stellt die Zuordnung davor wieder her. War es eine der KI, gilt das als Entscheidung des Menschen."""
+        with assign_lock:
+            link = self._persons.link(upload_id)
+            person_id = before.get("person_id")
+            if link is None or (person_id is not None and self._persons.get(person_id) is None):
+                raise PersonConflictError("Diese Person gibt es nicht mehr.")
+            self._persons.change_link(
+                link,
                 person_id=person_id,
-                status=PersonLinkStatus.ASSIGNED if person_id is not None else PersonLinkStatus.MISSING,
-                source=ChangeSource.HUMAN,
-                read_name=read_name,
+                status=PersonLinkStatus(before["status"]),
+                source=ChangeSource.HUMAN if by_ai else ChangeSource(before["source"]),
+                mirrored=bool(before.get("mirrored")),
+                by=ChangeSource.HUMAN,
             )
+            self._session.commit()
+
+    def confirm(self, upload_id: int) -> None:
+        """Der Mensch bestätigt die Zuordnung der KI, damit steht sie auch in Paperless."""
+        with assign_lock:
+            link = self._persons.link(upload_id)
+            if link is not None and link.person_id is not None:
+                self._set_by_human(link, link.person_id)
+                self._session.commit()
 
     def _resolve_waiting(self, key: str, person_id: int) -> None:
         """Dieselbe Schreibweise in anderen Dokumenten ist damit auch beantwortet."""
         for waiting in self._persons.unclear():
             name = parse_name(waiting.read_name)
             if name is not None and name.key == key:
-                waiting.person_id = person_id
-                waiting.status = PersonLinkStatus.ASSIGNED.value
-                waiting.source = ChangeSource.HUMAN.value
+                self._set_by_human(waiting, person_id)
 
     def describe(self, link: DocumentPerson) -> LinkView:
         unclear = link.status == PersonLinkStatus.UNCLEAR.value
@@ -140,7 +176,7 @@ class PersonService:
 
     def create(self, raw_name: str) -> Person:
         display, key = self._checked(raw_name)
-        with _assign_lock:
+        with assign_lock:
             self._ensure_free(key, None)
             person = self._persons.create(display, {key})
             self._session.commit()
@@ -149,7 +185,7 @@ class PersonService:
     def rename(self, person_id: int, raw_name: str) -> Person:
         """Neuer Name. Die alte Schreibweise bleibt gemerkt, sonst entstünde die Person beim nächsten Brief neu."""
         display, key = self._checked(raw_name)
-        with _assign_lock:
+        with assign_lock:
             person = self.get(person_id)
             self._ensure_free(key, person_id)
             self._persons.rename(person, display, key)
@@ -158,13 +194,13 @@ class PersonService:
     def merge(self, source_id: int, target_id: int) -> Person:
         if source_id == target_id:
             raise ValidationError("Eine Person lässt sich nicht mit sich selbst zusammenführen.")
-        with _assign_lock:
+        with assign_lock:
             source, target = self.get(source_id), self.get(target_id)
             self._persons.merge(source, target)
             return target
 
     def delete(self, person_id: int, replacement_id: int | None, without_person: bool) -> None:
-        with _assign_lock:
+        with assign_lock:
             self._delete(person_id, replacement_id, without_person)
 
     def _delete(self, person_id: int, replacement_id: int | None, without_person: bool) -> None:

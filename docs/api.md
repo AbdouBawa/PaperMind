@@ -111,7 +111,7 @@ Auswertung beim Abgleich wieder entfernt, damit das Dokument nicht in Suche, Cha
 |---|---|---|
 | GET | `/uploads/{id}/extraction` | Gespeicherte Auswertung. 404, wenn es den Upload oder noch keine Auswertung gibt. |
 | POST | `/uploads/{id}/extract` | Auswertung (neu) ausführen, synchron, gemessen 9 bis 75 s. 422, wenn Paperless den Import abgelehnt hat (auch während der Auswertung; das Ergebnis wird dann verworfen); 409 `not_read`, wenn der Upload nie gelesen wurde; 503 `extraction_unavailable`, wenn LM Studio fehlt; 502 `extraction_invalid` bei ungültiger Modellantwort (kein stilles Reparieren). |
-| GET | `/review?limit=20` | Fertige Auswertungen im Format der Prüfansicht, neueste zuerst (`limit` 1 bis 100). |
+| GET | `/review?limit=50` | Dokumente, bei denen Typ, Absender, Datum oder Person fehlt oder unsicher ist, neueste zuerst (`limit` 1 bis 100). |
 
 Auswertung: `{upload_id, status, chosen_type, ai_type, type_matches, fields, deadlines, amounts, truncated, model, seconds, error}`.
 Feld: `{key, label, wert, konfidenz, quelle, roh}`. `konfidenz` ist eine **feste Regel, keine Wahrscheinlichkeit**:
@@ -119,8 +119,23 @@ Feld: `{key, label, wert, konfidenz, quelle, roh}`. `konfidenz` ist eine **feste
 belegt, 0 = leer. Beim Typ: 0,95, wenn er zur Wahl beim Upload passt, sonst 0,5. Die Oberfläche zeigt den Wert als „x % sicher“.
 Frist: `{beschreibung, art (festes_datum | relativ | ohne_datum), faellig_am, regel, quelle, konfidenz, berechnung}`.
 Relative Fristen rechnet der Code ab dem Dokumentdatum (`berechnung` erklärt den Weg), nie „sicher“.
-Prüf-Eintrag (`/review`): `{upload_id, filename, paperless_doc_id, chosen_type, ai_type, type_matches, titel, felder, fristen,
-truncated, model}`; `felder` beginnt mit dem Typ (`key: "typ"`). Nach Paperless wird nichts geschrieben.
+Prüf-Eintrag (`/review`): `{upload_id, filename, paperless_doc_id, title, fields, person, deadlines, truncated, model}`,
+`fields` wie unter „Angaben“.
+
+## Angaben, Verlauf und Paperless (F06)
+
+| Methode | Pfad | Beschreibung |
+|---|---|---|
+| GET | `/uploads/{id}/record` | Geltende Angaben, Person, Verlauf und Stand gegenüber Paperless. 404 vor der ersten Auswertung |
+| PUT | `/uploads/{id}/fields/{key}` | Übernehmen oder ändern (`value`), verwerfen (`value: null`). 422 bei ungültigem Datum, Betrag oder Typ |
+| POST | `/uploads/{id}/confirm` | Alles nicht mehr Offene bestätigen und in Paperless eintragen |
+| POST | `/changes/{id}/undo` | Letzte Änderung einer Angabe zurücknehmen. 409 `change_outdated`, wenn es eine neuere gibt |
+
+Angabe: `{key, label, kind (text | date | amount | worded | type), value, proposal, confidence, reference, source (ki |
+mensch), open, mirrored}`. `value` gilt, `proposal` schlägt die KI vor, `mirrored`: soll in Paperless stehen.
+`sync`: `{automatic, protected, waiting, error}`. Eingetragen wird im Hintergrund, alle vier Endpunkte antworten sofort.
+In Paperless landen Typ, Absender, Datum und Titel in den eingebauten Feldern, Person, Betrag und Zusammenfassung in eigenen
+Feldern mit diesen Namen (PaperMind legt sie an). Dokumente 1 bis 4 sind gesperrt (403 `protected_document`).
 
 ## Personen (F14)
 

@@ -1,28 +1,31 @@
 /** Datentypen der Backend-API für die Prüfansicht (siehe docs/api.md). */
 
 import type { DocumentPerson } from "@/features/persons/types";
+import type { RecordField } from "@/features/records/types";
 
-/** Ein von der KI ausgewertetes Dokument für die Prüfansicht (GET /api/review). */
+export interface ReviewDeadline {
+  beschreibung: string;
+  art: "festes_datum" | "relativ" | "ohne_datum";
+  /** ISO-Datum. `null`: Frist ohne Datum oder nicht berechenbar */
+  faellig_am: string | null;
+  regel: string | null;
+  quelle: string | null;
+  konfidenz: number;
+  /** Wie das Backend eine relative Frist berechnet hat (Richtwert) */
+  berechnung: string | null;
+}
+
+/** Ein Dokument, bei dem noch etwas zu entscheiden ist (GET /api/review). */
 export interface ReviewItem {
   upload_id: number;
   filename: string;
+  /** `null`, solange Paperless noch importiert */
   paperless_doc_id: number | null;
-  chosen_type: string;
-  ai_type: string | null;
-  type_matches: boolean | null;
-  titel: string;
-  felder: { key: string; label: string; wert: string | null; konfidenz: number; quelle: string | null }[];
-  fristen: {
-    beschreibung: string;
-    art: "festes_datum" | "relativ" | "ohne_datum";
-    faellig_am: string | null;
-    regel: string | null;
-    quelle: string | null;
-    konfidenz: number;
-    berechnung: string | null;
-  }[];
-  /** Wem das Dokument gehört. `null` nur, wenn die Zuordnung noch fehlt */
+  title: string;
+  fields: RecordField[];
   person: DocumentPerson | null;
+  deadlines: ReviewDeadline[];
+  /** Langer Text wurde für das Modell gekürzt */
   truncated: boolean;
   model: string | null;
 }

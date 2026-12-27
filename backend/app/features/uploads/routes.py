@@ -70,9 +70,10 @@ async def create_upload(
     checked = validate_file(file.filename, content, settings.max_upload_bytes)
 
     # Paperless erlaubt höchstens 128 Zeichen im Titel
-    full_title = f"{settings.upload_title_prefix}{(title or '').strip() or checked.stem}"[:128]
+    own_title = (title or "").strip()[:128] or None
+    full_title = f"{settings.upload_title_prefix}{own_title or checked.stem}"[:128]
 
-    upload = uploads.create(filename=checked.filename, chosen_type=document_type)
+    upload = uploads.create(filename=checked.filename, chosen_type=document_type, chosen_title=own_title)
     try:
         type_id = await registry.id_for(document_type)
         task_id = await paperless.post_document(

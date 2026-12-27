@@ -28,8 +28,9 @@ Browser (React)  ──/api──▶  PaperMind-Backend (FastAPI)  ──REST + 
 | `document_types.py` | Die zwölf festen Dokumenttypen |
 | `web/` | Gemeinsames der Endpunkte: Abhängigkeiten (`deps.py`), Fehler als JSON (`error_handlers.py`) |
 | `paperless/client.py` | Einziger Zugriff auf Paperless (httpx, feste API-Version 10) |
+| `paperless/stores.py` | Absender und eigene Felder: Name → Paperless-ID, Fehlendes wird angelegt |
 | `paperless/type_registry.py` | Legt fehlende Typen in Paperless an, hält Name → Paperless-ID |
-| `db/models.py` | Tabellen `uploads`, `tasks`, `aenderungsverlauf`, `chunks` (dazu `chunk_fts`, FTS5, nur SQLite) |
+| `db/models.py` | Alle Tabellen (dazu `chunk_fts`, FTS5, nur SQLite) |
 | `db/repositories/` | Datenzugriff, eine Datei je Tabelle. Die Endpunkte enthalten kein SQL |
 | `db/session.py` | Engine und Sitzungen, SQLite-Sonderfälle an einer Stelle |
 | `db/migrate.py`, `db/migrations/` | Migrationen beim Start, mit Sicherung davor |
@@ -42,6 +43,8 @@ Browser (React)  ──/api──▶  PaperMind-Backend (FastAPI)  ──REST + 
 | `extraction` | `service.py` (Ablauf), `model.py`, `fields.py`, `text.py`, `values.py`, `result.py`, `deadlines.py` |
 | `search` | `service.py` (Indexieren, Vektor + Stichwort per RRF), `chunking.py` (`DoclingDocument` → Chunks), `embedding.py` (BGE-M3, lädt erst bei der ersten Suche), `reranking.py` |
 | `chat` | `service.py` (Antwort mit Quellen) |
+| `persons` | `names.py` (Namen vergleichen, feste Regeln), `service.py` (zuordnen, zusammenführen, löschen) |
+| `records` | `service.py` (geltende Angaben, entscheiden, zurücknehmen), `values.py`, `paperless_sync.py` (trägt im Hintergrund ein) |
 | `llm` | `model_choice.py` (Modellwahl, Laden, Auswerfen), `model_idle.py` (Auswerfen im Leerlauf) |
 | `documents` | `lookups.py` (kurzer Zwischenspeicher für Absendernamen) |
 | `document_types`, `tasks`, `stats`, `health` | nur Endpunkte und Formate |
@@ -104,13 +107,13 @@ Einen Weg zurück gibt es nicht, dafür ist die Sicherung da. Sicherungen lösch
 | `hooks/` | `useDebouncedValue.ts` |
 | `lib/` | `apiClient.ts` (einzige Stelle mit `fetch`), Formate, `cn.ts`, gemeinsamer Schlüssel der Kennzahlen |
 
-Themen: `dashboard`, `uploads`, `documents`, `review`, `tasks`, `chat`. Importiert wird über `@/` (= `src/`), im selben
+Themen: `dashboard`, `uploads`, `documents`, `review`, `tasks`, `chat`, `persons`, `records`. Importiert wird über `@/` (= `src/`), im selben
 Ordner über `./`. Erlaubt ist `app` → `features` → `components`, `hooks` → `lib`. Zwischen den Themen:
-`dashboard` → `uploads`, `tasks`; `review` → `uploads`, `documents`, `tasks`; `uploads` → `documents`; `documents` → `tasks`.
+`dashboard` → `uploads`, `tasks`; `review` → `uploads`, `documents`, `tasks`, `records`, `persons`;
+`uploads` → `documents`; `documents` → `tasks`, `records`, `persons`; `records` → `persons`.
 oxlint sperrt alles andere (`frontend/.oxlintrc.json`).
 
-Die Entscheidungen aus „Prüfen“ liegen über den Seiten (`features/review/decisions.tsx`), damit der Reiter dieselbe Zahl
-zeigt wie die Seite (`usePendingReviews.ts`). Gespeichert werden sie noch nicht.
+Entscheidungen aus „Prüfen“ speichert das Backend sofort. Der Reiter zählt die Einträge aus `GET /api/review`.
 
 Der Vite-Dev-Server leitet `/api` an `127.0.0.1:8001` weiter. Dadurch braucht das Backend
 keine CORS-Freigaben.
@@ -121,7 +124,8 @@ keine CORS-Freigaben.
   (Stelle: `features/uploads/status.py`, `_apply`, Zustand `success`).
 - `uploads.gewaehlter_typ` ist die Musterlösung zum Messen der KI-Einordnung.
 - `tasks.quelle` kennt schon den Wert `ki`.
-- `aenderungsverlauf` ist angelegt und wartet auf „Rückgängig“.
+- `aenderungsverlauf` hält je Änderung den Stand davor fest, `paperless_original` den ersten Stand aus Paperless. Beides
+  braucht „Zurücknehmen“ (F06).
 - Die Prüfansicht liest ihre Daten seit Meilenstein 2 aus `GET /api/review` (früher Beispieldaten).
 
 ### Lesen nach dem Upload und Chat (Meilenstein 2)

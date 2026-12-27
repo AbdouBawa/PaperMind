@@ -6,6 +6,7 @@ from pydantic import BaseModel
 
 from app.db.models import Extraction, ExtractionStatus, Upload
 from app.features.persons.schemas import DocumentPersonOut
+from app.features.records.schemas import RecordFieldOut
 
 
 class ExtractedFieldOut(BaseModel):
@@ -70,45 +71,33 @@ def extraction_out(upload: Upload, row: Extraction) -> ExtractionOut:
 
 
 class ReviewItemOut(BaseModel):
-    """Ein Dokument für die Prüfansicht. ``felder`` enthält vorne den Typ als eigenes Feld."""
+    """Ein Dokument, bei dem der Mensch noch etwas entscheiden muss."""
 
     upload_id: int
     filename: str
     paperless_doc_id: int | None
-    chosen_type: str
-    ai_type: str | None
-    type_matches: bool | None
-    titel: str
-    felder: list[ExtractedFieldOut]
-    fristen: list[ExtractedDeadlineOut]
+    title: str
+    fields: list[RecordFieldOut]
     # ``None`` nur, wenn die Zuordnung noch fehlt
     person: DocumentPersonOut | None
+    deadlines: list[ExtractedDeadlineOut]
     truncated: bool
     model: str | None
 
 
-def review_item(upload: Upload, row: Extraction, person: DocumentPersonOut | None) -> ReviewItemOut:
+def review_item(
+    upload: Upload, row: Extraction, fields: list[RecordFieldOut], person: DocumentPersonOut | None
+) -> ReviewItemOut:
     out = extraction_out(upload, row)
-    # Typ als Feld: „sicher“, wenn er zur Wahl beim Upload passt, sonst „unsicher“ (die Wahl wird angezeigt)
-    type_field = ExtractedFieldOut(
-        key="typ",
-        label="Dokumenttyp",
-        wert=out.ai_type,
-        konfidenz=0.95 if out.type_matches else 0.5,
-        quelle=f"deine Wahl beim Hochladen: {upload.chosen_type}",
-    )
-    title = next((f.wert for f in out.fields if f.key == "titel" and f.wert), None) or upload.filename
+    title = next((f.value for f in fields if f.key == "titel" and f.value), None) or upload.filename
     return ReviewItemOut(
         upload_id=upload.id,
         filename=upload.filename,
         paperless_doc_id=upload.paperless_doc_id,
-        chosen_type=upload.chosen_type,
-        ai_type=out.ai_type,
-        type_matches=out.type_matches,
-        titel=title,
-        felder=[type_field, *out.fields],
-        fristen=out.deadlines,
+        title=title,
+        fields=fields,
         person=person,
+        deadlines=out.deadlines,
         truncated=out.truncated,
         model=out.model,
     )

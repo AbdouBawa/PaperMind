@@ -77,3 +77,7 @@ Kurze Begründungen für Stellen, an denen es mehrere Wege gab.
 29. **Alembic mit Sicherung (2026-12-27).** Löst 10 ab. Die Migrationen laufen beim Start des Backends, nicht als eigener
     Befehl, damit niemand sie vergisst. Vor jeder Änderung an einer vorhandenen SQLite-Datei entsteht eine Kopie über die
     SQLite-Sicherung. Migrationen sind von Hand geschrieben, ein Test vergleicht sie mit den Modellen.
+30. **Angaben gelten zuerst in PaperMind, Paperless folgt im Hintergrund (F06, 2026-12-27).** Löst 22 ab. Die Warteliste
+    merkt sich nur, *welche* Angabe fehlt, eingetragen wird der Wert, der dann gilt. So bleibt nichts Veraltetes liegen, und
+    Paperless darf aus sein. Eintragen ohne Klick ist aus, bis der Nutzer die gemessene Fehlerquote kennt und einschaltet.
+    Die Musterbescheide sperrt der Paperless-Client selbst, weil jeder Schreibzugriff durch ihn geht.

@@ -189,14 +189,16 @@ def test_umbenennen_behaelt_die_alte_schreibweise(client, add):
     assert client.patch(f"/api/persons/{other}", json={"name": "ERIKA BEISPIEL"}).status_code == 409
 
 
-def test_altbestand_bekommt_beim_start_eine_person(client):
+def test_altbestand_bekommt_beim_start_angaben_und_person(client):
     with client.app.state.session_factory() as session:
         upload = UploadRepository(session).create(filename="alt.pdf", chosen_type="Rechnung")
         ExtractionRepository(session).set(
             upload.id,
             ExtractionStatus.DONE,
-            result_json='{"fields": [{"key": "empfaenger", "wert": "Erika Mustermann", "konfidenz": 0.95}]}',
+            doc_type="Rechnung",
+            result_json='{"fields": [{"key": "empfaenger", "label": "Empfänger", "wert": "Erika Mustermann",'
+            ' "konfidenz": 0.95, "quelle": "Seite 1"}]}',
         )
-    assert client.app.state.extraction_service.assign_missing_persons() == 1
-    assert client.app.state.extraction_service.assign_missing_persons() == 0
+    assert client.app.state.extraction_service.apply_missing_records() == 1
+    assert client.app.state.extraction_service.apply_missing_records() == 0
     assert person_of(client, upload.id)["person"]["name"] == "Erika Mustermann"

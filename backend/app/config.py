@@ -34,6 +34,12 @@ class Settings(BaseSettings):
     max_upload_mb: int = Field(default=50, gt=0)
     upload_title_prefix: str = ""
 
+    # Sichere Angaben der KI ohne Klick in Paperless eintragen (F06). Aus, bis der Nutzer die Fehlerquote kennt
+    # (docs/messungen.md) und selbst einschaltet. Was ein Mensch bestätigt, wird immer eingetragen.
+    paperless_auto_write: bool = False
+    # Hintergrundlauf, der bestätigte Angaben einträgt. Nur in Tests aus
+    paperless_sync: bool = True
+
     # Suche: Reranker. Gemessen (docs/messungen.md): bge-reranker-v2-m3 hebt Recall@3 von 39 auf 47 von 53,
     # kostet etwa 1,4 s je Suche. Leer = aus.
     reranker_model: str = "BAAI/bge-reranker-v2-m3"

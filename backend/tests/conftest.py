@@ -41,6 +41,8 @@ def settings() -> Settings:
         # Keine echten Modelle in Tests: kein Reranker, kein Lesen nach dem Upload
         reranker_model="",
         read_after_upload=False,
+        # Tests rufen den Durchgang selbst auf
+        paperless_sync=False,
     )
 
 

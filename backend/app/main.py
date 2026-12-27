@@ -5,6 +5,7 @@ Start in der Entwicklung (aus dem Ordner ``backend/``)::
     uvicorn app.main:app --port 8001 --reload
 """
 
+import asyncio
 import logging
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
@@ -29,6 +30,8 @@ from app.features.llm.model_idle import ModelIdleWatcher
 from app.features.persons import routes as persons
 from app.features.reading.reader import LmStudioReader, Reader
 from app.features.reading.reading_queue import ReadingQueue
+from app.features.records import routes as records
+from app.features.records.paperless_sync import PaperlessSync
 from app.features.search import routes as search
 from app.features.search.embedding import BgeM3Embedder, Embedder
 from app.features.search.reranking import CrossEncoderReranker
@@ -36,11 +39,29 @@ from app.features.search.service import SearchService
 from app.features.stats import routes as stats
 from app.features.tasks import routes as tasks
 from app.features.uploads import routes as uploads
+from app.features.uploads.status import refresh_upload
 from app.paperless.client import PaperlessClient
+from app.paperless.stores import PaperlessNames
 from app.paperless.type_registry import DocumentTypeRegistry
 from app.web.error_handlers import register_error_handlers
 
 logger = logging.getLogger("papermind")
+
+# Alle Themen mit eigenen Endpunkten
+FEATURES = (
+    health,
+    document_types,
+    uploads,
+    documents,
+    tasks,
+    search,
+    chat,
+    models,
+    extraction,
+    persons,
+    records,
+    stats,
+)
 
 
 def create_app(
@@ -81,8 +102,9 @@ def create_app(
             app.state.session_factory,
             extraction_model or LmStudioJsonModel(settings.lmstudio_url, settings.extraction_model),
             settings.extraction_max_chars,
+            settings.paperless_auto_write,
         )
-        app.state.extraction_service.assign_missing_persons()
+        app.state.extraction_service.apply_missing_records()
         # Lesen nach dem Upload: ein Hintergrund-Thread, Unfertiges vom letzten Lauf wird neu eingereiht
         app.state.reading_queue = None
         if settings.read_after_upload:
@@ -115,8 +137,20 @@ def create_app(
         except PaperlessError as error:
             logger.warning("Dokumenttypen noch nicht abgeglichen: %s", error.detail)
 
+        # Angaben nach Paperless eintragen, sobald es erreichbar ist
+        app.state.paperless_sync = PaperlessSync(
+            app.state.session_factory,
+            app.state.paperless,
+            PaperlessNames(app.state.paperless, app.state.type_registry),
+            lambda upload, repository: refresh_upload(upload, app.state.paperless, repository),
+            settings.upload_title_prefix,
+        )
+        sync_task = asyncio.create_task(app.state.paperless_sync.run()) if settings.paperless_sync else None
+
         yield
 
+        if sync_task is not None:
+            sync_task.cancel()
         app.state.model_idle.stop()
         if app.state.reading_queue is not None:
             app.state.reading_queue.stop()
@@ -134,17 +168,8 @@ def create_app(
     register_error_handlers(app)
 
     api = APIRouter(prefix="/api")
-    api.include_router(health.router)
-    api.include_router(document_types.router)
-    api.include_router(uploads.router)
-    api.include_router(documents.router)
-    api.include_router(tasks.router)
-    api.include_router(search.router)
-    api.include_router(chat.router)
-    api.include_router(models.router)
-    api.include_router(extraction.router)
-    api.include_router(persons.router)
-    api.include_router(stats.router)
+    for feature in FEATURES:
+        api.include_router(feature.router)
     app.include_router(api)
     return app
 

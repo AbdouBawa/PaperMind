@@ -4,11 +4,13 @@ from sqlalchemy import delete, func, select, update
 from sqlalchemy.orm import Session
 
 from app.db.models import ChangeSource, DocumentPerson, Person, PersonLinkStatus, PersonSpelling, Upload, UploadStatus
+from app.db.repositories.changes import PERSON_KEY, ChangeRepository
 
 
 class PersonRepository:
     def __init__(self, session: Session) -> None:
         self._session = session
+        self._changes = ChangeRepository(session)
 
     # ---------------------------------------------------------------- Personen
 
@@ -28,6 +30,12 @@ class PersonRepository:
     def rename(self, person: Person, name: str, key: str) -> None:
         person.name = name
         self.remember(person.id, {key})
+        # Der neue Name muss auch an die Dokumente in Paperless
+        mirrored = select(DocumentPerson.upload_id).where(
+            DocumentPerson.person_id == person.id, DocumentPerson.mirrored
+        )
+        for upload_id in self._session.scalars(mirrored).all():
+            self._changes.mark(upload_id, PERSON_KEY)
         self._session.commit()
 
     def merge(self, source: Person, target: Person) -> None:
@@ -49,11 +57,16 @@ class PersonRepository:
     def _move_documents(self, person_id: int, target_id: int | None) -> None:
         # Die Wahl trifft immer ein Mensch, darum darf die KI diese Dokumente danach nicht neu zuordnen
         status = PersonLinkStatus.ASSIGNED if target_id is not None else PersonLinkStatus.MISSING
-        self._session.execute(
-            update(DocumentPerson)
-            .where(DocumentPerson.person_id == person_id)
-            .values(person_id=target_id, status=status.value, source=ChangeSource.HUMAN.value)
-        )
+        for link in self._session.scalars(select(DocumentPerson).where(DocumentPerson.person_id == person_id)).all():
+            # Nicht zurücknehmbar: Die alte Person gibt es danach nicht mehr
+            self.change_link(
+                link,
+                person_id=target_id,
+                status=status,
+                source=ChangeSource.HUMAN,
+                mirrored=link.mirrored and target_id is not None,
+                undoable=False,
+            )
 
     # ------------------------------------------------------------ Schreibweisen
 
@@ -80,23 +93,53 @@ class PersonRepository:
         query = select(DocumentPerson).where(DocumentPerson.status == PersonLinkStatus.UNCLEAR.value)
         return list(self._session.scalars(query))
 
-    def set_link(
+    def new_link(self, upload_id: int, read_name: str | None) -> DocumentPerson:
+        link = DocumentPerson(
+            upload_id=upload_id,
+            status=PersonLinkStatus.MISSING.value,
+            read_name=read_name,
+            source=ChangeSource.AI.value,
+            mirrored=False,
+        )
+        self._session.add(link)
+        return link
+
+    def change_link(
         self,
-        upload_id: int,
+        link: DocumentPerson,
         *,
         person_id: int | None,
         status: PersonLinkStatus,
         source: ChangeSource,
-        read_name: str | None,
-    ) -> DocumentPerson:
-        row = self.link(upload_id) or DocumentPerson(upload_id=upload_id)
-        row.person_id = person_id
-        row.status = status.value
-        row.source = source.value
-        row.read_name = read_name
-        self._session.add(row)
-        self._session.commit()
-        return row
+        mirrored: bool,
+        by: ChangeSource | None = None,
+        undoable: bool = True,
+    ) -> None:
+        """Ordnet zu, schreibt den Verlauf und merkt die Person für Paperless vor. Festschreiben macht der Aufrufer."""
+        if link.person_id != person_id:
+            before = {
+                "person_id": link.person_id,
+                "status": link.status,
+                "source": link.source,
+                "mirrored": link.mirrored,
+            }
+            self._changes.log(
+                link.upload_id,
+                PERSON_KEY,
+                self._name(link.person_id),
+                self._name(person_id),
+                by or source,
+                before if undoable else None,
+            )
+        touched = link.mirrored or mirrored
+        link.person_id, link.status = person_id, status.value
+        link.source, link.mirrored = source.value, mirrored
+        if touched:
+            self._changes.mark(link.upload_id, PERSON_KEY)
+
+    def _name(self, person_id: int | None) -> str | None:
+        person = self.get(person_id) if person_id is not None else None
+        return person.name if person else None
 
     def document_counts(self) -> dict[int, int]:
         """Dokumente je Person, ohne abgelehnte Importe."""

@@ -1,7 +1,7 @@
 # F06 Angaben erkennen, prüfen und speichern
 
 Freigabe: ja (Nutzer im Chat, 2026-12-27, samt Annahmen)
-Stand: geplant (Erkennen ist fertig, Speichern fehlt)
+Stand: fertig (2026-12-27), Schalter für das Eintragen ohne Klick ist aus
 Deckt ab: F06, W01
 
 ## Ziel
@@ -22,15 +22,23 @@ Mit der Freigabe ersetzt das Entscheidung 22 („Nichts nach Paperless schreiben
 
 ## Fertig, wenn
 
-- [ ] Ein Dokument mit nur sicheren Angaben ist ohne Klick vollständig in Paperless eingetragen.
-- [ ] Entscheidungen unter „Prüfen“ überstehen das Neuladen der Seite.
-- [ ] Zurücknehmen stellt den alten Wert in PaperMind und in Paperless wieder her.
-- [ ] Was ein Mensch gesetzt hat, überschreibt die KI nie, auch nicht bei einer neuen Auswertung.
-- [ ] Paperless aus: Die Änderung wartet und wird nachgeholt, die Seite sagt das.
-- [ ] Zusammenfassung und erkannte Angaben stehen auch auf der Detailseite und lassen sich dort korrigieren.
-- [ ] Die Musterbescheide (IDs 1 bis 4) werden nicht verändert.
-- [ ] **Vor dem Einschalten gemessen:** Wie oft ist eine „sichere“ Angabe falsch? Heute heißt „sicher“ nur „steht so im
+- [x] Ein Dokument mit nur sicheren Angaben ist ohne Klick vollständig in Paperless eingetragen.
+- [x] Entscheidungen unter „Prüfen“ überstehen das Neuladen der Seite.
+- [x] Zurücknehmen stellt den alten Wert in PaperMind und in Paperless wieder her.
+- [x] Was ein Mensch gesetzt hat, überschreibt die KI nie, auch nicht bei einer neuen Auswertung.
+- [x] Paperless aus: Die Änderung wartet und wird nachgeholt, die Seite sagt das.
+- [x] Zusammenfassung und erkannte Angaben stehen auch auf der Detailseite und lassen sich dort korrigieren.
+- [x] Die Musterbescheide (IDs 1 bis 4) werden nicht verändert.
+- [x] **Vor dem Einschalten gemessen:** Wie oft ist eine „sichere“ Angabe falsch? Heute heißt „sicher“ nur „steht so im
       Text“, der Wert kann trotzdem im falschen Feld stehen. Der Nutzer sieht die Zahl und entscheidet dann.
+
+Der erste Punkt ist mit eingeschaltetem Schalter im Test belegt (`backend/tests/test_records.py`). Im Betrieb ist der
+Schalter **aus**: `PAPERLESS_AUTO_WRITE=true` in `backend/.env` setzt der Nutzer. Bis dahin stehen sichere Angaben nur in
+PaperMind, „Alle so übernehmen“ am Dokument trägt sie ein.
+
+Gemessen am 2026-12-27 ([Messungen](../messungen.md), Abschnitt 8): 1 von 51 sicheren Angaben war falsch.
+Echt durchgespielt an einem Testdokument: Eintragen, Zurücknehmen, Paperless aus und nachholen.
+Die Oberfläche hat noch niemand im Browser angesehen.
 
 ## Annahmen
 

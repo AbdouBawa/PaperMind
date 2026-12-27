@@ -6,8 +6,8 @@ import { Button } from "@/components/ui/button";
 import { ErrorState } from "@/components/ui/states";
 import { documentDownloadUrl, documentFileUrl } from "@/features/documents/api";
 import { useDocumentTypes, useUpdateDocument } from "@/features/documents/queries";
-import { DocumentPersonField } from "@/features/persons/components/DocumentPersonField";
 import type { DocumentItem } from "@/features/documents/types";
+import { RecordPanel } from "@/features/records/components/RecordPanel";
 import { formatDate, formatDateTime } from "@/lib/format";
 import { DocumentTasks } from "./DocumentTasks";
 import { TitleEditor } from "./TitleEditor";
@@ -51,35 +51,17 @@ export function DocumentView({ document }: { document: DocumentItem }) {
           </p>
         </section>
 
-        <aside aria-label="Metadaten">
-          <dl className="border-t border-line-strong">
-            <MetaRow label="Typ">
-              <TypeSelect
-                label="Dokumenttyp"
-                value={document.document_type}
-                options={types.data?.types.map((entry) => entry.name) ?? []}
-                disabled={update.isPending || !types.data}
-                onChange={(documentType) => {
-                  if (documentType !== document.document_type) update.mutate({ document_type: documentType });
-                }}
-              />
-            </MetaRow>
-            <MetaRow label="Absender">{document.correspondent ?? <Missing />}</MetaRow>
-            <MetaRow label="Person">
-              {document.upload_id === null ? (
-                <span className="text-faint">ohne Angabe</span>
-              ) : (
-                <DocumentPersonField uploadId={document.upload_id} />
-              )}
-            </MetaRow>
-            <MetaRow label="Datum">
-              <span className="num">{formatDate(document.created)}</span>
-            </MetaRow>
-            <MetaRow label="Zusammenfassung">
-              <span className="text-faint">
-                Kommt in Meilenstein 3. Bei neuen Uploads stehen die erkannten Angaben auf der Prüfen-Seite.
-              </span>
-            </MetaRow>
+        <aside aria-label="Angaben">
+          {document.upload_id === null ? (
+            <PaperlessData document={document} />
+          ) : (
+            <RecordPanel
+              uploadId={document.upload_id}
+              typeNames={types.data?.types.map((entry) => entry.name) ?? []}
+              fallback={<PaperlessData document={document} />}
+            />
+          )}
+          <dl className="mt-6 border-t border-line">
             <MetaRow label="Hinzugefügt">
               <span className="num">{formatDateTime(document.added)}</span>
             </MetaRow>
@@ -114,8 +96,34 @@ export function DocumentView({ document }: { document: DocumentItem }) {
   );
 }
 
-function Missing() {
-  return <span className="text-faint">nicht erkannt</span>;
+/** Ohne Auswertung: nur das, was Paperless selbst weiß. */
+function PaperlessData({ document }: { document: DocumentItem }) {
+  const types = useDocumentTypes();
+  const update = useUpdateDocument(document.id);
+  return (
+    <>
+      {update.isError && <ErrorState title="Die Änderung wurde nicht gespeichert" error={update.error} />}
+      <dl className="border-t border-line-strong">
+        <MetaRow label="Typ">
+          <TypeSelect
+            label="Dokumenttyp"
+            value={document.document_type}
+            options={types.data?.types.map((entry) => entry.name) ?? []}
+            disabled={update.isPending || !types.data}
+            onChange={(documentType) => {
+              if (documentType !== document.document_type) update.mutate({ document_type: documentType });
+            }}
+          />
+        </MetaRow>
+        <MetaRow label="Absender">
+          {document.correspondent ?? <span className="text-faint">nicht erkannt</span>}
+        </MetaRow>
+        <MetaRow label="Datum">
+          <span className="num">{formatDate(document.created)}</span>
+        </MetaRow>
+      </dl>
+    </>
+  );
 }
 
 function MetaRow({ label, children }: { label: string; children: ReactNode }) {

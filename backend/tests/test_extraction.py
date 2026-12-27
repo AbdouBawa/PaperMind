@@ -209,7 +209,7 @@ def test_relative_frist_wird_ab_dokumentdatum_berechnet_und_ist_nie_sicher():
     assert deadline.konfidenz < 0.85 and "Bekanntgabe" in deadline.berechnung
 
 
-def test_review_liste_mit_typ_als_feld(make_client):
+def test_review_liste_zeigt_was_zu_entscheiden_ist(make_client):
     with make_client(FakeJsonModel({"typ": "Behördenbescheid"}, fields_answer())) as client:
         assert client.get("/api/review").json() == []
         upload_id = _upload(client)
@@ -217,9 +217,11 @@ def test_review_liste_mit_typ_als_feld(make_client):
         items = client.get("/api/review").json()
         assert len(items) == 1
         item = items[0]
-        assert item["upload_id"] == upload_id and item["titel"] == "Bürgergeld-Bescheid"
-        assert item["felder"][0]["key"] == "typ" and item["felder"][0]["konfidenz"] == 0.95
-        assert item["fristen"][0]["art"] == "relativ"
+        assert item["upload_id"] == upload_id and item["title"] == "Bürgergeld-Bescheid"
+        # Kein Empfänger im Brief: Die Person fehlt
+        assert item["person"]["status"] == "ohne_angabe"
+        assert item["fields"][0]["key"] == "typ" and item["fields"][0]["confidence"] == 0.95
+        assert item["deadlines"][0]["art"] == "relativ"
 
 
 # ------------------------------------------------------------------ Auswertestand in der Upload-Anzeige

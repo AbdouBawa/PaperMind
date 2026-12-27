@@ -13,7 +13,11 @@ from fastapi import APIRouter, Depends, Query, Request
 from fastapi.responses import StreamingResponse
 from sqlalchemy.orm import Session
 
+from app.config import Settings
+from app.db.models import ChangeSource
+from app.db.repositories.changes import ChangeRepository
 from app.db.repositories.persons import PersonRepository
+from app.db.repositories.records import RecordRepository
 from app.db.repositories.uploads import UploadRepository
 from app.document_types import DOCUMENT_TYPES
 from app.errors import NotFoundError, ValidationError
@@ -21,7 +25,7 @@ from app.features.documents.lookups import CorrespondentLookup
 from app.features.documents.schemas import DocumentOut, DocumentPage, DocumentSort, DocumentUpdate
 from app.paperless.client import PaperlessClient
 from app.paperless.type_registry import DocumentTypeRegistry
-from app.web.deps import get_paperless, get_session, get_type_registry
+from app.web.deps import get_app_settings, get_paperless, get_session, get_type_registry
 
 router = APIRouter(tags=["Dokumente"])
 
@@ -130,6 +134,7 @@ async def get_document(
 async def update_document(
     document_id: int,
     update: DocumentUpdate,
+    settings: Annotated[Settings, Depends(get_app_settings)],
     paperless: Annotated[PaperlessClient, Depends(get_paperless)],
     registry: Annotated[DocumentTypeRegistry, Depends(get_type_registry)],
     lookup: Annotated[CorrespondentLookup, Depends(get_correspondent_lookup)],
@@ -151,12 +156,32 @@ async def update_document(
     if not changes:
         raise ValidationError("Keine Änderung angegeben. Möglich sind „title“ und „document_type“.")
 
+    upload = UploadRepository(session).find_by_paperless_id(document_id)
+    known = upload is not None and bool(RecordRepository(session).fields(upload.id))
     try:
+        # Ohne den Stand davor ließe sich die Änderung nicht zurücknehmen
+        before = await paperless.get_document(document_id) if known else {}
         raw = await paperless.update_document(document_id, changes)
     except NotFoundError:
         raise NotFoundError(f"Dokument {document_id} gibt es nicht.") from None
+    if upload is not None and known:
+        _keep_in_record(session, upload.id, settings.upload_title_prefix, before, update)
     names = await lookup.names_for({raw["correspondent"]} if raw.get("correspondent") else set())
     return _own_data(session, [await _to_out(raw, registry, names)])[0]
+
+
+def _keep_in_record(
+    session: Session, upload_id: int, title_prefix: str, before: dict[str, Any], update: DocumentUpdate
+) -> None:
+    """Hält eine Änderung an der Detailseite auch in den eigenen Angaben fest, als Entscheidung des Menschen."""
+    records, changes = RecordRepository(session), ChangeRepository(session)
+    title = update.title.removeprefix(title_prefix) if update.title else None
+    for key, name, value in (("titel", "title", title), ("typ", "document_type", update.document_type)):
+        field = records.field(upload_id, key)
+        if field is not None and name in update.model_fields_set:
+            changes.remember_original(upload_id, key, before.get(name))
+            records.change(field, value, by=ChangeSource.HUMAN, open_=False, mirrored=value is not None)
+    session.commit()
 
 
 @router.get("/documents/{document_id}/file")

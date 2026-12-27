@@ -7,14 +7,15 @@ from sqlalchemy.orm import Session
 
 from app.db.models import DocumentPerson, Extraction, ReadState, ReadStatus, Upload, UploadStatus
 from app.db.repositories.chunks import ChunkRepository
+from app.db.repositories.records import RecordRepository
 
 
 class UploadRepository:
     def __init__(self, session: Session) -> None:
         self._session = session
 
-    def create(self, *, filename: str, chosen_type: str) -> Upload:
-        upload = Upload(filename=filename, chosen_type=chosen_type)
+    def create(self, *, filename: str, chosen_type: str, chosen_title: str | None = None) -> Upload:
+        upload = Upload(filename=filename, chosen_type=chosen_type, chosen_title=chosen_title)
         self._session.add(upload)
         self._session.commit()
         return upload
@@ -70,6 +71,7 @@ class UploadRepository:
         Begründung stehen, damit die Oberfläche zeigt, warum.
         """
         ChunkRepository(self._session).delete_for_upload(upload_id)
+        RecordRepository(self._session).forget_upload(upload_id)
         extraction = self._session.get(Extraction, upload_id)
         if extraction is not None:
             self._session.delete(extraction)

@@ -9,7 +9,6 @@ import { DocumentDetailPage } from "@/features/documents/DocumentDetailPage";
 import { DocumentsPage } from "@/features/documents/DocumentsPage";
 import { NotFoundPage } from "./NotFoundPage";
 import { ReviewPage } from "@/features/review/ReviewPage";
-import { ReviewDecisionsProvider } from "@/features/review/decisions";
 import { SettingsPage } from "./SettingsPage";
 import { UploadPage } from "@/features/uploads/UploadPage";
 
@@ -30,23 +29,21 @@ export function App() {
   const [queryClient] = useState(createQueryClient);
   return (
     <QueryClientProvider client={queryClient}>
-      <ReviewDecisionsProvider>
-        <BrowserRouter>
-          <Routes>
-            <Route element={<Layout />}>
-              <Route index element={<DashboardPage />} />
-              <Route path="hochladen" element={<UploadPage />} />
-              <Route path="dokumente" element={<DocumentsPage />} />
-              <Route path="dokumente/:id" element={<DocumentDetailPage />} />
-              <Route path="pruefen" element={<ReviewPage />} />
-              <Route path="kalender" element={<CalendarPage />} />
-              <Route path="chat" element={<ChatPage />} />
-              <Route path="einstellungen" element={<SettingsPage />} />
-              <Route path="*" element={<NotFoundPage />} />
-            </Route>
-          </Routes>
-        </BrowserRouter>
-      </ReviewDecisionsProvider>
+      <BrowserRouter>
+        <Routes>
+          <Route element={<Layout />}>
+            <Route index element={<DashboardPage />} />
+            <Route path="hochladen" element={<UploadPage />} />
+            <Route path="dokumente" element={<DocumentsPage />} />
+            <Route path="dokumente/:id" element={<DocumentDetailPage />} />
+            <Route path="pruefen" element={<ReviewPage />} />
+            <Route path="kalender" element={<CalendarPage />} />
+            <Route path="chat" element={<ChatPage />} />
+            <Route path="einstellungen" element={<SettingsPage />} />
+            <Route path="*" element={<NotFoundPage />} />
+          </Route>
+        </Routes>
+      </BrowserRouter>
     </QueryClientProvider>
   );
 }

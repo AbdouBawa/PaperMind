@@ -73,6 +73,8 @@ class Upload(Base):
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     filename: Mapped[str] = mapped_column("dateiname", String(255))
     chosen_type: Mapped[str] = mapped_column("gewaehlter_typ", String(100))
+    # Beim Hochladen von Hand vergeben. Die KI überschreibt ihn nicht
+    chosen_title: Mapped[str | None] = mapped_column("eigener_titel", String(128))
     paperless_task_id: Mapped[str | None] = mapped_column(String(64), index=True)
     paperless_doc_id: Mapped[int | None] = mapped_column(Integer)
     status: Mapped[str] = mapped_column(String(20), default=UploadStatus.UPLOADED.value, index=True)
@@ -98,17 +100,19 @@ class Task(Base):
 class ChangeLogEntry(Base):
     """Platzhalter für „Rückgängig“ in einem späteren Meilenstein.
 
-    Die Tabelle wird nur angelegt. In Meilenstein 1 schreibt und liest sie niemand.
+    ``before`` hält den vollen Stand davor als JSON, damit „Zurücknehmen“ ihn genau wiederherstellt. ``None``: Diese
+    Änderung lässt sich nicht zurücknehmen (z. B. Person gelöscht).
     """
 
     __tablename__ = "aenderungsverlauf"
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
-    doc_id: Mapped[int] = mapped_column(Integer, index=True)
+    upload_id: Mapped[int] = mapped_column(Integer, index=True)
     field: Mapped[str] = mapped_column("feld", String(50))
     old_value: Mapped[str | None] = mapped_column("alter_wert", Text)
     new_value: Mapped[str | None] = mapped_column("neuer_wert", Text)
     source: Mapped[str] = mapped_column("quelle", String(10))
+    before: Mapped[str | None] = mapped_column("vorher", Text)
     changed_at: Mapped[datetime] = mapped_column("zeitpunkt", UtcDateTime, default=utc_now)
 
 
@@ -228,4 +232,53 @@ class DocumentPerson(Base):
     # Empfänger, wie er im Dokument steht. Wird beim Entscheiden als Schreibweise gemerkt
     read_name: Mapped[str | None] = mapped_column("gelesener_name", Text)
     source: Mapped[str] = mapped_column("quelle", String(10), default=ChangeSource.AI.value)
+    # Soll die Person auch in Paperless stehen?
+    mirrored: Mapped[bool] = mapped_column("in_paperless", Boolean, default=False)
     updated_at: Mapped[datetime] = mapped_column("geaendert_am", UtcDateTime, default=utc_now, onupdate=utc_now)
+
+
+class RecordField(Base):
+    """Eine geltende Angabe zu einem Dokument, z. B. der Absender (F06).
+
+    ``value`` gilt, ``proposal`` ist der letzte Vorschlag der KI. ``open``: Der Mensch muss noch entscheiden.
+    ``source`` „mensch“ und nicht offen heißt: Die KI ändert den Wert nie mehr.
+    """
+
+    __tablename__ = "angaben"
+
+    upload_id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    key: Mapped[str] = mapped_column("feld", String(50), primary_key=True)
+    label: Mapped[str] = mapped_column("beschriftung", String(100))
+    # text | date | amount | worded | type
+    kind: Mapped[str] = mapped_column("art", String(10))
+    position: Mapped[int] = mapped_column("reihenfolge", Integer)
+    value: Mapped[str | None] = mapped_column("wert", Text)
+    proposal: Mapped[str | None] = mapped_column("vorschlag", Text)
+    confidence: Mapped[float] = mapped_column("konfidenz", Float, default=0.0)
+    reference: Mapped[str | None] = mapped_column("fundstelle", String(200))
+    source: Mapped[str] = mapped_column("quelle", String(10), default=ChangeSource.AI.value)
+    open: Mapped[bool] = mapped_column("offen", Boolean, default=False)
+    # Soll der Wert auch in Paperless stehen?
+    mirrored: Mapped[bool] = mapped_column("in_paperless", Boolean, default=False)
+    updated_at: Mapped[datetime] = mapped_column("geaendert_am", UtcDateTime, default=utc_now, onupdate=utc_now)
+
+
+class PaperlessQueueItem(Base):
+    """Diese Angabe muss noch nach Paperless. Der Wert steht nicht hier: Beim Eintragen gilt immer der aktuelle."""
+
+    __tablename__ = "paperless_warteliste"
+
+    upload_id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    key: Mapped[str] = mapped_column("feld", String(50), primary_key=True)
+    queued_at: Mapped[datetime] = mapped_column("eingereiht_am", UtcDateTime, default=utc_now)
+    error_text: Mapped[str | None] = mapped_column("fehlertext", Text)
+
+
+class PaperlessOriginal(Base):
+    """Was in Paperless stand, bevor PaperMind die Angabe zum ersten Mal eintrug (JSON), für „Zurücknehmen“."""
+
+    __tablename__ = "paperless_original"
+
+    upload_id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    key: Mapped[str] = mapped_column("feld", String(50), primary_key=True)
+    value_json: Mapped[str] = mapped_column("wert", Text)

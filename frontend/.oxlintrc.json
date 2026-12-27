@@ -400,26 +400,15 @@
       "files": ["src/features/uploads/components/UploadRow.tsx"],
       "rules": { "max-lines-per-function": "off", "complexity": "off" }
     },
-    {
-      "files": ["src/features/review/components/ReviewFieldRow.tsx"],
-      "rules": {
-        "max-lines-per-function": "off",
-        "complexity": "off",
-        "jsx-a11y/no-noninteractive-tabindex": "off",
-        "jsx-a11y/no-noninteractive-element-interactions": "off"
-      }
-    },
     { "files": ["src/features/tasks/components/tasks.tsx"], "rules": { "complexity": "off" } },
     {
       "files": ["src/features/chat/components/ModelPicker.tsx"],
       "rules": { "complexity": "off" }
     },
-    { "files": ["src/features/documents/components/DocumentView.tsx"], "rules": { "max-lines-per-function": "off" } },
     {
       "files": ["src/features/documents/DocumentsPage.tsx"],
       "rules": { "max-lines": "off", "max-lines-per-function": "off", "complexity": "off" }
     },
-    { "files": ["src/features/review/components/ReviewQueue.tsx"], "rules": { "max-lines-per-function": "off" } },
     {
       "files": ["src/features/uploads/UploadPage.tsx"],
       "rules": { "max-lines-per-function": "off", "complexity": "off" }

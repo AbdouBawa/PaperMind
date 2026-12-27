@@ -249,3 +249,22 @@ In dieser Variante und bei diesem Dokument hat HyDE deutlich geschadet: Die erfu
 Vertragsklauseln und passen besser zu den AGB-Seiten als zur Tabelle mit den Konditionen. **Nicht gemessen** ist die übliche
 Variante (Absatz nur für die Vektorsuche, Stichwortsuche und Reranker mit der Originalfrage). Sie ist für Meilenstein 3
 vorgesehen, mit Messung auf ViDoRe V3 (siehe Abschnitt 5). HyDE ist deshalb nicht eingebaut.
+
+## 8. Wie oft ist eine „sichere“ Angabe falsch? (2026-12-27, für F06)
+
+„Sicher“ heißt: Der Wert steht wörtlich im gelesenen Text. Er kann trotzdem im falschen Feld stehen. Gezählt sind
+Absender, Empfänger, Datum und Betrag, also was mit `PAPERLESS_AUTO_WRITE` ohne Klick nach Paperless ginge.
+Werkzeug: `backend/tools/extraktion/sicher_falsch.py`, Modell Gemma 4 26B-A4B.
+
+| Satz | Dokumente | sichere Angaben | davon falsch | Typ richtig |
+|---|---|---|---|---|
+| Erfundene deutsche Briefe mit Fallen (`briefe.py`) | 12 | 38 | 1 | 11 |
+| FATURA, englische Rechnungen | 5 | 13 | 0 | 5 |
+| zusammen | 17 | 51 | 1 (2 %) | 16 |
+
+- Der Fehler: „Eltern der Klasse 3b“ als Empfänger eines Elternbriefs. Daraus wird keine Person, weil der Name kein
+  einzelner Mensch ist, das Dokument landet unter „Prüfen“.
+- Falscher Typ: eine Beitragsrechnung der Versicherung als „Rechnung“ statt „Versicherung“. Der Typ wird nie von selbst
+  geändert, weicht er von der Wahl beim Hochladen ab, wird gefragt.
+- **Einschränkung:** 51 Angaben sind wenig. Bei einem Fehler unter 51 kann die wahre Quote auch bei etwa 10 % liegen. Die
+  Briefe sind kurz, einseitig und vom selben Autor wie der Test, und der Text war sauber, also ohne Lesefehler.

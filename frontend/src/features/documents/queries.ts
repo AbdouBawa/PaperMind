@@ -32,6 +32,8 @@ export function useUpdateDocument(id: number) {
     onSuccess: (document) => {
       client.setQueryData(queryKeys.document(id), document);
       void client.invalidateQueries({ queryKey: ["documents", "list"] });
+      // Titel und Typ stehen auch in den Angaben und im Verlauf
+      void client.invalidateQueries({ queryKey: ["records"] });
     },
   });
 }

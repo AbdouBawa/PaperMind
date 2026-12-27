@@ -70,7 +70,7 @@ npm run check
 ```
 
 Prüft in etwa 10 Sekunden alles: Regeln (oxlint, Ruff), Formatierung, Typen (tsc, mypy), Schichten des Backends
-(import-linter), 192 Backend-Tests, 64 Frontend-Tests und den Build. Die Tests nutzen unechte Modelle und ein simuliertes
+(import-linter), Backend- und Frontend-Tests und den Build. Die Tests nutzen unechte Modelle und ein simuliertes
 Paperless. Dasselbe Skript läuft vor jedem Commit (ohne Tests) und Push und danach auf GitHub. Der Lauf gegen die echte
 Instanz steht in [docs/tests.md](docs/tests.md).
 
@@ -83,6 +83,7 @@ Instanz steht in [docs/tests.md](docs/tests.md).
 | `MAX_UPLOAD_MB` | Höchstgröße je Datei | `50` |
 | `UPLOAD_TITLE_PREFIX` | Präfix für Titel neuer Uploads, z. B. `"[PaperMind-Test] "` | leer |
 | `DATABASE_URL` | Eigene Datenbank | SQLite in `backend/data/` |
+| `PAPERLESS_AUTO_WRITE` | Sichere Angaben der KI ohne Klick in Paperless eintragen. Vorher [die Fehlerquote](docs/messungen.md) lesen | `false` |
 | `RERANKER_MODEL` | Reranker für die Suche, leer = aus (siehe `docs/messungen.md`) | `BAAI/bge-reranker-v2-m3` |
 | `LMSTUDIO_URL` | Adresse von LM Studio | `http://127.0.0.1:1234` |
 | `READER_MODEL` | Vision-Modell zum Lesen | `lightonocr-3-0.8b` |
@@ -141,19 +142,18 @@ Paperless-Token und reicht auch Vorschau und Download durch. Mehr dazu:
   Monats nach Bekanntgabe“) rechnet der Code aus. Ungültige Antworten werden als Fehler gemeldet, nicht still repariert.
   Gemessen: 28 von 34 auf vier Musterbescheiden, 9 bis 75 s je Dokument. Die Upload-Zeile zeigt „Wird ausgewertet“ und
   „Ausgewertet“.
-- **Prüfen (M2):** echte Auswertungen neben dem Original, Ampel je Feld, Typ als Auswahl, Fristen mit Rechenweg.
+- **Prüfen:** zeigt nur Dokumente, bei denen Typ, Absender, Datum oder Person fehlt oder unsicher ist, neben dem Original.
+  Jede Entscheidung gilt sofort und wird in Paperless eingetragen, auch wenn Paperless gerade aus ist (dann später).
+- **Angaben am Dokument:** alle erkannten Angaben mit Herkunft (KI oder du), direkt korrigierbar, Verlauf mit „Zurücknehmen“.
+- **Personen:** entstehen aus dem Empfänger. Verwalten unter „Einstellungen“, Rückfragen unter „Prüfen“.
 - **Fehlerbehandlung:** LM Studio aus, ungültige KI-Antwort, Modell ohne Internet, von Paperless abgelehnter Import und
   Neustart mitten in der Arbeit enden mit einer deutschen Meldung, nie mit einem hängenden Stand (siehe `docs/architektur.md`).
 
 ## Was nur Attrappe ist
 
 - **Kalender:** nur eine Seite mit Hinweis (geplant in `docs/features/W02-kalender.md`).
-- **Prüfen speichert nicht:** Übernehmen, Ändern und Verwerfen gelten nur bis zum Neuladen der App und ändern
-  nichts in Paperless. „In Kalender“ zeigt nur einen Hinweis.
 - **„Im Chat befragen“** auf der Detailseite öffnet nur die Chat-Seite; der Chat fragt alle Dokumente, nicht nur dieses.
-- **Zusammenfassung** auf der Detailseite: leer (die KI erzeugt sie schon, angezeigt wird sie nur auf der Prüfen-Seite).
-- **„x % sicher“** ist eine feste Regel (im Text belegt oder nicht), keine echte Wahrscheinlichkeit.
-- **Tabelle `aenderungsverlauf`:** wird angelegt, aber weder beschrieben noch gelesen.
+- **„Sicher“ und „unsicher“** folgen einer festen Regel (im Text belegt oder nicht), keiner echten Wahrscheinlichkeit.
 - **Helles Farbschema:** Variablen sind vorbereitet, es gibt keinen Umschalter.
 
 ## Bekannte Einschränkungen
@@ -210,9 +210,8 @@ Paperless-Token und reicht auch Vorschau und Download durch. Mehr dazu:
 
 ## Geplant für Meilenstein 3
 
-- Entscheidungen aus Prüfen speichern und nach Paperless zurückschreiben (Typ, Titel, Felder), mit Verlauf und Rückgängig.
 - Erkannte Fristen als Aufgaben übernehmen, Kalender-Export (.ics), Feiertage.
-- Zusammenfassung in der Detailansicht, Chat zu einem einzelnen Dokument, Chat mit Werkzeugen.
+- Chat zu einem einzelnen Dokument, Chat mit Werkzeugen.
 - HyDE und Regeln je Dokumenttyp messen (siehe `docs/messungen.md`), ausführliche Tests (Ideen gesammelt).
 
 ## Docker Compose (Zusatz, ungetestet)

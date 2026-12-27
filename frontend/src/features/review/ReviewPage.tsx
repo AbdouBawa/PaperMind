@@ -1,7 +1,6 @@
 /**
- * Prüfen (Review): von der KI erkannte Angaben kontrollieren.
- * Die Daten kommen aus GET /api/review (Typ, Felder, Fristen je gelesenem Upload).
- * Entscheidungen leben nur in dieser Seite: Speichern und Rückschreiben nach Paperless folgen in Meilenstein 3.
+ * Prüfen (Review): nur Dokumente, bei denen Typ, Absender, Datum oder Person fehlt oder unsicher ist.
+ * Jede Entscheidung wird sofort gespeichert. Ist alles entschieden, verschwindet das Dokument aus der Liste.
  */
 
 import { LoaderCircle } from "lucide-react";
@@ -11,7 +10,6 @@ import { ReviewQueue } from "@/features/review/components/ReviewQueue";
 import { isRecentlyBusy } from "@/features/uploads/polling";
 import { useUploads } from "@/features/uploads/queries";
 import { useReview } from "./queries";
-import { toReviewDocument } from "./review";
 
 export function ReviewPage() {
   const review = useReview();
@@ -43,17 +41,14 @@ export function ReviewPage() {
   if (review.data.length === 0) {
     return (
       <>
-        <PageHeader
-          title="Zu prüfen (0)"
-          description="Erkannte Angaben kontrollieren, bevor sie ins Archiv geschrieben werden."
-        />
+        <PageHeader title="Zu prüfen (0)" description="Hier steht nur, was die KI nicht sicher erkannt hat." />
         {busyNote}
-        <EmptyState title="Noch nichts zu prüfen">
-          Nach dem Hochladen liest die App das Dokument und erkennt Typ, Absender, Datum, Beträge und Fristen. Fertige
-          Dokumente erscheinen hier.
+        <EmptyState title="Nichts zu prüfen">
+          Sichere Angaben stehen schon am Dokument. Fehlt nach dem Hochladen etwas oder ist es unsicher, erscheint das
+          Dokument hier.
         </EmptyState>
       </>
     );
   }
-  return <ReviewQueue queue={review.data.map(toReviewDocument)} note={busyNote} />;
+  return <ReviewQueue queue={review.data} note={busyNote} />;
 }

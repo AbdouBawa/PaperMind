@@ -15,13 +15,21 @@ from typing import Any
 
 import httpx
 
-from app.errors import NotFoundError, PaperlessAuthError, PaperlessError, PaperlessUnreachableError
+from app.errors import (
+    NotFoundError,
+    PaperlessAuthError,
+    PaperlessError,
+    PaperlessUnreachableError,
+    ProtectedDocumentError,
+)
 
 logger = logging.getLogger(__name__)
 
 # Feste API-Version, damit sich Antwortformate bei einem Paperless-Update nicht still ändern
 API_VERSION = "10"
 PAGE_SIZE = 100
+# Musterbescheide: nur lesen. Die Sperre sitzt hier, weil jeder Schreibzugriff durch diese Klasse geht
+PROTECTED_DOCUMENT_IDS = frozenset({1, 2, 3, 4})
 
 
 def _json_object(response: httpx.Response) -> dict[str, Any]:
@@ -113,6 +121,18 @@ class PaperlessClient:
     async def list_correspondents(self) -> list[dict[str, Any]]:
         return await self._list_all("/api/correspondents/")
 
+    async def create_correspondent(self, name: str) -> dict[str, Any]:
+        # 0 = keine automatische Zuordnung: Sonst hängte Paperless den Absender von selbst an andere Dokumente
+        body = {"name": name, "matching_algorithm": 0}
+        return _json_object(await self._request("POST", "/api/correspondents/", json=body))
+
+    async def list_custom_fields(self) -> list[dict[str, Any]]:
+        return await self._list_all("/api/custom_fields/")
+
+    async def create_custom_field(self, name: str, data_type: str) -> dict[str, Any]:
+        body = {"name": name, "data_type": data_type}
+        return _json_object(await self._request("POST", "/api/custom_fields/", json=body))
+
     # ------------------------------------------------------------------- Upload
 
     async def post_document(
@@ -162,6 +182,8 @@ class PaperlessClient:
         return _json_object(await self._request("GET", f"/api/documents/{document_id}/"))
 
     async def update_document(self, document_id: int, changes: dict[str, Any]) -> dict[str, Any]:
+        if document_id in PROTECTED_DOCUMENT_IDS:
+            raise ProtectedDocumentError("Dieses Dokument ist ein Musterbescheid und wird in Paperless nicht geändert.")
         return _json_object(await self._request("PATCH", f"/api/documents/{document_id}/", json=changes))
 
     @asynccontextmanager

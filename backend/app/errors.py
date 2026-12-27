@@ -64,6 +64,13 @@ class PaperlessAuthError(PaperlessError):
     code = "paperless_auth_failed"
 
 
+class ProtectedDocumentError(AppError):
+    """Die Musterbescheide in Paperless ändert PaperMind nie."""
+
+    status_code = 403
+    code = "protected_document"
+
+
 class PaperlessUnreachableError(PaperlessError):
     """Paperless ist gar nicht erreichbar (Verbindung abgelehnt, Zeitüberschreitung)."""
 
