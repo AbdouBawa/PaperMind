@@ -10,7 +10,7 @@ Drei Dienste, in dieser Reihenfolge. Befehle für Backend und Oberfläche stehen
 1. **Paperless** (Docker). Prüfen: `curl -s -o /dev/null -w '%{http_code}' http://localhost:8000/api/` liefert 302 oder 200.
    Sonst `cd /Users/abdullah/LokaleKI/paperless && docker compose up -d` und etwa 30 Sekunden warten.
 2. **Backend** auf Port 8001. Prüfen: `curl -s http://127.0.0.1:8001/api/health` zeigt `"reachable":true`.
-3. **Oberfläche** auf Port 5173. In Claude Code die Vorschau aus `.claude/launch.json` nutzen.
+3. **Oberfläche** auf Port 5174. In Claude Code die Vorschau aus `.claude/launch.json` nutzen.
 
 Seiten: `/`, `/hochladen`, `/dokumente`, `/dokumente/<id>`, `/pruefen`, `/chat`.
 
@@ -26,7 +26,7 @@ Danach `GET /api/uploads/<id>` abfragen, bis der Status `fertig` ist (dauert wen
 
 ## Fehlerbilder
 
-- „Address already in use“: Dienst läuft schon. Vorhandenen nutzen oder mit `lsof -i :8001` bzw. `:5173` den Prozess finden.
+- „Address already in use“: Dienst läuft schon. Vorhandenen nutzen oder mit `lsof -i :8001` bzw. `:5174` den Prozess finden.
 - „Paperless nicht erreichbar“ in der Seitenleiste: Schritt 1.
 - „Paperless lehnt die Anmeldung ab“: Token in `backend/.env` falsch. Den Nutzer bitten, ihn zu prüfen, die Datei nicht selbst lesen.
 - „Der PaperMind-Server antwortet nicht“: Backend läuft nicht.

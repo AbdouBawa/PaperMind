@@ -17,14 +17,13 @@ Quellen). Alles lokal über LM Studio, kein Cloud-Dienst. Messergebnisse: [docs/
 - Python 3.12 (nur damit getestet, siehe „Bekannte Einschränkungen“)
 - Node.js ab Version 20 mit npm
 
-## Start in drei Befehlen
+## Start
 
 Einmalig einrichten:
 
 ```bash
 cp .env.example backend/.env        # danach PAPERLESS_API_TOKEN in backend/.env eintragen
-python3.12 -m venv backend/.venv && backend/.venv/bin/pip install -r backend/requirements-dev.txt
-npm --prefix frontend install
+npm run setup                      # Python- und Node-Pakete, Git-Hooks (braucht uv)
 ```
 
 Starten mit einem Befehl (Paperless in Docker, Backend und Oberfläche im Hintergrund):
@@ -58,26 +57,21 @@ cd backend && .venv/bin/uvicorn app.main:app --port 8001
 npm --prefix frontend run dev
 ```
 
-Dann im Browser **http://127.0.0.1:5173** öffnen.
+Dann im Browser **http://127.0.0.1:5174** öffnen.
 
 Beim ersten Start legt das Backend die zwölf Dokumenttypen in Paperless an, falls sie
 fehlen. Die SQLite-Datei entsteht unter `backend/data/papermind.db`.
 
-Wer `uv` nutzt, kann die Umgebung auch so anlegen:
-`uv venv --python 3.12 backend/.venv && uv pip install --python backend/.venv/bin/python -r backend/requirements-dev.txt`
-
-## Tests
+## Prüfungen und Tests
 
 ```bash
-cd backend && .venv/bin/pytest
+npm run check
 ```
 
-```bash
-npm --prefix frontend test
-```
-
-148 Backend-Tests und 58 Frontend-Tests (Stand 2026-12-14), alle mit unechten Modellen und simuliertem Paperless.
-Ausgabe und der Lauf gegen die echte Instanz stehen in [docs/tests.md](docs/tests.md).
+Prüft in etwa 10 Sekunden alles: Regeln (oxlint, Ruff), Formatierung, Typen (tsc, mypy), Schichten des Backends
+(import-linter), 192 Backend-Tests, 58 Frontend-Tests und den Build. Die Tests nutzen unechte Modelle und ein simuliertes
+Paperless. Dasselbe Skript läuft vor jedem Commit (ohne Tests) und Push und danach auf GitHub. Der Lauf gegen die echte
+Instanz steht in [docs/tests.md](docs/tests.md).
 
 ## Einstellungen (`backend/.env`)
 
@@ -113,6 +107,7 @@ docs/            Architektur, API, Gestaltung, Entscheidungen, Testprotokoll, Te
 Der Browser spricht nur mit dem eigenen Backend unter `/api`. Das Backend hält den
 Paperless-Token und reicht auch Vorschau und Download durch. Mehr dazu:
 
+- [docs/features/](docs/features/README.md): was die App können soll und was davon fertig ist
 - [docs/architektur.md](docs/architektur.md)
 - [docs/api.md](docs/api.md)
 - [docs/design.md](docs/design.md)

@@ -4,7 +4,11 @@ Stand: 16.11.2026. Paperless-ngx 3.4.2 (API-Version 10), Python 3.12.16, Node 26
 
 ## 1. Automatische Tests
 
-### Backend: 148 Tests, alle grün (Stand 2026-12-14)
+### Backend: 192 Tests, alle grün (Stand 2026-12-27)
+
+Neu am 2026-12-27: `test_leitplanken.py` (die Prüfregeln sind nicht gelockert) und `test_claude_hooks.py` (Überspringen der
+Git-Hooks ist gesperrt).
+
 
 Neu am 2026-12-14: KI-Auswertung (`test_extraction.py`, 16 Tests: Umrechnen von Datum und Betrag im Code, Belegen im Text,
 Fehler des Modells → 502/503/409, Fristen ab Dokumentdatum, Prüfliste, Auswertestand am Upload, „läuft“ vor „gelesen“,

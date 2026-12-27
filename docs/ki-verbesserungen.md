@@ -1,0 +1,11 @@
+# Ideen für bessere KI-Ergebnisse
+
+Hier stehen Vorschläge zu Modellen, Prompts, Lesen, Suche und Auswertung. Die KI-Sitzungen **melden** solche Funde hier
+und ändern sie nicht von selbst. Der Nutzer entscheidet, danach wird vorher und nachher gemessen.
+
+| Datum | Fund | Beleg | Vorschlag | Entscheidung |
+|---|---|---|---|---|
+| 2026-12-14 | Chat findet Antworten in Tabellen oft nicht | [messungen.md](messungen.md), Abschnitt 7 | Tabellen beim Zerschneiden anders aufbereiten | offen |
+| 2026-12-14 | Fälligkeiten aus Zahlungsplänen und Fristen ohne Datum werden verfehlt | 28 von 34 auf vier Musterbescheiden | Regeln je Dokumenttyp im Prompt | offen |
+| 2026-12-14 | „Sicher“ kann täuschen: richtiger Wert im falschen Feld gilt als belegt | README, Bekannte Einschränkungen | erst zählen, wie oft das vorkommt | offen |
+| 2026-12-14 | HyDE in der üblichen Form ist nicht gemessen | [messungen.md](messungen.md), Abschnitt 7a | auf ViDoRe messen, 30 bis 45 min | offen |

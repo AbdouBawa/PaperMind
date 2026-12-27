@@ -8,10 +8,26 @@ Architektur: `docs/architektur.md`, API: `docs/api.md`.
 ## Befehle (vom Projektordner aus)
 
 - Backend starten: `backend/.venv/bin/uvicorn app.main:app --port 8001 --app-dir backend`
-- Oberfläche starten: `npm --prefix frontend run dev` (öffnen unter http://127.0.0.1:5173, nicht `localhost`)
+- Oberfläche starten: `npm --prefix frontend run dev` (öffnen unter http://127.0.0.1:5174, nicht `localhost`)
+- Einrichten nach dem Klonen: `npm run setup` (Pakete und Git-Hooks)
+- **Alles prüfen: `npm run check`** (etwa 10 s), ohne Tests und Build: `npm run check:schnell`
 - Backend-Tests: `backend/.venv/bin/pytest backend/tests -q` (einzelner Test: Datei und `-k name` anhängen)
-- Frontend prüfen: `npm --prefix frontend run typecheck`, `npm --prefix frontend test`, `npm --prefix frontend run build`
+- Frontend-Tests: `npm --prefix frontend test`
 - Neues Python-Paket: `uv pip install --python backend/.venv/bin/python <paket>` und in `backend/requirements.txt` eintragen
+
+## Prüfungen
+
+- Regeln stehen in `frontend/.oxlintrc.json` und `backend/pyproject.toml`. Sie laufen nach jeder Dateiänderung
+  (Claude-Hook), vor jedem Commit und Push (Git-Hooks) und auf GitHub, überall über `scripts/check.sh`.
+- `backend/tests/test_leitplanken.py` hält die Regeln selbst fest. Meldet eine Prüfung etwas, den Code ändern,
+  nicht die Regel. Eine Regel ändert nur der Mensch.
+- Altlasten (zu große Dateien von früher) stehen am Ende von `.oxlintrc.json`. Aufgeräumte Dateien dort streichen.
+
+## Was gebaut wird
+
+- Maßstab ist `docs/features/README.md`. Eine Funktion erst bauen, wenn ihre Datei `Freigabe: ja` trägt.
+- Fällt auf, dass die KI selbst besser werden kann (Modell, Prompt, Lesen, Suche, Auswertung): in
+  `docs/ki-verbesserungen.md` eintragen und dem Nutzer melden, nicht von selbst ändern.
 
 ## Was man dem Code nicht ansieht
 
