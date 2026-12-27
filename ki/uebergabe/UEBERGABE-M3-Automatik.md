@@ -22,13 +22,13 @@ Wird vom Skill `m3-weiterbauen` gelesen und nach jedem Schritt aktualisiert. Abl
 | 1 | F14 Personen | fertig | `1c6478a` |
 | 2 | F06 Angaben speichern | fertig | `5799942` |
 | 3 | F07 Aufgaben aus Fristen | fertig | `e82a6c8` |
-| 4 | W02 Kalender | fertig | dieser Commit |
+| 4 | W02 Kalender | fertig | 0619e54 |
 | 5 | F01 Scan-Ordner | in Arbeit (Agent, Zweig `m3-f01`) | |
-| 6 | F04 Stapel trennen | offen | |
+| 6 | F04 Stapel trennen | in Arbeit | |
 | 7 | F02 Kisten | offen | |
 | 8 | F10 Chat mit Werkzeugen | offen | |
-| 9 | F12 Dokumente finden | in Arbeit (Agent, Zweig `m3-f12`) | |
-| 10 | N04 Anmeldung | in Arbeit (Agent, Zweig `m3-n04`) | |
+| 9 | F12 Dokumente finden | fertig | 45beebd |
+| 10 | N04 Anmeldung | fertig | 8533358 |
 
 ## Plan der laufenden Funktion
 
