@@ -79,13 +79,14 @@ def main() -> None:
     parser.add_argument("--ohne-reranker", action="store_true")
     args = parser.parse_args()
 
+    from sqlalchemy import select
+
+    from app.db.models import DocumentChunk
     from app.db.repositories import ChunkRepository
     from app.db.session import create_db_engine, create_session_factory, init_db
     from app.services import search as suche
     from app.services.embedding import BgeM3Embedder
     from app.services.reranking import CrossEncoderReranker
-    from sqlalchemy import select
-    from app.db.models import DocumentChunk
 
     t0 = time.perf_counter()
     corpus, queries, qrels = lade_daten()

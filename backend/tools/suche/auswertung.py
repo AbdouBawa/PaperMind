@@ -29,8 +29,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))  # backend/ für „app“
 
-from backend.tools.suche import kennzahlen as kz  # noqa: E402
-from backend.tools.suche import ocr_lesen  # noqa: E402
+from backend.tools.suche import kennzahlen as kz
+from backend.tools.suche import ocr_lesen
 
 WURZEL = Path("/Users/abdullah/LokaleKI/auswertung")
 PROJEKT = Path(__file__).resolve().parents[3]
@@ -81,8 +81,8 @@ def cmd_pruefen(w: Path, args) -> None:
         fehler = kz.pruefe_fragen(daten, seiten)
         arten = [f["art"] for f in daten.get("fragen", [])]
         print(
-            f"{dok}: {len(arten)} Fragen {dict((a, arten.count(a)) for a in kz.ARTEN if a in arten)}"
-            + ("" if not fehler else f"\n  FEHLER: " + "\n  FEHLER: ".join(fehler))
+            f"{dok}: {len(arten)} Fragen { {a: arten.count(a) for a in kz.ARTEN if a in arten} }"
+            + ("" if not fehler else "\n  FEHLER: " + "\n  FEHLER: ".join(fehler))
         )
         ok &= not fehler
     if not ok:
@@ -198,8 +198,9 @@ def cmd_suchen(w: Path, args) -> None:
                         "top_score": round(hits[0].score, 4) if hits else None,
                     }
         dok_von = {v: k for k, v in upload.items()}
-        from app.db.models import DocumentChunk
         from sqlalchemy import select
+
+        from app.db.models import DocumentChunk
 
         chunks = {
             c.id: {"dok": dok_von[c.upload_id], "seiten": json.loads(c.pages_json), "text": c.text}

@@ -1,8 +1,9 @@
 """Warteschlange: liest hochgeladene Dateien nacheinander und macht sie durchsuchbar.
 
 Ablauf je Upload: Datei liegt im Eingang (``<eingang>/<upload_id>/<dateiname>``) → Lesen (``Reader``) →
-``SearchService.index_document`` → optional KI-Extraktion (``ExtractionService``, Typ und Felder). Der Stand steht in der Tabelle ``lesestand``. Ein einziger Hintergrund-Thread
-arbeitet die Aufträge ab, weil das Lesemodell ohnehin nur ein Dokument auf einmal gut schafft.
+``SearchService.index_document`` → optional KI-Extraktion (``ExtractionService``, Typ und Felder).
+Der Stand steht in der Tabelle ``lesestand``. Ein einziger Hintergrund-Thread arbeitet die Aufträge ab,
+weil das Lesemodell ohnehin nur ein Dokument auf einmal gut schafft.
 Beim Start werden Aufträge, die beim letzten Beenden noch warteten oder liefen, neu eingereiht.
 """
 
@@ -80,7 +81,7 @@ class ReadingQueue:
         """Beendet den Thread nach dem laufenden Auftrag und wartet höchstens ``timeout`` Sekunden.
 
         Wartende Aufträge bleiben auf „wartet“ und werden beim nächsten Start neu eingereiht. Läuft gerade ein langes
-        Lesen, endet der Thread mit dem Prozess (Daemon); der Auftrag steht dann auf „liest“ und kommt ebenfalls neu dran.
+        Lesen, endet der Thread mit dem Prozess (Daemon). Der Auftrag steht dann auf „liest“ und kommt neu dran.
         """
         self._stopping.set()
         self._queue.put(None)
@@ -93,7 +94,7 @@ class ReadingQueue:
         while (upload_id := self._queue.get()) is not None and not self._stopping.is_set():
             try:
                 self.process(upload_id)
-            except Exception:  # noqa: BLE001  Der Thread darf nie sterben, sonst bleiben alle Uploads auf „wartet“
+            except Exception:
                 logger.exception("Lese-Thread: Upload %s nicht verarbeitet", upload_id)
 
     @staticmethod
@@ -126,7 +127,7 @@ class ReadingQueue:
                     return
                 # Leeres Dokument, z. B. wenn LM Studio aus war: Docling meldet das oft nur als Warnung
                 chunks = self._search.index_document(upload_id, doc) if (doc.texts or doc.tables) else 0
-            except Exception as error:  # noqa: BLE001  Lesen und Einbetten können auf viele Arten scheitern
+            except Exception as error:
                 logger.exception("Lesen von Upload %s gescheitert", upload_id)
                 states.set(
                     upload_id,
@@ -155,7 +156,7 @@ class ReadingQueue:
             # Scheitert die Extraktion, bleibt der Upload trotzdem durchsuchbar (Fehler steht in ``extraktion``)
             try:
                 row = extractor.run(upload_id)
-            except Exception as error:  # noqa: BLE001  ``run`` fängt nur AppError; sonst hinge „läuft“ für immer
+            except Exception as error:
                 logger.exception("Extraktion von Upload %s gescheitert", upload_id)
                 with self._session_factory() as session:
                     row = ExtractionRepository(session).set(

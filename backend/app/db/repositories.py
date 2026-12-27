@@ -7,8 +7,9 @@ sich das Datenbanksystem später wechseln, ohne die API anzufassen.
 import json
 from dataclasses import dataclass
 from datetime import date, datetime
+from typing import Any
 
-from sqlalchemy import delete, func, select, text
+from sqlalchemy import ColumnElement, delete, func, select, text
 from sqlalchemy.exc import OperationalError
 from sqlalchemy.orm import Session
 
@@ -97,7 +98,7 @@ class TaskRepository:
     def __init__(self, session: Session) -> None:
         self._session = session
 
-    def create(self, **fields) -> Task:
+    def create(self, **fields: Any) -> Task:
         task = Task(**fields)
         self._session.add(task)
         self._session.commit()
@@ -151,7 +152,7 @@ class TaskRepository:
             Task.due_date <= last_day,
         )
 
-    def _count(self, *conditions) -> int:
+    def _count(self, *conditions: ColumnElement[bool]) -> int:
         query = select(func.count()).select_from(Task).where(*conditions)
         return self._session.scalar(query) or 0
 
@@ -235,13 +236,14 @@ class ChunkRepository:
         """IDs der besten Treffer im Stichwortindex. Ohne FTS5 (kein SQLite) oder bei ungültiger Anfrage leer."""
         if not self._has_fts or not match:
             return []
+        # Nur feste Textbausteine, alle Werte gehen als Parameter hinein
         sql = (
             "SELECT chunk_fts.rowid FROM chunk_fts JOIN chunks c ON c.id = chunk_fts.rowid "
             "WHERE chunk_fts MATCH :m"
             + (" AND c.upload_id = :u" if upload_id is not None else "")
             + " ORDER BY bm25(chunk_fts) LIMIT :n"
         )
-        params: dict = {"m": match, "n": limit}
+        params: dict[str, Any] = {"m": match, "n": limit}
         if upload_id is not None:
             params["u"] = upload_id
         try:
@@ -283,7 +285,7 @@ class ReadStateRepository:
         rows = self._session.scalars(select(ReadState).where(ReadState.upload_id.in_(upload_ids)))
         return {row.upload_id: row for row in rows}
 
-    def set(self, upload_id: int, status: ReadStatus, **fields) -> ReadState:
+    def set(self, upload_id: int, status: ReadStatus, **fields: Any) -> ReadState:
         state = self.get(upload_id) or ReadState(upload_id=upload_id)
         state.status = status.value
         for key, value in fields.items():
@@ -338,7 +340,7 @@ class ExtractionRepository:
         )
         return list(self._session.scalars(query))
 
-    def set(self, upload_id: int, status: ExtractionStatus, **fields) -> Extraction:
+    def set(self, upload_id: int, status: ExtractionStatus, **fields: Any) -> Extraction:
         row = self.get(upload_id) or Extraction(upload_id=upload_id)
         row.status = status.value
         for key, value in fields.items():

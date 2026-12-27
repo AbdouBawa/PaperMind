@@ -1,5 +1,7 @@
 """Chat über die eigenen Dokumente (Meilenstein 2): Suche plus lokales Sprachmodell."""
 
+from typing import Annotated
+
 from fastapi import APIRouter, Depends, Request
 
 from app.api.deps import get_chat_service, get_upload_repository
@@ -12,12 +14,12 @@ router = APIRouter(tags=["Chat"])
 
 
 # Normales ``def``: Suche, Reranker und Sprachmodell blockieren, FastAPI führt es in einem eigenen Thread aus.
-@router.post("/chat", response_model=ChatOut)
+@router.post("/chat")
 def chat(
     body: ChatIn,
     request: Request,
-    service: ChatService = Depends(get_chat_service),
-    uploads: UploadRepository = Depends(get_upload_repository),
+    service: Annotated[ChatService, Depends(get_chat_service)],
+    uploads: Annotated[UploadRepository, Depends(get_upload_repository)],
 ) -> ChatOut:
     question = body.question.strip()
     if not question:

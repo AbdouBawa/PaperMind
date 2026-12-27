@@ -16,6 +16,7 @@ from app.errors import ModelUnavailableError
 
 if TYPE_CHECKING:
     from docling_core.transforms.chunker.tokenizer.base import BaseTokenizer
+    from sentence_transformers import SentenceTransformer
 
 MODEL_NAME = "BAAI/bge-m3"
 CHUNK_MAX_TOKENS = 512  # Höchstgröße eines Chunks inklusive Überschriften (gemessen, siehe Plan)
@@ -36,13 +37,13 @@ class BgeM3Embedder:
 
     def __init__(self) -> None:
         self._lock = threading.Lock()
-        self._model = None
-        self._tokenizer = None
+        self._model: SentenceTransformer | None = None
+        self._tokenizer: BaseTokenizer | None = None
 
-    def _load(self) -> None:
+    def _load(self) -> SentenceTransformer:
         with self._lock:
             if self._model is not None:
-                return
+                return self._model
             import torch
             from sentence_transformers import SentenceTransformer
 
@@ -50,17 +51,17 @@ class BgeM3Embedder:
             kwargs = {"torch_dtype": torch.float16} if device == "mps" else {}
             try:
                 self._model = SentenceTransformer(MODEL_NAME, device=device, model_kwargs=kwargs)
-            except Exception as error:  # noqa: BLE001  Download, Speicher oder Datei kaputt: alles heißt „nicht geladen“
+            except Exception as error:
                 raise ModelUnavailableError(
                     f"Das Suchmodell {MODEL_NAME} ließ sich nicht laden. Beim ersten Start lädt es aus dem Internet "
                     f"(etwa 2 GB). ({type(error).__name__})"
                 ) from error
+            return self._model
 
     def embed(self, texts: list[str]) -> np.ndarray:
-        if self._model is None:
-            self._load()
+        model = self._model if self._model is not None else self._load()
         with self._lock:  # ein Modell, eine Anfrage nach der anderen
-            vectors = self._model.encode(texts, normalize_embeddings=True, batch_size=16)
+            vectors = model.encode(texts, normalize_embeddings=True, batch_size=16)
         return np.asarray(vectors, dtype=np.float32)
 
     def chunk_tokenizer(self) -> BaseTokenizer:

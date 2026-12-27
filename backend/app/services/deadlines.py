@@ -6,7 +6,8 @@ selbst errechneten Fristen. Das Modell liefert die Regel wörtlich, der Code rec
 Unterstützt Regeln wie „innerhalb eines Monats nach Bekanntgabe“, „2 Wochen nach Zugang“, „14 Tage nach Erhalt“.
 Bekanntgabe per Post (Bekanntgabefiktion, z. B. § 37 Abs. 2 SGB X): am 3. Tag nach dem Datum des Bescheids,
 ab 2025 am 4. Tag. Fällt das Ende auf Samstag oder Sonntag, gilt der nächste Montag.
-Regeln mit anderem Bezug („3 Monate vor Vertragsende“, „zum Quartalsende“) rechnet der Code nicht, sie bleiben ohne Datum.
+Regeln mit anderem Bezug („3 Monate vor Vertragsende“, „zum Quartalsende“) rechnet der Code nicht,
+sie bleiben ohne Datum.
 Grenzen: Feiertage werden nicht berücksichtigt. Das Ergebnis ist ein Richtwert, keine Rechtsberatung.
 """
 

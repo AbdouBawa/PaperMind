@@ -2,47 +2,16 @@
 
 import time
 
-import pytest
 from fastapi.testclient import TestClient
 
 from app.db.models import ReadStatus
 from app.db.repositories import ReadStateRepository
-from app.db.session import create_db_engine, create_session_factory, init_db
 from app.main import create_app
 from app.services.reading_queue import ReadingQueue
-from app.services.search import SearchService
 from tests.conftest import existing_types_payload
-from tests.doc_helpers import make_letter
+from tests.doc_helpers import FakeReader
 from tests.test_search_service import FakeEmbedder
 from tests.test_uploads import mock_post_document, mock_task, post_upload
-
-
-class FakeReader:
-    def __init__(self, error: Exception | None = None, empty: bool = False):
-        self.error = error
-        self.empty = empty
-        self.calls: list[str] = []
-
-    def read(self, content: bytes, filename: str):
-        self.calls.append(filename)
-        if self.error:
-            raise self.error
-        if self.empty:
-            from docling_core.types.doc import DoclingDocument
-
-            return DoclingDocument(name="leer"), 1
-        return make_letter(
-            heading="Rechtsbehelf", paragraph="Der Widerspruch ist innerhalb eines Monats einzulegen."
-        ), 1
-
-
-@pytest.fixture
-def parts(tmp_path):
-    engine = create_db_engine("sqlite://")
-    init_db(engine)
-    factory = create_session_factory(engine)
-    search = SearchService(factory, FakeEmbedder())
-    return factory, search, tmp_path
 
 
 def _state(factory, upload_id):

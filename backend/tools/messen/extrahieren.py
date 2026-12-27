@@ -37,7 +37,7 @@ def schema_for(keys: list[str]) -> dict:
         "properties": {"wert": {"type": "string"}, "zitat": {"type": "string"}},
         "required": ["wert", "zitat"],
     }
-    return {"type": "object", "properties": {k: field for k in keys}, "required": keys}
+    return {"type": "object", "properties": dict.fromkeys(keys, field), "required": keys}
 
 
 def start_model() -> None:

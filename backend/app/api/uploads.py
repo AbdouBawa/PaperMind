@@ -1,13 +1,14 @@
 """Hochladen von Dateien und Verfolgen des Imports in Paperless."""
 
 import logging
+from typing import Annotated
 
 from fastapi import APIRouter, Depends, File, Form, Query, UploadFile
 
 from app.api.deps import (
     get_app_settings,
-    get_paperless,
     get_extraction_repository,
+    get_paperless,
     get_read_state_repository,
     get_reading_queue,
     get_type_registry,
@@ -29,25 +30,25 @@ logger = logging.getLogger(__name__)
 router = APIRouter(tags=["Uploads"])
 
 
-@router.get("/uploads/config", response_model=UploadConfig)
-async def upload_config(settings: Settings = Depends(get_app_settings)) -> UploadConfig:
+@router.get("/uploads/config")
+async def upload_config(settings: Annotated[Settings, Depends(get_app_settings)]) -> UploadConfig:
     return UploadConfig(
         max_upload_mb=settings.max_upload_mb,
         allowed_extensions=list(ALLOWED_EXTENSIONS),
     )
 
 
-@router.post("/uploads", response_model=UploadOut, status_code=201)
+@router.post("/uploads", status_code=201)
 async def create_upload(
-    file: UploadFile = File(..., description="PDF, PNG, JPG, JPEG oder TIFF"),
-    document_type: str = Form(DEFAULT_DOCUMENT_TYPE, description="Vom Nutzer gewählter Typ"),
-    title: str | None = Form(None, description="Optionaler Titel, sonst der Dateiname"),
-    settings: Settings = Depends(get_app_settings),
-    paperless: PaperlessClient = Depends(get_paperless),
-    registry: DocumentTypeRegistry = Depends(get_type_registry),
-    uploads: UploadRepository = Depends(get_upload_repository),
-    states: ReadStateRepository = Depends(get_read_state_repository),
-    reading: ReadingQueue | None = Depends(get_reading_queue),
+    file: Annotated[UploadFile, File(description="PDF, PNG, JPG, JPEG oder TIFF")],
+    settings: Annotated[Settings, Depends(get_app_settings)],
+    paperless: Annotated[PaperlessClient, Depends(get_paperless)],
+    registry: Annotated[DocumentTypeRegistry, Depends(get_type_registry)],
+    uploads: Annotated[UploadRepository, Depends(get_upload_repository)],
+    states: Annotated[ReadStateRepository, Depends(get_read_state_repository)],
+    reading: Annotated[ReadingQueue | None, Depends(get_reading_queue)],
+    document_type: Annotated[str, Form(description="Vom Nutzer gewählter Typ")] = DEFAULT_DOCUMENT_TYPE,
+    title: Annotated[str | None, Form(description="Optionaler Titel, sonst der Dateiname")] = None,
 ) -> UploadOut:
     """Nimmt genau eine Datei an. Mehrere Dateien schickt die Oberfläche einzeln.
 
@@ -97,13 +98,13 @@ async def create_upload(
     return upload_out(upload, states.get(upload.id))
 
 
-@router.get("/uploads", response_model=list[UploadOut])
+@router.get("/uploads")
 async def list_uploads(
-    limit: int = Query(20, ge=1, le=100),
-    paperless: PaperlessClient = Depends(get_paperless),
-    uploads: UploadRepository = Depends(get_upload_repository),
-    states: ReadStateRepository = Depends(get_read_state_repository),
-    extractions: ExtractionRepository = Depends(get_extraction_repository),
+    paperless: Annotated[PaperlessClient, Depends(get_paperless)],
+    uploads: Annotated[UploadRepository, Depends(get_upload_repository)],
+    states: Annotated[ReadStateRepository, Depends(get_read_state_repository)],
+    extractions: Annotated[ExtractionRepository, Depends(get_extraction_repository)],
+    limit: Annotated[int, Query(ge=1, le=100)] = 20,
 ) -> list[UploadOut]:
     """Die neuesten Uploads. Laufende Importe werden dabei mit Paperless abgeglichen."""
     items = await refresh_uploads(uploads.list_recent(limit), paperless, uploads)
@@ -112,13 +113,13 @@ async def list_uploads(
     return [upload_out(item, by_id.get(item.id), extracted.get(item.id)) for item in items]
 
 
-@router.get("/uploads/{upload_id}", response_model=UploadOut)
+@router.get("/uploads/{upload_id}")
 async def get_upload(
     upload_id: int,
-    paperless: PaperlessClient = Depends(get_paperless),
-    uploads: UploadRepository = Depends(get_upload_repository),
-    states: ReadStateRepository = Depends(get_read_state_repository),
-    extractions: ExtractionRepository = Depends(get_extraction_repository),
+    paperless: Annotated[PaperlessClient, Depends(get_paperless)],
+    uploads: Annotated[UploadRepository, Depends(get_upload_repository)],
+    states: Annotated[ReadStateRepository, Depends(get_read_state_repository)],
+    extractions: Annotated[ExtractionRepository, Depends(get_extraction_repository)],
 ) -> UploadOut:
     upload = uploads.get(upload_id)
     if upload is None:
@@ -128,14 +129,14 @@ async def get_upload(
     )
 
 
-@router.post("/uploads/{upload_id}/read", response_model=UploadOut)
+@router.post("/uploads/{upload_id}/read")
 async def read_upload(
     upload_id: int,
-    paperless: PaperlessClient = Depends(get_paperless),
-    uploads: UploadRepository = Depends(get_upload_repository),
-    states: ReadStateRepository = Depends(get_read_state_repository),
-    extractions: ExtractionRepository = Depends(get_extraction_repository),
-    reading: ReadingQueue | None = Depends(get_reading_queue),
+    paperless: Annotated[PaperlessClient, Depends(get_paperless)],
+    uploads: Annotated[UploadRepository, Depends(get_upload_repository)],
+    states: Annotated[ReadStateRepository, Depends(get_read_state_repository)],
+    extractions: Annotated[ExtractionRepository, Depends(get_extraction_repository)],
+    reading: Annotated[ReadingQueue | None, Depends(get_reading_queue)],
 ) -> UploadOut:
     """Liest einen Upload (erneut) für Suche und Chat, z. B. ältere Uploads oder nach einem Lesefehler.
 
@@ -163,15 +164,15 @@ async def read_upload(
     return upload_out(upload, states.refreshed(upload_id), extractions.get(upload_id))
 
 
-@router.post("/documents/{document_id}/read", response_model=UploadOut)
+@router.post("/documents/{document_id}/read")
 async def read_paperless_document(
     document_id: int,
-    paperless: PaperlessClient = Depends(get_paperless),
-    registry: DocumentTypeRegistry = Depends(get_type_registry),
-    uploads: UploadRepository = Depends(get_upload_repository),
-    states: ReadStateRepository = Depends(get_read_state_repository),
-    extractions: ExtractionRepository = Depends(get_extraction_repository),
-    reading: ReadingQueue | None = Depends(get_reading_queue),
+    paperless: Annotated[PaperlessClient, Depends(get_paperless)],
+    registry: Annotated[DocumentTypeRegistry, Depends(get_type_registry)],
+    uploads: Annotated[UploadRepository, Depends(get_upload_repository)],
+    states: Annotated[ReadStateRepository, Depends(get_read_state_repository)],
+    extractions: Annotated[ExtractionRepository, Depends(get_extraction_repository)],
+    reading: Annotated[ReadingQueue | None, Depends(get_reading_queue)],
 ) -> UploadOut:
     """Liest ein Dokument, das nicht über PaperMind kam (z. B. die Musterbescheide), für Suche und Chat.
 

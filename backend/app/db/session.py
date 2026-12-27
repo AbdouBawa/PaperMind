@@ -6,6 +6,7 @@ dann nicht mehr.
 """
 
 from pathlib import Path
+from typing import Any
 
 from sqlalchemy import Engine, create_engine, text
 from sqlalchemy.engine import make_url
@@ -18,7 +19,7 @@ from app.db.models import Base
 def create_db_engine(database_url: str) -> Engine:
     """Erzeugt die Engine und kümmert sich um die Eigenheiten von SQLite."""
     url = make_url(database_url)
-    options: dict = {}
+    options: dict[str, Any] = {}
     if url.get_backend_name() == "sqlite":
         # FastAPI nutzt mehrere Threads, SQLite erlaubt das nur mit dieser Option
         options["connect_args"] = {"check_same_thread": False}

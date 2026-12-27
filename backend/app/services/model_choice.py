@@ -1,10 +1,11 @@
 """Sprachmodelle in LM Studio: auflisten, laden (mit festem Kontext) und auswerfen.
 
-Nur das Chat-Modell wird gewählt. Das Lese-Modell (``reader_model``), Embedding- und OCR-Modelle stehen nicht in der Liste.
+Nur das Chat-Modell wird gewählt. Das Lese-Modell (``reader_model``), Embedding- und OCR-Modelle
+stehen nicht in der Liste.
 """
 
 from dataclasses import dataclass
-from typing import Protocol
+from typing import Any, Protocol
 
 import httpx
 
@@ -32,7 +33,7 @@ class ModelManager(Protocol):
         """Wirft Chat- und Lese-Modell aus dem Speicher."""
 
 
-def _is_chat_model(entry: dict, reader: str) -> bool:
+def _is_chat_model(entry: dict[str, Any], reader: str) -> bool:
     key = entry.get("key", "")
     return entry.get("type") == "llm" and key != reader and "ocr" not in key.lower()
 
@@ -44,13 +45,14 @@ class LmStudioModels:
         self._context = context_length
         self._load_timeout = load_timeout
 
-    def _entries(self) -> list[dict]:
+    def _entries(self) -> list[dict[str, Any]]:
         try:
             response = httpx.get(self._base, timeout=5)
             response.raise_for_status()
-            return response.json()["models"]
+            entries: list[dict[str, Any]] = response.json()["models"]
         except (httpx.HTTPError, KeyError, TypeError, ValueError) as error:
             raise ModelManagerError("Die Modellliste ist nicht abrufbar. Läuft LM Studio?") from error
+        return entries
 
     def list_models(self) -> list[ModelInfo]:
         try:
@@ -62,13 +64,13 @@ class LmStudioModels:
         except (KeyError, TypeError, AttributeError) as error:
             raise ModelManagerError("LM Studio hat eine unerwartete Modellliste geschickt.") from error
 
-    def _post(self, action: str, body: dict, timeout: float, error_text: str) -> None:
+    def _post(self, action: str, body: dict[str, Any], timeout: float, error_text: str) -> None:
         try:
             httpx.post(f"{self._base}/{action}", json=body, timeout=timeout).raise_for_status()
         except httpx.HTTPError as error:
             raise ModelManagerError(error_text) from error
 
-    def _unload(self, entries: list[dict]) -> None:
+    def _unload(self, entries: list[dict[str, Any]]) -> None:
         for entry in entries:
             for instance in entry.get("loaded_instances") or []:
                 try:
@@ -95,7 +97,8 @@ class LmStudioModels:
             "load",
             {"model": name, "context_length": self._context},
             self._load_timeout,
-            f"{name} ließ sich nicht laden, es ist jetzt kein Chat-Modell geladen. Bitte erneut versuchen oder in LM Studio prüfen (Speicher frei?).",
+            f"{name} ließ sich nicht laden, es ist jetzt kein Chat-Modell geladen. "
+            "Bitte erneut versuchen oder in LM Studio prüfen (Speicher frei?).",
         )
 
     def eject(self) -> None:

@@ -65,13 +65,13 @@ def vorbereiten(quelle: Path, ziel: Path) -> dict:
 
 def lesen(auftraege: list[tuple[str, Path, Path]]) -> None:
     """Liest je Auftrag (Name, seiten.pdf, Zielordner) das Dokument und speichert ``dokument.json`` und ``lesen.json``."""
+    import docling
     from docling.datamodel.base_models import InputFormat
     from docling.datamodel.pipeline_options import VlmConvertOptions, VlmPipelineOptions
     from docling.datamodel.settings import settings
     from docling.datamodel.vlm_engine_options import ApiVlmEngineOptions, VlmEngineType
     from docling.document_converter import DocumentConverter, PdfFormatOption
     from docling.pipeline.vlm_pipeline import VlmPipeline
-    import docling
 
     subprocess.run([LMS, "server", "start"], capture_output=True)
     subprocess.run([LMS, "unload", "--all"], capture_output=True)

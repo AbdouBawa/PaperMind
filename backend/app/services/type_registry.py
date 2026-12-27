@@ -7,6 +7,7 @@ schon existieren. Nur die fehlenden werden angelegt. Mehrfaches Ausführen
 
 import asyncio
 import logging
+from typing import Any
 
 from app.document_types import DOCUMENT_TYPES
 from app.errors import PaperlessError, PaperlessUnreachableError, ValidationError
@@ -45,7 +46,7 @@ class DocumentTypeRegistry:
                 logger.info("Dokumenttypen in Paperless angelegt: %s", ", ".join(created))
             return created
 
-    async def _create(self, name: str) -> dict:
+    async def _create(self, name: str) -> dict[str, Any]:
         try:
             return await self._paperless.create_document_type(name)
         except PaperlessUnreachableError:

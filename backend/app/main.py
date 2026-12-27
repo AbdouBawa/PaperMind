@@ -12,12 +12,13 @@ from contextlib import asynccontextmanager
 from fastapi import APIRouter, FastAPI
 
 from app.api import chat, document_types, documents, extraction, health, models, search, stats, tasks, uploads
+from app.api.error_handlers import register_error_handlers
 from app.config import Settings, get_settings
 from app.db.session import create_db_engine, create_session_factory, init_db
-from app.errors import PaperlessError, register_error_handlers
+from app.errors import PaperlessError
+from app.services.chat import ChatModel, ChatService, LmStudioChatModel
 from app.services.embedding import BgeM3Embedder, Embedder
 from app.services.extraction import ExtractionService, JsonModel, LmStudioJsonModel
-from app.services.chat import ChatModel, ChatService, LmStudioChatModel
 from app.services.lookups import CorrespondentLookup
 from app.services.model_choice import LmStudioModels, ModelManager
 from app.services.model_idle import ModelIdleWatcher
@@ -39,7 +40,7 @@ def create_app(
     extraction_model: JsonModel | None = None,
     model_manager: ModelManager | None = None,
 ) -> FastAPI:
-    """Baut die Anwendung. Tests übergeben eigene Einstellungen und unechte Modelle (Embedder, Leser, Chat, Extraktion)."""
+    """Baut die Anwendung. Tests übergeben eigene Einstellungen und unechte Modelle."""
     settings = settings or get_settings()
     # BGE-M3 wird erst bei der ersten Suche geladen, nicht beim Start
     embedder = embedder or BgeM3Embedder()

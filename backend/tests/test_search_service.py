@@ -23,7 +23,7 @@ class FakeEmbedder:
         out = np.zeros((len(texts), 128), dtype=np.float32)
         for row, value in enumerate(texts):
             for word in value.casefold().split():
-                out[row, int(hashlib.md5(word.encode()).hexdigest(), 16) % 128] += 1.0
+                out[row, int(hashlib.sha256(word.encode()).hexdigest(), 16) % 128] += 1.0
         norms = np.linalg.norm(out, axis=1, keepdims=True)
         return out / np.where(norms == 0, 1, norms)
 

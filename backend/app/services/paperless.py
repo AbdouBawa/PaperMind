@@ -29,6 +29,14 @@ API_VERSION = "10"
 PAGE_SIZE = 100
 
 
+def _json_object(response: httpx.Response) -> dict[str, Any]:
+    """JSON-Objekt aus einer Antwort. Alles andere (Liste, Text) ist ein Fehler von Paperless."""
+    data = response.json()
+    if not isinstance(data, dict):
+        raise PaperlessError("Paperless hat eine unerwartete Antwort geschickt.")
+    return data
+
+
 class PaperlessClient:
     """Dünne, asynchrone Hülle um die benötigten Paperless-Endpunkte."""
 
@@ -96,7 +104,8 @@ class PaperlessClient:
     async def ping(self) -> str | None:
         """Prüft Erreichbarkeit und Token. Gibt die Paperless-Version zurück, falls bekannt."""
         response = await self._request("GET", "/api/document_types/", params={"page_size": 1})
-        return response.headers.get("x-version")
+        version: str | None = response.headers.get("x-version")
+        return version
 
     # ---------------------------------------------------------------- Stammdaten
 
@@ -104,8 +113,7 @@ class PaperlessClient:
         return await self._list_all("/api/document_types/")
 
     async def create_document_type(self, name: str) -> dict[str, Any]:
-        response = await self._request("POST", "/api/document_types/", json={"name": name})
-        return response.json()
+        return _json_object(await self._request("POST", "/api/document_types/", json={"name": name}))
 
     async def list_correspondents(self) -> list[dict[str, Any]]:
         return await self._list_all("/api/correspondents/")
@@ -149,20 +157,17 @@ class PaperlessClient:
     # ---------------------------------------------------------------- Dokumente
 
     async def list_documents(self, params: dict[str, Any]) -> dict[str, Any]:
-        response = await self._request("GET", "/api/documents/", params=params)
-        return response.json()
+        return _json_object(await self._request("GET", "/api/documents/", params=params))
 
     async def count_documents(self) -> int:
         data = await self.list_documents({"page_size": 1, "fields": "id"})
         return int(data.get("count", 0))
 
     async def get_document(self, document_id: int) -> dict[str, Any]:
-        response = await self._request("GET", f"/api/documents/{document_id}/")
-        return response.json()
+        return _json_object(await self._request("GET", f"/api/documents/{document_id}/"))
 
     async def update_document(self, document_id: int, changes: dict[str, Any]) -> dict[str, Any]:
-        response = await self._request("PATCH", f"/api/documents/{document_id}/", json=changes)
-        return response.json()
+        return _json_object(await self._request("PATCH", f"/api/documents/{document_id}/", json=changes))
 
     @asynccontextmanager
     async def stream_document_file(

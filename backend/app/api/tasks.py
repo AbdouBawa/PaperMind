@@ -1,6 +1,7 @@
 """Aufgaben: in Meilenstein 1 manuell angelegt, später auch von der KI vorgeschlagen."""
 
 from datetime import date
+from typing import Annotated
 
 from fastapi import APIRouter, Depends, Query, Response
 
@@ -15,17 +16,17 @@ router = APIRouter(tags=["Aufgaben"])
 
 @router.get("/tasks", response_model=list[TaskOut])
 def list_tasks(
-    status: TaskStatus | None = Query(None, description="offen oder erledigt"),
-    due_before: date | None = Query(None, description="Nur Aufgaben mit Fälligkeit vor diesem Tag"),
-    doc_id: int | None = Query(None, description="Nur Aufgaben zu diesem Dokument"),
-    tasks: TaskRepository = Depends(get_task_repository),
+    tasks: Annotated[TaskRepository, Depends(get_task_repository)],
+    status: Annotated[TaskStatus | None, Query(description="offen oder erledigt")] = None,
+    due_before: Annotated[date | None, Query(description="Nur Aufgaben mit Fälligkeit vor diesem Tag")] = None,
+    doc_id: Annotated[int | None, Query(description="Nur Aufgaben zu diesem Dokument")] = None,
 ) -> list[Task]:
     """Aufgaben nach Fälligkeit sortiert, Aufgaben ohne Frist am Ende."""
     return tasks.list(status=status.value if status else None, due_before=due_before, paperless_doc_id=doc_id)
 
 
 @router.post("/tasks", response_model=TaskOut, status_code=201)
-def create_task(new_task: TaskCreate, tasks: TaskRepository = Depends(get_task_repository)) -> Task:
+def create_task(new_task: TaskCreate, tasks: Annotated[TaskRepository, Depends(get_task_repository)]) -> Task:
     return tasks.create(
         description=new_task.description,
         due_date=new_task.due_date,
@@ -37,7 +38,9 @@ def create_task(new_task: TaskCreate, tasks: TaskRepository = Depends(get_task_r
 
 
 @router.patch("/tasks/{task_id}", response_model=TaskOut)
-def update_task(task_id: int, update: TaskUpdate, tasks: TaskRepository = Depends(get_task_repository)) -> Task:
+def update_task(
+    task_id: int, update: TaskUpdate, tasks: Annotated[TaskRepository, Depends(get_task_repository)]
+) -> Task:
     task = _load(tasks, task_id)
     sent = update.model_fields_set
     if not sent:
@@ -56,7 +59,7 @@ def update_task(task_id: int, update: TaskUpdate, tasks: TaskRepository = Depend
 
 
 @router.delete("/tasks/{task_id}", status_code=204)
-def delete_task(task_id: int, tasks: TaskRepository = Depends(get_task_repository)) -> Response:
+def delete_task(task_id: int, tasks: Annotated[TaskRepository, Depends(get_task_repository)]) -> Response:
     tasks.delete(_load(tasks, task_id))
     return Response(status_code=204)
 

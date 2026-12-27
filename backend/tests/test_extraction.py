@@ -22,8 +22,7 @@ from app.services.extraction import (
 )
 from app.services.reading_queue import ReadingQueue
 from tests.conftest import existing_types_payload
-from tests.doc_helpers import make_letter
-from tests.test_reading_queue import FakeReader, parts  # noqa: F401  (Fixture)
+from tests.doc_helpers import FakeReader, make_letter
 from tests.test_search_service import FakeEmbedder
 
 LETTER = "Jobcenter Musterstadt. Bescheid vom 08.02.2023. Bewilligt werden 1.234,56 EUR monatlich."
@@ -167,7 +166,7 @@ def test_endpunkt_fehlerfaelle(make_client):
         assert stored["status"] == "fehler" and stored["error"] == "LM Studio aus"
 
 
-def test_warteschlange_bleibt_durchsuchbar_wenn_extraktion_scheitert(parts):  # noqa: F811
+def test_warteschlange_bleibt_durchsuchbar_wenn_extraktion_scheitert(parts):
     factory, search, inbox = parts
     extractor = ExtractionService(factory, FakeJsonModel(ExtractionInvalidError("kaputt")))
     reading = ReadingQueue(factory, FakeReader(), search, inbox, extractor)
@@ -241,7 +240,7 @@ def test_upload_zeigt_auswertestand(make_client):
         assert body["extract_seconds"] is not None
 
 
-def test_auswertung_steht_auf_laeuft_bevor_lesen_fertig_meldet(parts, monkeypatch):  # noqa: F811
+def test_auswertung_steht_auf_laeuft_bevor_lesen_fertig_meldet(parts, monkeypatch):
     """Sonst sieht die Oberfläche kurz „gelesen, keine Auswertung“ und hört auf nachzufragen."""
     factory, search, inbox = parts
     seen = []
@@ -263,7 +262,7 @@ def test_auswertung_steht_auf_laeuft_bevor_lesen_fertig_meldet(parts, monkeypatc
         assert ExtractionRepository(session).get(1).status == ExtractionStatus.DONE
 
 
-def test_unerwarteter_fehler_der_auswertung_haengt_nicht_auf_laeuft(parts):  # noqa: F811
+def test_unerwarteter_fehler_der_auswertung_haengt_nicht_auf_laeuft(parts):
     factory, search, inbox = parts
     extractor = ExtractionService(factory, FakeJsonModel(RuntimeError("Verbindung weg")))
     reading = ReadingQueue(factory, FakeReader(), search, inbox, extractor)
@@ -275,7 +274,7 @@ def test_unerwarteter_fehler_der_auswertung_haengt_nicht_auf_laeuft(parts):  # n
         assert row.status == ExtractionStatus.FAILED and "Verbindung weg" in row.error_text
 
 
-def test_neustart_markiert_laufende_auswertung_als_unterbrochen(parts):  # noqa: F811
+def test_neustart_markiert_laufende_auswertung_als_unterbrochen(parts):
     factory, search, inbox = parts
     with factory() as session:
         ExtractionRepository(session).set(3, ExtractionStatus.RUNNING)

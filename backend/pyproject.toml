@@ -25,6 +25,11 @@ select = [
   "PT",
 ]
 
+ignore = [
+  "DTZ011", # date.today() ist gewollt: Fristen richten sich nach dem lokalen Kalendertag
+  "SIM905", # Wortlisten als Textblock mit split() sind lesbarer als eine Zeile je Wort
+]
+
 [tool.ruff.lint.mccabe]
 max-complexity = 10
 
@@ -33,9 +38,15 @@ max-branches = 12
 max-statements = 50
 
 [tool.ruff.lint.per-file-ignores]
+# Schwere Bibliotheken (torch, docling) laden erst bei Bedarf, sonst startet das Backend sekundenlang
+"app/services/{chunking,embedding,reranking}.py" = ["PLC0415"]
+# Startet den LM-Studio-Befehl mit festen Argumenten, keine Nutzereingaben
+"app/services/reading.py" = ["PLC0415", "S603"]
+# SQL aus festen Textbausteinen, Werte nur als Parameter
+"app/db/repositories.py" = ["S608"]
 "tests/**" = ["S101", "S105", "S106", "PLC0415", "PT018"]
 # Messwerkzeuge: Skripte für die Kommandozeile, nicht Teil der App
-"tools/**" = ["T20", "S", "PLC0415", "E402", "C90", "PLR0912", "PLR0915", "PERF401", "DTZ"]
+"tools/**" = ["T20", "S", "PLC0415", "E402", "C90", "PLR0912", "PLR0915", "PERF401", "DTZ", "E501", "B023"]
 
 [tool.mypy]
 python_version = "3.12"
@@ -43,5 +54,39 @@ files = ["app"]
 strict = true
 plugins = ["pydantic.mypy"]
 
+[[tool.mypy.overrides]]
+module = ["docling.*", "docling_core.*"]
+implicit_reexport = true
+
+[[tool.mypy.overrides]]
+module = ["pypdfium2.*"]
+ignore_missing_imports = true
+
 [tool.importlinter]
 root_package = "app"
+include_external_packages = true
+
+[[tool.importlinter.contracts]]
+name = "Schichten: Endpunkte -> Dienste -> Datenbank -> Grundlagen"
+type = "layers"
+layers = [
+  "app.main",
+  "app.api",
+  "app.schemas",
+  "app.services",
+  "app.db",
+  "app.document_types | app.config | app.errors",
+]
+
+[[tool.importlinter.contracts]]
+name = "Dienste und Datenbank kennen kein FastAPI"
+type = "forbidden"
+source_modules = ["app.services", "app.db"]
+forbidden_modules = ["fastapi", "starlette"]
+
+[[tool.importlinter.contracts]]
+name = "Endpunkte rufen keine fremden Dienste direkt auf"
+type = "forbidden"
+source_modules = ["app.api"]
+forbidden_modules = ["httpx"]
+allow_indirect_imports = true

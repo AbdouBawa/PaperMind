@@ -9,8 +9,10 @@ import respx
 from fastapi.testclient import TestClient
 
 from app.config import Settings
+from app.db.session import create_db_engine, create_session_factory, init_db
 from app.document_types import DOCUMENT_TYPES
 from app.main import create_app
+from app.services.search import SearchService
 
 PAPERLESS_URL = "http://paperless.test"
 TEST_TOKEN = "test-token-nur-fuer-tests"
@@ -65,3 +67,15 @@ def search_client(settings, paperless_mock):
     paperless_mock.get("/api/document_types/").respond(200, json=existing_types_payload())
     with TestClient(create_app(settings, embedder=FakeEmbedder())) as test_client:
         yield test_client
+
+
+@pytest.fixture
+def parts(tmp_path):
+    """Leere Datenbank im Speicher, Suchdienst mit unechtem Embedder und ein Ordner als Eingang."""
+    from tests.test_search_service import FakeEmbedder
+
+    engine = create_db_engine("sqlite://")
+    init_db(engine)
+    factory = create_session_factory(engine)
+    search = SearchService(factory, FakeEmbedder())
+    return factory, search, tmp_path

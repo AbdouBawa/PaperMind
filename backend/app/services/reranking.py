@@ -10,9 +10,12 @@
 from __future__ import annotations
 
 import threading
-from typing import Protocol
+from typing import TYPE_CHECKING, Protocol
 
 from app.errors import ModelUnavailableError
+
+if TYPE_CHECKING:
+    from sentence_transformers import CrossEncoder
 
 
 class Reranker(Protocol):
@@ -27,14 +30,14 @@ class CrossEncoderReranker:
         self.model_name = model_name
         self._max_length = max_length
         self._lock = threading.Lock()
-        self._model = None
+        self._model: CrossEncoder | None = None
         # Gescheitertes Laden merken: nicht bei jeder Suche erneut versuchen (ohne Netz dauert jeder Versuch)
         self._failed: str | None = None
 
-    def _load(self) -> None:
+    def _load(self) -> CrossEncoder:
         with self._lock:
             if self._model is not None:
-                return
+                return self._model
             if self._failed:
                 raise ModelUnavailableError(self._failed)
             import torch
@@ -43,21 +46,23 @@ class CrossEncoderReranker:
             device = "mps" if torch.backends.mps.is_available() else "cpu"
             kwargs = {"torch_dtype": torch.float16} if device == "mps" else {}
             try:
-                self._model = CrossEncoder(
+                model: CrossEncoder = CrossEncoder(
                     self.model_name, device=device, max_length=self._max_length, model_kwargs=kwargs
                 )
-            except Exception as error:  # noqa: BLE001  Download, Speicher oder Datei kaputt
+            except Exception as error:
                 self._failed = (
                     f"Der Reranker {self.model_name} ließ sich nicht laden, die Suche läuft ohne ihn. "
-                    f"Beim ersten Start braucht er Internet. Neu versuchen: Backend neu starten. ({type(error).__name__})"
+                    f"Beim ersten Start braucht er Internet. Neu versuchen: Backend neu starten. "
+                    f"({type(error).__name__})"
                 )
                 raise ModelUnavailableError(self._failed) from error
+            self._model = model
+            return model
 
     def score(self, query: str, texts: list[str]) -> list[float]:
         if not texts:
             return []
-        if self._model is None:
-            self._load()
+        model = self._model if self._model is not None else self._load()
         with self._lock:  # ein Modell, eine Anfrage nach der anderen
-            scores = self._model.predict([(query, t) for t in texts], batch_size=8)
+            scores = model.predict([(query, t) for t in texts], batch_size=8)
         return [float(s) for s in scores]

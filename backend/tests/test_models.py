@@ -1,4 +1,4 @@
-"""Modellwahl und Auswerfen (/api/models): Liste, Laden, Auswerfen, Sperre beim Lesen; LM-Studio-Verwaltung mit respx."""
+"""Modellwahl und Auswerfen (/api/models): Liste, Laden, Auswerfen, Sperre beim Lesen. LM Studio mit respx."""
 
 import httpx
 import pytest

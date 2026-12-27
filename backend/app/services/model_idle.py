@@ -1,7 +1,7 @@
 """Modelle freigeben: Sperre, Leerlauf-Erkennung und automatisches Auswerfen nach Leerlauf.
 
-Solange die App benutzt wird, bleiben die Modelle geladen (keine Ladezeit pro Frage). Nach ``MODEL_IDLE_MINUTES`` ohne Frage,
-Upload, Lesen und Auswerten wirft das Backend sie aus, damit der Arbeitsspeicher frei wird.
+Solange die App benutzt wird, bleiben die Modelle geladen (keine Ladezeit pro Frage). Nach ``MODEL_IDLE_MINUTES``
+ohne Frage, Upload, Lesen und Auswerten wirft das Backend sie aus, damit der Arbeitsspeicher frei wird.
 """
 
 import logging
@@ -9,10 +9,11 @@ import threading
 import time
 
 from sqlalchemy import select
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, sessionmaker
 
 from app.db.models import Extraction, ExtractionStatus, ReadState, ReadStatus
 from app.errors import AppError
+from app.services.model_choice import ModelManager
 
 logger = logging.getLogger("papermind")
 
@@ -36,7 +37,13 @@ def is_busy(session: Session) -> bool:
 
 
 class ModelIdleWatcher:
-    def __init__(self, session_factory, manager, minutes: int, check_seconds: float = CHECK_SECONDS) -> None:
+    def __init__(
+        self,
+        session_factory: sessionmaker[Session],
+        manager: ModelManager,
+        minutes: int,
+        check_seconds: float = CHECK_SECONDS,
+    ) -> None:
         self._session_factory = session_factory
         self._manager = manager
         self._seconds = minutes * 60

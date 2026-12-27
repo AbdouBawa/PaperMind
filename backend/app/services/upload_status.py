@@ -33,7 +33,7 @@ async def refresh_uploads(items: list[Upload], paperless: PaperlessClient, uploa
     """Gleicht mehrere Uploads ab. Die Abfragen an Paperless laufen gleichzeitig."""
     open_items = [item for item in items if item.status == UploadStatus.PROCESSING.value and item.paperless_task_id]
     tasks = await asyncio.gather(*(_fetch_task(item, paperless) for item in open_items))
-    for item, task in zip(open_items, tasks):
+    for item, task in zip(open_items, tasks, strict=True):
         if task is not None and _apply(item, task):
             uploads.save(item)
             if item.status == UploadStatus.FAILED.value:

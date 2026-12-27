@@ -5,7 +5,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
 
-from messen import pruefen as p  # noqa: E402
+from messen import pruefen as p
 
 TEXT = "Receipt No. 4711\nAmount received: $ 1,234.50\nDate received: March 23, 1940\nGulf Coast Development Co"
 

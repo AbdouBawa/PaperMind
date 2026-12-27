@@ -26,11 +26,11 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))  # backend/ für „app“
 
-from app.config import BACKEND_DIR, get_settings  # noqa: E402
-from app.errors import AppError  # noqa: E402
-from app.services.chunking import chunk_document, prepare_document  # noqa: E402
-from app.services.embedding import BgeM3Embedder  # noqa: E402
-from app.services.extraction import (  # noqa: E402
+from app.config import BACKEND_DIR, get_settings
+from app.errors import AppError
+from app.services.chunking import chunk_document, prepare_document
+from app.services.embedding import BgeM3Embedder
+from app.services.extraction import (
     LmStudioJsonModel,
     PageText,
     extract,

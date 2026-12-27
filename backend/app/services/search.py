@@ -83,7 +83,7 @@ class SearchService:
         """Schneidet ein Dokument, bettet die Chunks ein und ersetzt damit den alten Stand dieses Dokuments."""
         prepare_document(doc)
         chunks = chunk_document(doc, self._embedder.chunk_tokenizer())
-        # Erst alles berechnen, dann in einer Transaktion ersetzen: Ein Fehler beim Einbetten lässt den alten Stand stehen.
+        # Erst alles berechnen, dann in einer Transaktion ersetzen: Scheitert das Einbetten, bleibt der alte Stand.
         vectors = self._embedder.embed([c.embed_text for c in chunks]) if chunks else np.zeros((0, 0), np.float32)
         stored = [
             StoredChunk(c.text, c.embed_text, c.headings, c.pages, c.boxes, c.is_contact, vectors[i].tobytes())
@@ -122,7 +122,7 @@ class SearchService:
                     # Ohne Reranker bleibt die Reihenfolge der gemischten Suche: schlechter, aber kein Ausfall
                     logger.warning("Suche ohne Reranker: %s", error.detail)
             if reranked is not None:
-                scores = dict(zip(candidates, reranked))
+                scores = dict(zip(candidates, reranked, strict=True))
                 fused = sorted(candidates, key=lambda c: -scores[c])[:limit]
             else:
                 fused = fused[:limit]

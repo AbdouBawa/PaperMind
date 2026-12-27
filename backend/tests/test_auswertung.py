@@ -5,7 +5,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
-from backend.tools.suche import kennzahlen as kz  # noqa: E402
+from backend.tools.suche import kennzahlen as kz
 
 
 def test_beleg_trotz_ocr_fehler_gefunden():

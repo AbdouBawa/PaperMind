@@ -3,6 +3,8 @@
 Nur lesend gegenüber Paperless: Das Ergebnis liegt in der eigenen Tabelle ``extraktion``, bis der Nutzer es prüft.
 """
 
+from typing import Annotated
+
 from fastapi import APIRouter, Depends, Query
 
 from app.api.deps import get_extraction_repository, get_extraction_service, get_upload_repository
@@ -15,11 +17,11 @@ from app.services.extraction import ExtractionService
 router = APIRouter(tags=["Extraktion"])
 
 
-@router.get("/uploads/{upload_id}/extraction", response_model=ExtractionOut)
+@router.get("/uploads/{upload_id}/extraction")
 def get_extraction(
     upload_id: int,
-    uploads: UploadRepository = Depends(get_upload_repository),
-    extractions: ExtractionRepository = Depends(get_extraction_repository),
+    uploads: Annotated[UploadRepository, Depends(get_upload_repository)],
+    extractions: Annotated[ExtractionRepository, Depends(get_extraction_repository)],
 ) -> ExtractionOut:
     upload = uploads.get(upload_id)
     if upload is None:
@@ -31,11 +33,11 @@ def get_extraction(
 
 
 # Normales ``def``: Der Aufruf des Sprachmodells blockiert (etwa 5 bis 30 s), FastAPI nutzt dafür einen eigenen Thread.
-@router.post("/uploads/{upload_id}/extract", response_model=ExtractionOut)
+@router.post("/uploads/{upload_id}/extract")
 def run_extraction(
     upload_id: int,
-    uploads: UploadRepository = Depends(get_upload_repository),
-    service: ExtractionService = Depends(get_extraction_service),
+    uploads: Annotated[UploadRepository, Depends(get_upload_repository)],
+    service: Annotated[ExtractionService, Depends(get_extraction_service)],
 ) -> ExtractionOut:
     """Wertet einen schon gelesenen Upload (neu) aus, z. B. ältere Uploads oder nach einem Modellwechsel."""
     upload = uploads.get(upload_id)
@@ -51,13 +53,13 @@ def run_extraction(
     return extraction_out(upload, row)
 
 
-@router.get("/review", response_model=list[ReviewItemOut])
+@router.get("/review")
 def list_review(
-    limit: int = Query(20, ge=1, le=100),
-    uploads: UploadRepository = Depends(get_upload_repository),
-    extractions: ExtractionRepository = Depends(get_extraction_repository),
+    uploads: Annotated[UploadRepository, Depends(get_upload_repository)],
+    extractions: Annotated[ExtractionRepository, Depends(get_extraction_repository)],
+    limit: Annotated[int, Query(ge=1, le=100)] = 20,
 ) -> list[ReviewItemOut]:
-    """Fertig ausgewertete Uploads für die Prüfansicht, neueste zuerst. Entscheidungen werden (noch) nicht gespeichert."""
+    """Fertig ausgewertete Uploads für die Prüfansicht, neueste zuerst. Entscheidungen werden noch nicht gespeichert."""
     items = []
     for row in extractions.list_done(limit):
         upload = uploads.get(row.upload_id)

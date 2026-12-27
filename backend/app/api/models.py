@@ -3,6 +3,8 @@
 Die Wahl gilt bis zum Neustart des Backends.
 """
 
+from typing import Annotated, cast
+
 from fastapi import APIRouter, Depends, Request
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
@@ -35,7 +37,7 @@ class BusyError(AppError):
 
 
 def _manager(request: Request) -> ModelManager:
-    return request.app.state.model_manager
+    return cast(ModelManager, request.app.state.model_manager)
 
 
 def _out(request: Request, manager: ModelManager) -> ModelsOut:
@@ -51,14 +53,17 @@ def _ensure_idle(session: Session) -> None:
         raise BusyError("Es wird gerade gelesen oder ausgewertet. Bitte warten, bis das fertig ist.")
 
 
-@router.get("/models", response_model=ModelsOut)
-def get_models(request: Request, manager: ModelManager = Depends(_manager)) -> ModelsOut:
+@router.get("/models")
+def get_models(request: Request, manager: Annotated[ModelManager, Depends(_manager)]) -> ModelsOut:
     return _out(request, manager)
 
 
-@router.put("/models", response_model=ModelsOut)
+@router.put("/models")
 def set_model(
-    body: ModelIn, request: Request, manager: ModelManager = Depends(_manager), session: Session = Depends(get_session)
+    body: ModelIn,
+    request: Request,
+    manager: Annotated[ModelManager, Depends(_manager)],
+    session: Annotated[Session, Depends(get_session)],
 ) -> ModelsOut:
     if not switch_lock.acquire(blocking=False):
         raise BusyError("Es wird gerade ein Modell geladen oder ausgeworfen. Bitte kurz warten.")
@@ -77,9 +82,11 @@ def set_model(
         switch_lock.release()
 
 
-@router.post("/models/eject", response_model=ModelsOut)
+@router.post("/models/eject")
 def eject_models(
-    request: Request, manager: ModelManager = Depends(_manager), session: Session = Depends(get_session)
+    request: Request,
+    manager: Annotated[ModelManager, Depends(_manager)],
+    session: Annotated[Session, Depends(get_session)],
 ) -> ModelsOut:
     if not switch_lock.acquire(blocking=False):
         raise BusyError("Es wird gerade ein Modell geladen oder ausgeworfen. Bitte kurz warten.")

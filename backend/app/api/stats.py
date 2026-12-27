@@ -2,6 +2,7 @@
 
 import logging
 from datetime import date, timedelta
+from typing import Annotated
 
 from fastapi import APIRouter, Depends
 
@@ -19,11 +20,11 @@ router = APIRouter(tags=["Kennzahlen"])
 WEEK_DAYS = 7
 
 
-@router.get("/stats", response_model=StatsOut)
+@router.get("/stats")
 async def get_stats(
-    paperless: PaperlessClient = Depends(get_paperless),
-    uploads: UploadRepository = Depends(get_upload_repository),
-    tasks: TaskRepository = Depends(get_task_repository),
+    paperless: Annotated[PaperlessClient, Depends(get_paperless)],
+    uploads: Annotated[UploadRepository, Depends(get_upload_repository)],
+    tasks: Annotated[TaskRepository, Depends(get_task_repository)],
 ) -> StatsOut:
     today = date.today()
     try:

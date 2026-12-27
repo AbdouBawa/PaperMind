@@ -13,12 +13,13 @@ Entscheidungen (gemessen mit ``backend/tools/suche/prototyp.py``):
 from __future__ import annotations
 
 import re
+from collections.abc import Iterable
 from dataclasses import dataclass, field
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, cast
 
 if TYPE_CHECKING:
     from docling_core.transforms.chunker.tokenizer.base import BaseTokenizer
-    from docling_core.types.doc import DoclingDocument
+    from docling_core.types.doc import DocItem, DoclingDocument
 
 # Heuristik für Behördenbriefe: Zeilen des Kontaktblocks am Seitenende, die das Lesemodell
 # nicht als Fußzeile erkannt hat. Für andere Absender greift sie nicht, dann entsteht eben kein Kontakt-Chunk.
@@ -50,7 +51,7 @@ def prepare_document(doc: DoclingDocument) -> int:
     return changed
 
 
-def _boxes_of(items, doc: DoclingDocument) -> dict[int, list[list[float]]]:
+def _boxes_of(items: Iterable[DocItem], doc: DoclingDocument) -> dict[int, list[list[float]]]:
     """Rahmen je Seite, normiert auf die Seitengröße des Dokuments, ohne doppelte."""
     found: dict[int, set[tuple[float, float, float, float]]] = {}
     for item in items:
@@ -75,6 +76,7 @@ def chunk_document(doc: DoclingDocument, tokenizer: BaseTokenizer) -> list[Chunk
     (``get_max_tokens``, produktiv 512). Tabellen bleiben ganz, solange sie in diese Größe passen,
     sonst werden sie nach Zeilen geteilt und die Kopfzeile wiederholt.
     """
+    from docling_core.transforms.chunker.doc_chunk import DocMeta
     from docling_core.transforms.chunker.hierarchical_chunker import (
         ChunkingDocSerializer,
         ChunkingSerializerProvider,
@@ -97,12 +99,13 @@ def chunk_document(doc: DoclingDocument, tokenizer: BaseTokenizer) -> list[Chunk
     for chunk in chunker.chunk(doc):
         if not chunk.text.strip():
             continue
-        boxes = _boxes_of(chunk.meta.doc_items, doc)
+        meta = cast(DocMeta, chunk.meta)
+        boxes = _boxes_of(meta.doc_items, doc)
         result.append(
             ChunkData(
                 text=chunk.text,
                 embed_text=chunker.contextualize(chunk),
-                headings=list(chunk.meta.headings or []),
+                headings=list(meta.headings or []),
                 pages=sorted(boxes),
                 boxes=boxes,
             )

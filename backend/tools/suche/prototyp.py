@@ -130,7 +130,7 @@ def chunks_bauen(
     for t in doc.texts:
         if t.label == DocItemLabel.PAGE_FOOTER and t.prov and FUSSZEILE.match(t.text.strip()):
             je_seite.setdefault(t.prov[0].page_no, []).append(t)
-    for seite, items in sorted(je_seite.items()):
+    for _seite, items in sorted(je_seite.items()):
         text = "\n".join(t.text for t in items)
         rahmen = rahmen_von(items, doc)
         res.append(
@@ -153,10 +153,7 @@ def chunks_bauen(
 def fts_anfrage(frage: str, trigram: bool) -> str:
     woerter = [w.strip(".,?-") for w in re.findall(r"[\wäöüÄÖÜß§./,-]+", frage.casefold())]
     woerter = [w for w in woerter if w and w not in STOPPWOERTER]
-    if trigram:
-        teile = [f'"{w}"' for w in woerter if len(w) >= 3]
-    else:
-        teile = [f'"{w}"*' for w in woerter if len(w) >= 2]
+    teile = [f'"{w}"' for w in woerter if len(w) >= 3] if trigram else [f'"{w}"*' for w in woerter if len(w) >= 2]
     return " OR ".join(teile)
 
 

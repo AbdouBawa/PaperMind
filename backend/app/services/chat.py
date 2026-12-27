@@ -80,7 +80,7 @@ class ChatAnswer:
 
 
 def section_text(hit: SearchHit) -> str:
-    """Abschnitt mit seinen Überschriften: Oft steht nur dort, worum es geht (z. B. der Kursname über einer Notentabelle)."""
+    """Abschnitt mit seinen Überschriften: Oft steht nur dort, worum es geht (z. B. ein Kursname)."""
     if not hit.headings:
         return hit.text
     return f"(Überschrift: {' › '.join(hit.headings)})\n{hit.text}"

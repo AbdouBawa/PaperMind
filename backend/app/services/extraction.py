@@ -8,7 +8,8 @@ Das Modell liefert die Werte so, wie sie im Text stehen. Alles Weitere macht der
 - Datum und Betrag werden im Code umgerechnet (das Modell las im Test „1.644,92“ als 1,644).
 - ``konfidenz`` ist **keine Wahrscheinlichkeit**, sondern eine feste Regel: Wert steht wörtlich (bzw. als gleiches Datum
   oder gleicher Betrag) im gelesenen Text → 0,95 („sicher“), steht nicht drin → 0,5 („unsicher“), leer → 0 („fehlt“).
-  Vom Modell formulierte Felder (Titel, Zusammenfassung) bekommen 0,7. Die Selbsteinschätzung des Modells wird nicht genutzt.
+  Vom Modell formulierte Felder (Titel, Zusammenfassung) bekommen 0,7.
+  Die Selbsteinschätzung des Modells wird nicht genutzt.
 - ``quelle`` ist die Seite, auf der der Wert gefunden wurde.
 - Ungültige Antworten (kein JSON, unbekannter Typ) gelten als Fehler und werden nicht still repariert.
 Fristen: feste Daten werden übernommen, relative Regeln rechnet ``deadlines.compute_deadline`` ab dem Dokumentdatum aus
@@ -23,13 +24,16 @@ import re
 import time
 from dataclasses import asdict, dataclass, field
 from datetime import date
-from typing import Protocol
+from typing import Any, Protocol
 
 import httpx
+from sqlalchemy.orm import Session, sessionmaker
 
+from app.db.models import Extraction, ExtractionStatus, UploadStatus
+from app.db.repositories import ChunkRepository, ExtractionRepository, UploadRepository
 from app.document_types import DOCUMENT_TYPES
-from app.services.deadlines import compute_deadline
 from app.errors import AppError
+from app.services.deadlines import compute_deadline
 
 # Obergrenze für den Text im Prompt (Zeichen). Längere Dokumente werden gekürzt, das wird im Ergebnis vermerkt.
 DEFAULT_MAX_CHARS = 36000
@@ -123,7 +127,7 @@ def fields_for(doc_type: str) -> tuple[FieldSpec, ...]:
 NULLABLE = {"type": ["string", "null"]}
 
 
-def type_schema() -> dict:
+def type_schema() -> dict[str, Any]:
     return {
         "type": "object",
         "properties": {"typ": {"type": "string", "enum": list(DOCUMENT_TYPES)}},
@@ -131,8 +135,8 @@ def type_schema() -> dict:
     }
 
 
-def fields_schema(doc_type: str) -> dict:
-    props: dict = {f.key: {**NULLABLE, "description": f.hint} for f in fields_for(doc_type)}
+def fields_schema(doc_type: str) -> dict[str, Any]:
+    props: dict[str, Any] = {f.key: {**NULLABLE, "description": f.hint} for f in fields_for(doc_type)}
     props["betraege"] = {
         "type": "array",
         "description": "wichtige Beträge, höchstens 8",
@@ -177,7 +181,7 @@ FIELDS_USER = "Dokumenttyp: {doc_type}\n\nText:\n{text}"
 class JsonModel(Protocol):
     model_name: str
 
-    def complete_json(self, system: str, user: str, schema: dict, max_tokens: int) -> dict:
+    def complete_json(self, system: str, user: str, schema: dict[str, Any], max_tokens: int) -> dict[str, Any]:
         """Antwort des Modells als JSON-Objekt. Fehler: ``ExtractionUnavailableError``/``ExtractionInvalidError``."""
 
 
@@ -187,7 +191,7 @@ class LmStudioJsonModel:
         self._url = f"{base_url.rstrip('/')}/v1/chat/completions"
         self._timeout = timeout
 
-    def complete_json(self, system: str, user: str, schema: dict, max_tokens: int) -> dict:
+    def complete_json(self, system: str, user: str, schema: dict[str, Any], max_tokens: int) -> dict[str, Any]:
         body = {
             "model": self.model_name,
             "temperature": 0,
@@ -341,6 +345,7 @@ def parse_amount(value: str | None) -> float | None:
     if not match:
         return None
     raw = re.sub(r"\s", "", match.group()).rstrip(".,")
+    decimal: str | None
     if "," in raw and "." in raw:
         decimal = "," if raw.rfind(",") > raw.rfind(".") else "."
     elif "," in raw:
@@ -371,12 +376,12 @@ def _norm(text: str) -> str:
 def locate(kind: str, value: str, pages: list[PageText]) -> int | None:
     """Seite, auf der der Wert belegt ist (wörtlich, gleiches Datum oder gleicher Betrag), sonst ``None``."""
     if kind == "date":
-        wanted = parse_date(value)
-        return next((p.page for p in pages if wanted and wanted in dates_in(p.text)), None)
+        day = parse_date(value)
+        return next((p.page for p in pages if day and day in dates_in(p.text)), None)
     if kind == "amount":
-        wanted = parse_amount(value)
+        amount = parse_amount(value)
         return next(
-            (p.page for p in pages if wanted is not None and any(abs(a - wanted) < 0.005 for a in amounts_in(p.text))),
+            (p.page for p in pages if amount is not None and any(abs(a - amount) < 0.005 for a in amounts_in(p.text))),
             None,
         )
     needle = _norm(value)
@@ -413,13 +418,13 @@ class ExtractionResult:
     doc_type: str
     fields: list[ExtractedField]
     deadlines: list[ExtractedDeadline]
-    amounts: list[dict]
+    amounts: list[dict[str, Any]]
     truncated: bool
     seconds: float
     model_name: str
-    raw: dict = field(default_factory=dict)
+    raw: dict[str, Any] = field(default_factory=dict)
 
-    def to_json(self) -> dict:
+    def to_json(self) -> dict[str, Any]:
         return asdict(self)
 
 
@@ -427,7 +432,7 @@ def _page_label(page: int | None) -> str | None:
     return f"Seite {page}" if page else ("im Text" if page == 0 else None)
 
 
-def build_field(spec: FieldSpec, raw_value, pages: list[PageText]) -> ExtractedField:
+def build_field(spec: FieldSpec, raw_value: object, pages: list[PageText]) -> ExtractedField:
     raw = str(raw_value).strip() if raw_value not in (None, "") else None
     if raw is None or raw.lower() in {"null", "leer", "none", "-"}:
         return ExtractedField(spec.key, spec.label, None, MISSING, None)
@@ -442,13 +447,15 @@ def build_field(spec: FieldSpec, raw_value, pages: list[PageText]) -> ExtractedF
     return ExtractedField(spec.key, spec.label, value, SAFE if page is not None else UNSURE, _page_label(page), raw)
 
 
-def build_deadline(item: dict, pages: list[PageText], reference: date | None = None) -> ExtractedDeadline:
+def build_deadline(item: dict[str, Any], pages: list[PageText], reference: date | None = None) -> ExtractedDeadline:
     """Frist übernehmen. Relative Regeln rechnet der Code ab ``reference`` (Datum des Schreibens) aus."""
-    art = item.get("art") if item.get("art") in {"festes_datum", "relativ", "ohne_datum"} else "ohne_datum"
+    art = str(item.get("art"))
+    if art not in {"festes_datum", "relativ", "ohne_datum"}:
+        art = "ohne_datum"
     raw_date = item.get("datum") or None
     parsed = parse_date(raw_date) if art == "festes_datum" else None
     rule = item.get("regel") or None
-    if parsed:
+    if parsed and raw_date:
         page = locate("date", raw_date, pages)
     elif rule:
         page = locate("text", rule, pages)
@@ -524,7 +531,9 @@ def extract(pages: list[PageText], model: JsonModel, max_chars: int = DEFAULT_MA
 class ExtractionService:
     """Holt den gelesenen Text eines Uploads aus den Chunks, ruft ``extract`` auf und speichert das Ergebnis."""
 
-    def __init__(self, session_factory, model: JsonModel, max_chars: int = DEFAULT_MAX_CHARS) -> None:
+    def __init__(
+        self, session_factory: sessionmaker[Session], model: JsonModel, max_chars: int = DEFAULT_MAX_CHARS
+    ) -> None:
         self._session_factory = session_factory
         self._model = model
         self._max_chars = max_chars
@@ -537,11 +546,8 @@ class ExtractionService:
         """Wechselt das Modell für alle folgenden Auswertungen (gilt bis zum Neustart)."""
         self._model.model_name = name
 
-    def run(self, upload_id: int, *, raise_errors: bool = False):
+    def run(self, upload_id: int, *, raise_errors: bool = False) -> Extraction | None:
         """Extrahiert und speichert. Fehler stehen danach in der Tabelle; mit ``raise_errors`` auch als Ausnahme."""
-        from app.db.models import ExtractionStatus
-        from app.db.repositories import ChunkRepository, ExtractionRepository
-
         with self._session_factory() as session:
             repo = ExtractionRepository(session)
             chunks = ChunkRepository(session).for_upload(upload_id)
@@ -581,9 +587,6 @@ class ExtractionService:
                 )
                 raise
             # Während der Auswertung kann Paperless den Import abgelehnt haben; dann wurde alles schon entfernt
-            from app.db.models import UploadStatus
-            from app.db.repositories import UploadRepository
-
             session.expire_all()
             upload = UploadRepository(session).get(upload_id)
             if upload is not None and upload.status == UploadStatus.FAILED.value:

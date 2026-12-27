@@ -59,3 +59,22 @@ def make_letter(*, heading: str, paragraph: str, with_footer: bool = True, pages
     if with_footer:
         doc.add_text(DocItemLabel.TEXT, "Öffnungszeiten Montag 08:00 - 12:00", prov=prov(1, 100, 1800, 900, 1850))
     return doc
+
+
+class FakeReader:
+    def __init__(self, error: Exception | None = None, empty: bool = False):
+        self.error = error
+        self.empty = empty
+        self.calls: list[str] = []
+
+    def read(self, content: bytes, filename: str):
+        self.calls.append(filename)
+        if self.error:
+            raise self.error
+        if self.empty:
+            from docling_core.types.doc import DoclingDocument
+
+            return DoclingDocument(name="leer"), 1
+        return make_letter(
+            heading="Rechtsbehelf", paragraph="Der Widerspruch ist innerhalb eines Monats einzulegen."
+        ), 1

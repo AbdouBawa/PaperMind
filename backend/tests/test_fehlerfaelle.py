@@ -16,8 +16,7 @@ from app.services.reading_queue import IMPORT_FAILED_TEXT, ReadingQueue
 from app.services.reranking import CrossEncoderReranker
 from app.services.search import SearchService
 from tests.conftest import existing_types_payload
-from tests.doc_helpers import make_letter
-from tests.test_reading_queue import FakeReader, parts  # noqa: F401  (Fixture)
+from tests.doc_helpers import FakeReader, make_letter
 from tests.test_search_service import FakeEmbedder, FakeReranker
 from tests.test_uploads import mock_post_document, mock_task, post_upload
 
@@ -33,7 +32,7 @@ def _failed_upload(factory) -> int:
         return upload.id
 
 
-def test_abgelehnter_import_wird_nicht_gelesen(parts):  # noqa: F811
+def test_abgelehnter_import_wird_nicht_gelesen(parts):
     factory, search, inbox = parts
     upload_id = _failed_upload(factory)
     reader = FakeReader()
@@ -47,7 +46,7 @@ def test_abgelehnter_import_wird_nicht_gelesen(parts):  # noqa: F811
     assert search.search("Widerspruch") == []
 
 
-def test_ablehnung_waehrend_des_lesens_verhindert_das_indexieren(parts):  # noqa: F811
+def test_ablehnung_waehrend_des_lesens_verhindert_das_indexieren(parts):
     factory, search, inbox = parts
     with factory() as session:
         upload_id = UploadRepository(session).create(filename="brief.pdf", chosen_type="Rechnung").id
@@ -149,7 +148,7 @@ def test_suchmodell_ohne_netz_gibt_503_mit_deutscher_meldung(search_client):
 # ------------------------------------------------------------------ Beenden
 
 
-def test_stop_wartet_auf_den_thread_und_laesst_wartende_auftraege_liegen(parts):  # noqa: F811
+def test_stop_wartet_auf_den_thread_und_laesst_wartende_auftraege_liegen(parts):
     factory, search, inbox = parts
 
     class SlowReader(FakeReader):
@@ -217,7 +216,7 @@ def test_fristen_mit_anderem_bezug_bekommen_kein_falsches_datum():
     assert compute_deadline(rule, date(2026, 1, 15))[0] is not None
 
 
-def test_ablehnung_waehrend_der_auswertung_verwirft_das_ergebnis(parts):  # noqa: F811
+def test_ablehnung_waehrend_der_auswertung_verwirft_das_ergebnis(parts):
     from app.services.extraction import ExtractionService
     from tests.test_extraction import FakeJsonModel, fields_answer
 

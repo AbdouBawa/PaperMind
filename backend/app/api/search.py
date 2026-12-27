@@ -1,5 +1,7 @@
 """Suche in den gelesenen Dokumenten (Meilenstein 2)."""
 
+from typing import Annotated
+
 from fastapi import APIRouter, Depends, Query
 
 from app.api.deps import get_search_service, get_upload_repository
@@ -12,13 +14,13 @@ router = APIRouter(tags=["Suche"])
 
 
 # Normales ``def``: FastAPI führt es in einem eigenen Thread aus, das Einbetten blockiert so nicht die Schleife.
-@router.get("/search", response_model=SearchOut)
+@router.get("/search")
 def search(
-    q: str = Query(..., max_length=500, description="Frage oder Stichwörter"),
-    limit: int = Query(5, ge=1, le=20),
-    upload_id: int | None = Query(None, ge=1, description="Nur in diesem Dokument (Upload) suchen"),
-    service: SearchService = Depends(get_search_service),
-    uploads: UploadRepository = Depends(get_upload_repository),
+    q: Annotated[str, Query(max_length=500, description="Frage oder Stichwörter")],
+    service: Annotated[SearchService, Depends(get_search_service)],
+    uploads: Annotated[UploadRepository, Depends(get_upload_repository)],
+    limit: Annotated[int, Query(ge=1, le=20)] = 5,
+    upload_id: Annotated[int | None, Query(ge=1, description="Nur in diesem Dokument (Upload) suchen")] = None,
 ) -> SearchOut:
     if not q.strip():
         raise ValidationError("Bitte eine Frage oder ein Stichwort eingeben.")

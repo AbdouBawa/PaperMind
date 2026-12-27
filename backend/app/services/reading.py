@@ -62,7 +62,7 @@ def render_pages(content: bytes, filename: str, target: Path) -> int:
     pages = [
         img
         if img.height == PAGE_HEIGHT
-        else img.resize((round(img.width * PAGE_HEIGHT / img.height), PAGE_HEIGHT), Image.LANCZOS)
+        else img.resize((round(img.width * PAGE_HEIGHT / img.height), PAGE_HEIGHT), Image.Resampling.LANCZOS)
         for img in images
     ]
     pages[0].save(target, save_all=True, append_images=pages[1:], resolution=72)

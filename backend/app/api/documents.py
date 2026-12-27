@@ -4,9 +4,10 @@ Alle Zugriffe laufen über das Backend. Der Browser sieht weder die Adresse von
 Paperless noch den Token, auch nicht bei Vorschau und Download.
 """
 
+from collections.abc import AsyncIterator
 from contextlib import AsyncExitStack
 from datetime import date
-from typing import Any
+from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, Query
 from fastapi.responses import StreamingResponse
@@ -31,7 +32,7 @@ async def _to_out(raw: dict[str, Any], registry: DocumentTypeRegistry, correspon
         title=raw.get("title") or "(ohne Titel)",
         document_type=await registry.name_for(raw.get("document_type")),
         document_type_id=raw.get("document_type"),
-        correspondent=correspondents.get(raw.get("correspondent")),
+        correspondent=correspondents.get(raw.get("correspondent") or 0),
         created=raw.get("created"),
         added=raw.get("added"),
         mime_type=raw.get("mime_type"),
@@ -40,18 +41,18 @@ async def _to_out(raw: dict[str, Any], registry: DocumentTypeRegistry, correspon
     )
 
 
-@router.get("/documents", response_model=DocumentPage)
+@router.get("/documents")
 async def list_documents(
-    q: str | None = Query(None, description="Suche in Titel und Inhalt"),
-    type: str | None = Query(None, description="Name eines Dokumenttyps"),
-    date_from: date | None = Query(None, description="Dokumentdatum ab (einschließlich)"),
-    date_to: date | None = Query(None, description="Dokumentdatum bis (einschließlich)"),
-    sort: DocumentSort = Query(DocumentSort.CREATED_DESC),
-    page: int = Query(1, ge=1),
-    page_size: int = Query(20, ge=1, le=100),
-    paperless: PaperlessClient = Depends(get_paperless),
-    registry: DocumentTypeRegistry = Depends(get_type_registry),
-    lookup: CorrespondentLookup = Depends(get_correspondent_lookup),
+    paperless: Annotated[PaperlessClient, Depends(get_paperless)],
+    registry: Annotated[DocumentTypeRegistry, Depends(get_type_registry)],
+    lookup: Annotated[CorrespondentLookup, Depends(get_correspondent_lookup)],
+    q: Annotated[str | None, Query(description="Suche in Titel und Inhalt")] = None,
+    type_name: Annotated[str | None, Query(alias="type", description="Name eines Dokumenttyps")] = None,
+    date_from: Annotated[date | None, Query(description="Dokumentdatum ab (einschließlich)")] = None,
+    date_to: Annotated[date | None, Query(description="Dokumentdatum bis (einschließlich)")] = None,
+    sort: Annotated[DocumentSort, Query()] = DocumentSort.CREATED_DESC,
+    page: Annotated[int, Query(ge=1)] = 1,
+    page_size: Annotated[int, Query(ge=1, le=100)] = 20,
 ) -> DocumentPage:
     params: dict[str, Any] = {
         "page": page,
@@ -61,8 +62,8 @@ async def list_documents(
     }
     if q and q.strip():
         params["title_content"] = q.strip()
-    if type:
-        params["document_type__id"] = await registry.id_for(type)
+    if type_name:
+        params["document_type__id"] = await registry.id_for(type_name)
     if date_from:
         params["created__date__gte"] = date_from.isoformat()
     if date_to:
@@ -88,25 +89,25 @@ async def list_documents(
     )
 
 
-@router.get("/documents/{document_id}", response_model=DocumentOut)
+@router.get("/documents/{document_id}")
 async def get_document(
     document_id: int,
-    paperless: PaperlessClient = Depends(get_paperless),
-    registry: DocumentTypeRegistry = Depends(get_type_registry),
-    lookup: CorrespondentLookup = Depends(get_correspondent_lookup),
+    paperless: Annotated[PaperlessClient, Depends(get_paperless)],
+    registry: Annotated[DocumentTypeRegistry, Depends(get_type_registry)],
+    lookup: Annotated[CorrespondentLookup, Depends(get_correspondent_lookup)],
 ) -> DocumentOut:
     raw = await _load(paperless, document_id)
     names = await lookup.names_for({raw["correspondent"]} if raw.get("correspondent") else set())
     return await _to_out(raw, registry, names)
 
 
-@router.patch("/documents/{document_id}", response_model=DocumentOut)
+@router.patch("/documents/{document_id}")
 async def update_document(
     document_id: int,
     update: DocumentUpdate,
-    paperless: PaperlessClient = Depends(get_paperless),
-    registry: DocumentTypeRegistry = Depends(get_type_registry),
-    lookup: CorrespondentLookup = Depends(get_correspondent_lookup),
+    paperless: Annotated[PaperlessClient, Depends(get_paperless)],
+    registry: Annotated[DocumentTypeRegistry, Depends(get_type_registry)],
+    lookup: Annotated[CorrespondentLookup, Depends(get_correspondent_lookup)],
 ) -> DocumentOut:
     """Ändert Titel und/oder Typ und schreibt die Änderung nach Paperless zurück."""
     changes: dict[str, Any] = {}
@@ -135,8 +136,8 @@ async def update_document(
 @router.get("/documents/{document_id}/file")
 async def get_document_file(
     document_id: int,
-    download: bool = Query(False, description="Original als Download statt Vorschau"),
-    paperless: PaperlessClient = Depends(get_paperless),
+    paperless: Annotated[PaperlessClient, Depends(get_paperless)],
+    download: Annotated[bool, Query(description="Original als Download statt Vorschau")] = False,
 ) -> StreamingResponse:
     """Vorschau (im Browser anzeigbar) oder mit ``download=true`` das Original."""
     if download:
@@ -146,7 +147,7 @@ async def get_document_file(
 
 @router.get("/documents/{document_id}/thumb")
 async def get_document_thumb(
-    document_id: int, paperless: PaperlessClient = Depends(get_paperless)
+    document_id: int, paperless: Annotated[PaperlessClient, Depends(get_paperless)]
 ) -> StreamingResponse:
     return await _proxy_file(paperless, document_id, "thumb", cache_seconds=300)
 
@@ -173,7 +174,7 @@ async def _proxy_file(
     except NotFoundError:
         raise NotFoundError(f"Dokument {document_id} gibt es nicht.") from None
 
-    async def body():
+    async def body() -> AsyncIterator[bytes]:
         try:
             async for chunk in upstream.aiter_bytes():
                 yield chunk
