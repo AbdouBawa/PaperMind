@@ -126,3 +126,9 @@ Kurze Begründungen für Stellen, an denen es mehrere Wege gab.
     Nummer mit, darum verschiebt sich nie ein anderes Dokument. Gezählt wird in Scanreihenfolge bei der Annahme, zusammen
     mit dem Upload festgeschrieben. Beidseitig ist eine Einstellung (`SCAN_DUPLEX`), weil man es der Datei nicht ansieht.
     Kisten haben nur eine Nummer, keinen Namen: Die Nummer steht auch auf der echten Kiste.
+40. **Ein Dokument kann mehreren Personen gehören (W05, 2026-12-27).** Wem es gehört, steht nur in `dokument_gehoert`
+    (eine Zeile je Person), `dokument_person` behält Status, Quelle und gelesenen Namen. Antworten zu „Familie …“ liegen in
+    einer eigenen Tabelle, damit eine einzelne Schreibweise weiter zu genau einer Person gehört. Zerlegt wird mit festen
+    Regeln, und es gilt alle oder keiner: Lässt ein Name zwei Deutungen zu, fragt PaperMind, statt eine falsche Person anzulegen.
+    Preis: „Erika Beispiel und Max Mustermann“ ohne Anrede wird beim ersten Mal gefragt. Nach Person gruppiert steht ein
+    gemeinsames Dokument unter jeder, geblättert wird deshalb nach Zeilen (`count`), nicht nach Dokumenten (`documents`).

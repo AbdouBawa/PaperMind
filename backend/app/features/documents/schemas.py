@@ -23,7 +23,8 @@ class DocumentOut(BaseModel):
     original_file_name: str | None
     # Eintrag im Eingang, über den Person, Angaben und Verlauf erreichbar sind. ``None``: nie von PaperMind gelesen
     upload_id: int | None = None
-    person: str | None = None
+    # Namen aller Personen, denen das Dokument gehört
+    persons: list[str] = []
 
 
 class DocumentGroupOut(BaseModel):
@@ -40,7 +41,13 @@ class DocumentGroupOut(BaseModel):
 
 
 class DocumentPage(BaseModel):
+    """``count`` zählt Zeilen (zum Blättern), ``documents`` Dokumente.
+
+    Nach Person gruppiert steht ein gemeinsames Dokument unter jeder, dann ist ``count`` größer.
+    """
+
     count: int
+    documents: int
     page: int
     page_size: int
     results: list[DocumentOut]

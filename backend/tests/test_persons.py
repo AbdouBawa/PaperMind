@@ -6,6 +6,7 @@ from app.db.models import ExtractionStatus
 from app.db.repositories.extractions import ExtractionRepository
 from app.db.repositories.uploads import UploadRepository
 from app.features.persons.names import Match, compare, parse_name
+from app.features.persons.recipients import parse_recipient
 from app.features.persons.service import PersonService
 
 
@@ -30,6 +31,9 @@ def match(a, b):
 )
 def test_empfaenger_wird_zerlegt(raw, display):
     assert parse_name(raw).display == display
+    # Zugeordnet wird über den ganzen Empfänger: Einer bleibt einer (W05)
+    recipient = parse_recipient(raw)
+    assert (recipient.several, [person.name.display for person in recipient.people]) == (False, [display])
 
 
 @pytest.mark.parametrize(
@@ -53,6 +57,8 @@ def test_empfaenger_wird_zerlegt(raw, display):
 )
 def test_kein_einzelner_mensch(raw):
     assert parse_name(raw) is None
+    recipient = parse_recipient(raw)
+    assert recipient is None or recipient.several
 
 
 def test_namen_vergleichen():
@@ -66,19 +72,8 @@ def test_namen_vergleichen():
 
 
 @pytest.fixture
-def add(client):
-    """Legt ein ausgewertetes Dokument mit diesem Empfänger an, Rückgabe ist die Upload-ID."""
-
-    def _add(recipient, certain=True):
-        with client.app.state.session_factory() as session:
-            upload = UploadRepository(session).create(filename="brief.pdf", chosen_type="Rechnung")
-            ExtractionRepository(session).set(
-                upload.id, ExtractionStatus.DONE, doc_type="Rechnung", result_json='{"fields": []}'
-            )
-            PersonService(session).assign(upload.id, recipient, certain=certain)
-            return upload.id
-
-    return _add
+def add(add_letter):
+    return add_letter
 
 
 def names(client):
@@ -105,10 +100,10 @@ def test_antwort_gilt_auch_fuer_wartende_dokumente_mit_demselben_namen(client, a
     add("Erika Mustermann")
     first, second = add("Erika Maria Mustermann"), add("MUSTERMANN, ERIKA MARIA")
     erika = client.get("/api/persons").json()[0]["id"]
-    answer = client.put(f"/api/uploads/{first}/person", json={"person_id": erika})
+    answer = client.put(f"/api/uploads/{first}/person", json={"person_ids": [erika]})
     assert answer.json()["status"] == "zugeordnet"
-    assert person_of(client, second)["person"]["id"] == erika
-    assert person_of(client, add("Frau Erika Maria Mustermann"))["person"]["id"] == erika
+    assert person_of(client, second)["persons"][0]["id"] == erika
+    assert person_of(client, add("Frau Erika Maria Mustermann"))["persons"][0]["id"] == erika
 
 
 def test_initiale_und_nachname_werden_jedes_mal_gefragt(client, add):
@@ -116,7 +111,7 @@ def test_initiale_und_nachname_werden_jedes_mal_gefragt(client, add):
     add("Erika Mustermann")
     erika = client.get("/api/persons").json()[0]["id"]
     for first, following in (("E. Mustermann", "Mustermann, E."), ("Frau Mustermann", "Herr Mustermann")):
-        client.put(f"/api/uploads/{add(first)}/person", json={"person_id": erika})
+        client.put(f"/api/uploads/{add(first)}/person", json={"person_ids": [erika]})
         assert person_of(client, add(following))["status"] == "unklar"
 
 
@@ -124,8 +119,8 @@ def test_korrektur_eines_dokuments_lenkt_spaetere_briefe_nicht_um(client, add):
     add("Erika Mustermann")
     letter = add("Max Beispiel")
     ids = {p["name"]: p["id"] for p in client.get("/api/persons").json()}
-    client.put(f"/api/uploads/{letter}/person", json={"person_id": ids["Erika Mustermann"]})
-    assert person_of(client, add("Max Beispiel"))["person"]["name"] == "Max Beispiel"
+    client.put(f"/api/uploads/{letter}/person", json={"person_ids": [ids["Erika Mustermann"]]})
+    assert person_of(client, add("Max Beispiel"))["persons"][0]["name"] == "Max Beispiel"
 
 
 def test_initiale_allein_legt_keine_person_an(client, add):
@@ -142,14 +137,14 @@ def test_ohne_empfaenger_ohne_angabe(client, add):
 def test_neue_person_aus_der_rueckfrage(client, add):
     upload = add("E. Mustermann")
     answer = client.put(f"/api/uploads/{upload}/person", json={"new_name": "Emil Mustermann"})
-    assert answer.json()["person"]["name"] == "Emil Mustermann"
+    assert answer.json()["persons"][0]["name"] == "Emil Mustermann"
     assert client.put(f"/api/uploads/{upload}/person", json={"new_name": "Muster GmbH"}).status_code == 422
-    assert client.put("/api/uploads/999/person", json={"person_id": None}).status_code == 404
+    assert client.put("/api/uploads/999/person", json={"person_ids": []}).status_code == 404
 
 
 def test_entscheidung_des_menschen_bleibt_bei_neuer_auswertung(client, add):
     upload = add("Erika Mustermann")
-    client.put(f"/api/uploads/{upload}/person", json={"person_id": None})
+    client.put(f"/api/uploads/{upload}/person", json={"person_ids": []})
     with client.app.state.session_factory() as session:
         PersonService(session).assign(upload, "Erika Mustermann", certain=True)
     link = person_of(client, upload)
@@ -174,7 +169,7 @@ def test_loeschen_nur_mit_ersatz_oder_bestaetigung(client, add):
     blocked = client.delete(f"/api/persons/{erika}")
     assert (blocked.status_code, blocked.json()["code"]) == (409, "person_has_documents")
     assert client.delete(f"/api/persons/{erika}?replacement_id={max_}").status_code == 204
-    assert person_of(client, erika_doc)["person"]["id"] == max_
+    assert person_of(client, erika_doc)["persons"][0]["id"] == max_
     assert client.delete(f"/api/persons/{max_}?without_person=true").status_code == 204
     assert person_of(client, max_doc)["status"] == "ohne_angabe"
 
@@ -201,4 +196,4 @@ def test_altbestand_bekommt_beim_start_angaben_und_person(client):
         )
     assert client.app.state.extraction_service.apply_missing_records() == 1
     assert client.app.state.extraction_service.apply_missing_records() == 0
-    assert person_of(client, upload.id)["person"]["name"] == "Erika Mustermann"
+    assert person_of(client, upload.id)["persons"][0]["name"] == "Erika Mustermann"

@@ -215,7 +215,7 @@ def test_zuruecknehmen_stellt_paperless_wieder_her(client, add, paperless):
         client.post(f"/api/changes/{entry['id']}/undo")
     flush(client)
     assert (paperless["created"], custom(paperless)) == ("2026-12-27", {9: "fremd"})
-    assert record(client, upload)["person"]["person"]["name"] == "Erika Mustermann"
+    assert record(client, upload)["person"]["persons"][0]["name"] == "Erika Mustermann"
 
 
 def test_paperless_aus_wird_nachgeholt(client, add, paperless, paperless_mock):
@@ -252,6 +252,19 @@ def test_umbenannte_person_wird_nachgezogen(client, add, paperless):
     client.patch(f"/api/persons/{person}", json={"name": "Erika Beispiel"})
     flush(client)
     assert custom(paperless)[FIELDS["Person"]] == "Erika Beispiel"
+
+
+def test_mehrere_personen_stehen_mit_komma_in_einem_feld(client, add, paperless):
+    upload = add(letter(recipient="Erika und Max Mustermann"), write=True)
+    flush(client)
+    assert custom(paperless)[FIELDS["Person"]] == "Erika Mustermann, Max Mustermann"
+    erika, max_ = (person["id"] for person in client.get("/api/persons").json())
+    client.patch(f"/api/persons/{max_}", json={"name": "Moritz Mustermann"})
+    flush(client)
+    assert custom(paperless)[FIELDS["Person"]] == "Erika Mustermann, Moritz Mustermann"
+    client.put(f"/api/uploads/{upload}/person", json={"person_ids": [erika]})
+    flush(client)
+    assert custom(paperless)[FIELDS["Person"]] == "Erika Mustermann"
 
 
 def test_fremde_leere_felder_bleiben_am_dokument(client, add, paperless):

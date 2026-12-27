@@ -23,7 +23,8 @@ export interface DocumentItem {
   original_file_name: string | null;
   /** Eintrag im Eingang. `null`: PaperMind hat das Dokument nie gelesen */
   upload_id: number | null;
-  person: string | null;
+  /** Namen aller Personen, denen das Dokument gehört */
+  persons: string[];
 }
 
 /** Gruppe auf der gezeigten Seite, in der Reihenfolge von `results`. */
@@ -43,7 +44,10 @@ export interface Sender {
 }
 
 export interface DocumentPage {
+  /** Zeilen über alle Seiten. Nach Person gruppiert steht ein gemeinsames Dokument unter jeder */
   count: number;
+  /** Verschiedene Dokumente über alle Seiten */
+  documents: number;
   page: number;
   page_size: number;
   results: DocumentItem[];

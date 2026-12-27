@@ -5,7 +5,16 @@ from typing import Any
 from sqlalchemy import delete, or_, select
 from sqlalchemy.orm import Session
 
-from app.db.models import ChangeSource, DocumentPerson, RecordField, Task, TaskStatus, Upload, UploadStatus
+from app.db.models import (
+    ChangeSource,
+    DocumentPerson,
+    PersonLinkStatus,
+    RecordField,
+    Task,
+    TaskStatus,
+    Upload,
+    UploadStatus,
+)
 from app.db.repositories.changes import PERSON_KEY, ChangeRepository
 
 # Diese Angaben kennt auch Paperless, alle anderen stehen nur in PaperMind
@@ -60,7 +69,7 @@ class RecordRepository:
         """Dokumente mit offener Entscheidung, neueste zuerst. Abgelehnte Importe ausgenommen."""
         open_fields = select(RecordField.upload_id).where(RecordField.open, RecordField.key.in_(REVIEW_KEYS))
         open_persons = select(DocumentPerson.upload_id).where(
-            DocumentPerson.person_id.is_(None), DocumentPerson.source == ChangeSource.AI.value
+            DocumentPerson.status != PersonLinkStatus.ASSIGNED.value, DocumentPerson.source == ChangeSource.AI.value
         )
         unsure_deadlines = select(Task.upload_id).where(
             Task.upload_id.is_not(None),

@@ -25,8 +25,9 @@ export function DocumentListItem({
         <span className="min-w-0 flex-1">
           <span className="block truncate font-medium">{document.title}</span>
           <span className="block truncate text-[0.867rem] text-muted">
-            {[document.document_type, document.correspondent, document.person].filter(Boolean).join(" · ") ||
-              "ohne Typ"}
+            {[document.document_type, document.correspondent, document.persons.join(", ")]
+              .filter(Boolean)
+              .join(" · ") || "ohne Typ"}
           </span>
           <span className="num block text-[0.8rem] text-faint">{formatDate(document.created)}</span>
         </span>

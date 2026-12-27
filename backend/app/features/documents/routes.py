@@ -72,9 +72,10 @@ async def list_documents(
         raise ValidationError("Der Zeitraum ist ungültig: „von“ liegt nach „bis“.")
     wanted = DocumentFilter(type_name, person_id, without_person, sender, without_sender, date_from, date_to)
     found = [document for document in await catalog.find(q) if wanted.matches(document)]
-    listing = arrange(found, sort=sort, group=group, page=page, page_size=page_size)
+    listing = arrange(found, sort=sort, group=group, page=page, page_size=page_size, person_id=person_id)
     return DocumentPage(
         count=listing.count,
+        documents=listing.documents,
         page=page,
         page_size=page_size,
         results=[DocumentOut.model_validate(document) for document in listing.results],

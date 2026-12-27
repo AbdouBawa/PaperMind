@@ -11,8 +11,12 @@ import respx
 from fastapi.testclient import TestClient
 
 from app.config import Settings
+from app.db.models import ExtractionStatus
+from app.db.repositories.extractions import ExtractionRepository
+from app.db.repositories.uploads import UploadRepository
 from app.db.session import create_db_engine, create_session_factory, init_db
 from app.document_types import DOCUMENT_TYPES
+from app.features.persons.service import PersonService
 from app.features.search.service import SearchService
 from app.main import create_app
 
@@ -94,3 +98,19 @@ def parts(tmp_path):
     factory = create_session_factory(engine)
     search = SearchService(factory, FakeEmbedder())
     return factory, search, tmp_path
+
+
+@pytest.fixture
+def add_letter(client):
+    """Legt ein ausgewertetes Dokument mit diesem Empfänger an, Rückgabe ist die Upload-ID."""
+
+    def _add(recipient, certain=True):
+        with client.app.state.session_factory() as session:
+            upload = UploadRepository(session).create(filename="brief.pdf", chosen_type="Rechnung")
+            ExtractionRepository(session).set(
+                upload.id, ExtractionStatus.DONE, doc_type="Rechnung", result_json='{"fields": []}'
+            )
+            PersonService(session).assign(upload.id, recipient, certain=certain)
+            return upload.id
+
+    return _add

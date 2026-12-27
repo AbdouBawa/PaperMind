@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session
 from app.db.models import Person
 from app.db.repositories.persons import PersonRepository
 from app.db.repositories.uploads import UploadRepository
-from app.errors import NotFoundError, ValidationError
+from app.errors import NotFoundError
 from app.features.persons.schemas import DocumentPersonOut, PersonChoice, PersonIn, PersonMerge, PersonOut
 from app.features.persons.service import PersonService
 from app.web.deps import get_session
@@ -73,9 +73,8 @@ def get_document_person(upload_id: int, session: Db, service: Service) -> Docume
 
 @router.put("/uploads/{upload_id}/person")
 def set_document_person(upload_id: int, body: PersonChoice, session: Db, service: Service) -> DocumentPersonOut:
+    """Setzt alle Personen des Dokuments, auch zum Entfernen und Ergänzen einzelner."""
     if UploadRepository(session).get(upload_id) is None:
         raise NotFoundError(f"Upload {upload_id} gibt es nicht.")
-    if body.person_id is not None and body.new_name is not None:
-        raise ValidationError("Bitte eine vorhandene Person oder einen neuen Namen angeben, nicht beides.")
-    person_id = service.create(body.new_name).id if body.new_name is not None else body.person_id
-    return DocumentPersonOut.model_validate(service.describe(service.choose(upload_id, person_id)))
+    link = service.choose(upload_id, set(body.person_ids), body.new_name)
+    return DocumentPersonOut.model_validate(service.describe(link))

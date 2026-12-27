@@ -3,7 +3,7 @@
 import httpx
 import pytest
 
-from app.db.models import DocumentPerson, PersonLinkStatus, RecordField, UploadStatus
+from app.db.models import DocumentOwner, DocumentPerson, PersonLinkStatus, RecordField, UploadStatus
 from app.db.repositories.persons import PersonRepository
 from app.db.repositories.uploads import UploadRepository
 from tests.conftest import TYPE_IDS, paginated
@@ -44,17 +44,18 @@ def archive(client, paperless_mock):
         erika, max_ = persons.create("Erika Mustermann", set()).id, persons.create("Max Mustermann", set()).id
         read(session, 1, erika, typ="Rechnung", absender="Stadtwerke Musterstadt", dokumentdatum="2026-03-14")
         read(session, 2, max_, typ="Rechnung", absender=None)
-        read(session, 3, None, absender="Stadtwerke Musterstadt", dokumentdatum="2026-02-01")
+        read(session, 3, absender="Stadtwerke Musterstadt", dokumentdatum="2026-02-01")
         session.commit()
     return {"erika": erika, "max": max_}
 
 
-def read(session, document_id, person_id, *, failed=False, **values):
+def read(session, document_id, *person_ids, failed=False, **values):
     upload = UploadRepository(session).create(filename="a.pdf", chosen_type="Rechnung")
     upload.paperless_doc_id = document_id
     upload.status = (UploadStatus.FAILED if failed else UploadStatus.DONE).value
-    status = PersonLinkStatus.ASSIGNED if person_id else PersonLinkStatus.UNCLEAR
-    session.add(DocumentPerson(upload_id=upload.id, person_id=person_id, status=status.value))
+    status = PersonLinkStatus.ASSIGNED if person_ids else PersonLinkStatus.UNCLEAR
+    session.add(DocumentPerson(upload_id=upload.id, status=status.value))
+    session.add_all(DocumentOwner(upload_id=upload.id, person_id=person_id) for person_id in person_ids)
     for position, (key, value) in enumerate(values.items()):
         session.add(RecordField(upload_id=upload.id, key=key, label=key, kind="text", position=position, value=value))
 
@@ -130,6 +131,44 @@ def test_gruppen_nach_person_und_monat(client, archive):
     assert groups(group="month", sort="created") == [*reversed(months), (None, 1)]
 
 
+@pytest.fixture
+def shared(client, archive):
+    """Dokument 4 gehört Erika und Max."""
+    with client.app.state.session_factory() as session:
+        read(session, 4, archive["erika"], archive["max"], typ="Rechnung")
+        session.commit()
+    return archive
+
+
+def test_gemeinsames_dokument_steht_bei_jeder_person_und_nur_einmal_in_alle(client, shared):
+    assert ids(client) == [1, 2, 3, 4, 5, 6]
+    assert ids(client, person_id=shared["erika"]) == [1, 4]
+    assert ids(client, person_id=shared["max"]) == [2, 4]
+    assert ids(client, without_person=True) == [3, 5, 6]
+    row = client.get("/api/documents", params={"person_id": shared["max"], "sort": "-added"}).json()["results"][0]
+    assert row["persons"] == ["Erika Mustermann", "Max Mustermann"]
+
+
+def test_gruppen_nach_person_blaettern_mit_gemeinsamem_dokument(client, shared):
+    """Sechs Dokumente, sieben Zeilen: Die 4 steht unter Erika und unter Max."""
+    rows, sizes = [], []
+    for number in range(1, 5):
+        query = {"group": "person", "sort": "added", "page": number, "page_size": 2}
+        body = client.get("/api/documents", params=query).json()
+        assert (body["count"], body["documents"]) == (7, 6)
+        assert sum(group["on_page"] for group in body["groups"]) == len(body["results"])
+        rows += [row["id"] for row in body["results"]]
+        sizes += [(group["value"], group["count"], group["on_page"]) for group in body["groups"]]
+    assert rows == [1, 4, 2, 4, 3, 5, 6]
+    assert sizes == [("Erika Mustermann", 2, 2), ("Max Mustermann", 2, 2), (None, 3, 2), (None, 3, 1)]
+
+
+def test_nach_person_gefiltert_gibt_es_nur_ihre_gruppe(client, shared):
+    body = client.get("/api/documents", params={"group": "person", "person_id": shared["erika"]}).json()
+    assert [(group["value"], group["count"]) for group in body["groups"]] == [("Erika Mustermann", 2)]
+    assert (body["count"], body["documents"], len(body["results"])) == (2, 2, 2)
+
+
 def test_absenderliste_fuehrt_schreibweisen_zusammen(client, archive):
     assert client.get("/api/documents/senders").json() == [
         {"name": "Ärztehaus", "documents": 1},
@@ -152,7 +191,7 @@ def test_detail_zeigt_dieselben_angaben_wie_die_liste(client, archive, paperless
     body = client.get("/api/documents/1").json()
 
     assert (body["document_type"], body["correspondent"]) == ("Rechnung", "Stadtwerke Musterstadt")
-    assert (body["created"], body["person"]) == ("2026-03-14", "Erika Mustermann")
+    assert (body["created"], body["persons"]) == ("2026-03-14", ["Erika Mustermann"])
 
 
 def test_absenderliste_meldet_ausfall_von_paperless(client, paperless_mock):

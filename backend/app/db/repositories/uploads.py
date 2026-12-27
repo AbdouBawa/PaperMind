@@ -5,9 +5,10 @@ from datetime import datetime
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app.db.models import DocumentPerson, Extraction, ReadState, ReadStatus, Upload, UploadStatus
+from app.db.models import Extraction, ReadState, ReadStatus, Upload, UploadStatus
 from app.db.repositories.chunks import ChunkRepository
 from app.db.repositories.events import EventRepository
+from app.db.repositories.persons import PersonRepository
 from app.db.repositories.records import RecordRepository
 from app.db.repositories.tasks import TaskRepository
 
@@ -134,14 +135,12 @@ class UploadRepository:
         """
         ChunkRepository(self._session).delete_for_upload(upload_id)
         RecordRepository(self._session).forget_upload(upload_id)
+        PersonRepository(self._session).forget_upload(upload_id)
         TaskRepository(self._session).forget_upload(upload_id)
         EventRepository(self._session).forget_upload(upload_id)
         extraction = self._session.get(Extraction, upload_id)
         if extraction is not None:
             self._session.delete(extraction)
-        person = self._session.get(DocumentPerson, upload_id)
-        if person is not None:
-            self._session.delete(person)
         state = self._session.get(ReadState, upload_id)
         if state is not None:
             state.status = ReadStatus.FAILED.value

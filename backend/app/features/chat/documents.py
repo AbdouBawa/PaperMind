@@ -70,10 +70,8 @@ class DocumentFinder:
         for field in self._records.fields(upload_id):
             if value := field.value or field.proposal:
                 details[field.label] = f"{value} (unsicher)" if field.open else value
-        link = self._persons.link(upload_id)
-        person = self._persons.get(link.person_id) if link and link.person_id is not None else None
-        if person is not None:
-            details["Person"] = person.name
+        if owners := self._persons.owners(upload_id):
+            details["Person"] = ", ".join(person.name for person in owners)
         return details
 
     def matching(self, wanted: DocumentFilter) -> set[int]:

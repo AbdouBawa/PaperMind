@@ -25,12 +25,13 @@ function item(id: number, title: string): DocumentItem {
     page_count: 1,
     original_file_name: null,
     upload_id: null,
-    person: null,
+    persons: [],
   };
 }
 
 const page = (results: DocumentItem[] = [], groups: DocumentGroup[] = [], count = results.length): DocumentPage => ({
   count,
+  documents: count,
   page: 1,
   page_size: 20,
   results,
@@ -140,4 +141,17 @@ it("leert das Suchfeld, wenn die Filter zurückgesetzt werden", async () => {
   await userEvent.click(await screen.findByRole("button", { name: "Filter zurücksetzen" }));
   expect(screen.getByRole("searchbox")).toHaveValue("");
   await waitFor(() => expect(address).toBeEmptyDOMElement());
+});
+
+it("zeigt einen Brief an mehrere unter jeder Person und nennt die Zahl der Dokumente", async () => {
+  localStorage.setItem("papermind.gruppierung", "person");
+  const letter = { ...item(1, "Familienbrief"), persons: ["Erika Mustermann", "Max Mustermann"] };
+  const groups = letter.persons.map((value) => ({ value, count: 1, on_page: 1, continued: false }));
+  vi.mocked(getDocuments).mockResolvedValue({ ...page([letter, letter], groups), documents: 1 });
+  show("/dokumente");
+  const table = await screen.findByRole("table");
+  expect(within(table).getAllByRole("link", { name: "Familienbrief" })).toHaveLength(2);
+  expect(within(table).getAllByRole("cell", { name: "Erika Mustermann, Max Mustermann" })).toHaveLength(2);
+  expect(screen.getByRole("navigation", { name: "Seiten" })).toHaveTextContent("1–2 von 2");
+  expect(screen.getByText("1 verschiedenes Dokument")).toBeInTheDocument();
 });

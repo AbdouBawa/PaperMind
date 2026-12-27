@@ -205,7 +205,8 @@ Paperless-Token und reicht auch Vorschau und Download durch. Mehr dazu:
 - **Prüfen:** zeigt nur Dokumente, bei denen Typ, Absender, Datum oder Person fehlt oder unsicher ist, neben dem Original.
   Jede Entscheidung gilt sofort und wird in Paperless eingetragen, auch wenn Paperless gerade aus ist (dann später).
 - **Angaben am Dokument:** alle erkannten Angaben mit Herkunft (KI oder du), direkt korrigierbar, Verlauf mit „Zurücknehmen“.
-- **Personen:** entstehen aus dem Empfänger. Verwalten unter „Einstellungen“, Rückfragen unter „Prüfen“.
+- **Personen:** entstehen aus dem Empfänger. Verwalten unter „Einstellungen“, Rückfragen unter „Prüfen“. Ein Brief an
+  „Erika und Max Mustermann“ gehört beiden, bei „Familie Mustermann“ fragt PaperMind einmal und merkt sich die Antwort.
 - **Zugriff im Heimnetz:** mit einem Passwort, siehe „Am Handy im Heimnetz“. Am echten Handy noch nicht geprüft.
 - **Fehlerbehandlung:** LM Studio aus, ungültige KI-Antwort, Modell ohne Internet, von Paperless abgelehnter Import und
   Neustart mitten in der Arbeit enden mit einer deutschen Meldung, nie mit einem hängenden Stand (siehe `docs/architektur.md`).

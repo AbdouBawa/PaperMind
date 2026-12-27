@@ -3,13 +3,17 @@
 import sqlite3
 
 import pytest
+from alembic import command
 from alembic.autogenerate import compare_metadata
 from alembic.runtime.migration import MigrationContext
+from alembic.script import ScriptDirectory
 from sqlalchemy import text
 
-from app.db.migrate import UnknownRevisionError, migrate
+from app.db.migrate import UnknownRevisionError, _config, migrate
 from app.db.models import Base
-from app.db.session import create_db_engine, init_db
+from app.db.repositories.persons import PersonRepository
+from app.db.session import create_db_engine, create_session_factory, init_db
+from app.features.records.service import RecordService
 
 # So legte ``create_all`` die Tabelle vor den Migrationen an
 OLD_UPLOADS = """CREATE TABLE uploads (id INTEGER NOT NULL, dateiname VARCHAR(255) NOT NULL,
@@ -93,3 +97,56 @@ def test_neuere_datenbank_wird_abgelehnt_ohne_sicherung(tmp_path):
     with pytest.raises(UnknownRevisionError):
         migrate(engine)
     assert [path.name for path in tmp_path.iterdir()] == ["neu.db"]
+
+
+def test_zuordnungen_ueberstehen_die_umstellung_auf_mehrere_personen(tmp_path):
+    """Gefüllte Datenbank von vor W05: Personen, Status und Verlauf bleiben, auch Zurücknehmen geht noch."""
+    engine = create_db_engine(f"sqlite:///{tmp_path / 'alt.db'}")
+    config = _config()
+    with engine.begin() as connection:
+        config.attributes["connection"] = connection
+        # Der Schritt davor, egal wie er heißt
+        command.upgrade(config, ScriptDirectory.from_config(config).get_revision("0011").down_revision)
+        for statement in BEFORE_W05.split(";"):
+            connection.execute(text(statement))
+
+    assert migrate(engine) is not None
+
+    with create_session_factory(engine)() as session:
+        persons = PersonRepository(session)
+        assert {i: [p.name for p in owners] for i, owners in persons.owners_by_upload(None).items()} == {
+            1: ["Erika Mustermann"],
+            2: ["Max Mustermann"],
+        }
+        links = [persons.link(upload_id) for upload_id in (1, 2, 3)]
+        assert [(link.status, link.source, link.mirrored, link.read_name) for link in links] == [
+            ("zugeordnet", "ki", True, "Frau Erika Mustermann"),
+            ("zugeordnet", "mensch", True, "Erika Mustermann"),
+            ("unklar", "ki", False, "Familie Mustermann"),
+        ]
+        assert persons.spellings() == {"erika mustermann": 1, "max mustermann": 2}
+        assert persons.document_counts() == {1: 1, 2: 1}
+        # Der Verlauf von damals nennt genau eine Person
+        assert RecordService(session).undo(5) == 2
+        assert [person.name for person in persons.owners(2)] == ["Erika Mustermann"]
+        # Und der allererste Eintrag gar keine
+        assert RecordService(session).undo(4) == 1
+        assert persons.owners(1) == []
+
+
+# Alles, was vor W05 in diesen Spalten stand. Zeiten und Namen sind erfunden
+BEFORE_W05 = """INSERT INTO uploads (id, dateiname, status, erstellt_am) VALUES
+    (1, 'a.pdf', 'fertig', '2026-12-01 10:00:00'), (2, 'b.pdf', 'fertig', '2026-12-01 10:00:00'),
+    (3, 'c.pdf', 'fertig', '2026-12-01 10:00:00');
+INSERT INTO personen (id, name, erstellt_am) VALUES
+    (1, 'Erika Mustermann', '2026-12-01 10:00:00'), (2, 'Max Mustermann', '2026-12-01 10:00:00');
+INSERT INTO schreibweisen (schreibweise, person_id) VALUES ('erika mustermann', 1), ('max mustermann', 2);
+INSERT INTO dokument_person (upload_id, person_id, status, gelesener_name, quelle, in_paperless, geaendert_am) VALUES
+    (1, 1, 'zugeordnet', 'Frau Erika Mustermann', 'ki', 1, '2026-12-01 10:00:00'),
+    (2, 2, 'zugeordnet', 'Erika Mustermann', 'mensch', 1, '2026-12-01 10:00:00'),
+    (3, NULL, 'unklar', 'Familie Mustermann', 'ki', 0, '2026-12-01 10:00:00');
+INSERT INTO aenderungsverlauf (id, upload_id, feld, alter_wert, neuer_wert, quelle, zeitpunkt, vorher) VALUES
+    (4, 1, 'person', NULL, 'Erika Mustermann', 'ki', '2026-12-01 10:00:00',
+     '{"person_id"\\: null, "status"\\: "ohne_angabe", "source"\\: "ki", "mirrored"\\: false}'),
+    (5, 2, 'person', 'Erika Mustermann', 'Max Mustermann', 'mensch', '2026-12-01 10:00:00',
+     '{"person_id"\\: 1, "status"\\: "zugeordnet", "source"\\: "ki", "mirrored"\\: false}')"""

@@ -48,7 +48,7 @@ export function RecordPanel({ uploadId, typeNames, fallback }: RecordPanelProps)
       <div className="mt-3 border-t border-line-strong">
         {person && (
           <div className="border-b border-line py-3">
-            <p className="mb-1.5 text-[0.875rem] text-muted">Person</p>
+            <p className="mb-1.5 text-[0.875rem] text-muted">{person.persons.length > 1 ? "Personen" : "Person"}</p>
             <PersonPicker link={person} />
           </div>
         )}

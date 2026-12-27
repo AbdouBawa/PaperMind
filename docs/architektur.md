@@ -47,7 +47,7 @@ Browser (React)  ──/api──▶  PaperMind-Backend (FastAPI)  ──REST + 
 | `extraction` | `service.py` (Ablauf), `model.py`, `fields.py`, `text.py`, `values.py`, `result.py`, `deadlines.py` |
 | `search` | `service.py` (Indexieren, Vektor + Stichwort per RRF), `chunking.py` (`DoclingDocument` → Chunks), `embedding.py` (BGE-M3, lädt erst bei der ersten Suche), `reranking.py` |
 | `chat` | `service.py` (Antwort mit Quellen) |
-| `persons` | `names.py` (Namen vergleichen, feste Regeln), `service.py` (zuordnen, zusammenführen, löschen) |
+| `persons` | `names.py` (Namen vergleichen, feste Regeln), `recipients.py` (Briefe an mehrere zerlegen), `service.py` (zuordnen, zusammenführen, löschen) |
 | `records` | `service.py` (geltende Angaben, entscheiden, zurücknehmen), `values.py`, `paperless_sync.py` (trägt im Hintergrund ein) |
 | `llm` | `model_choice.py` (Modellwahl, Laden, Auswerfen), `model_idle.py` (Auswerfen im Leerlauf) |
 | `documents` | `catalog.py` (geltende Angaben, filtern, sortieren, gruppieren), `lookups.py` (kurzer Zwischenspeicher für Absendernamen) |

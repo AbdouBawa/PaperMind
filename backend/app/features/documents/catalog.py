@@ -7,7 +7,7 @@ Textsuche, den Rest rechnet dieses Modul. So ist der angezeigte Wert immer der g
 
 import unicodedata
 from collections import Counter, defaultdict
-from collections.abc import Iterable
+from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 from datetime import date, datetime
 from enum import StrEnum
@@ -15,6 +15,7 @@ from typing import Any
 
 from sqlalchemy.orm import Session
 
+from app.db.models import Person
 from app.db.repositories.persons import PersonRepository
 from app.db.repositories.records import RecordRepository
 from app.db.repositories.uploads import UploadRepository
@@ -57,8 +58,12 @@ class Document:
     page_count: int | None
     original_file_name: str | None
     upload_id: int | None
-    person_id: int | None
-    person: str | None
+    # Alle, denen das Dokument gehört (ID und Name), alphabetisch
+    owners: tuple[tuple[int, str], ...]
+
+    @property
+    def persons(self) -> list[str]:
+        return [name for _, name in self.owners]
 
 
 @dataclass(frozen=True)
@@ -66,8 +71,7 @@ class OwnData:
     """Was PaperMind zu einem Dokument weiß."""
 
     upload_id: int | None = None
-    person_id: int | None = None
-    person: str | None = None
+    owners: tuple[tuple[int, str], ...] = ()
     document_type: str | None = None
     sender: str | None = None
     created: date | None = None
@@ -88,8 +92,8 @@ class DocumentFilter:
         return all(
             (
                 not self.document_type or _same(document.document_type, self.document_type),
-                self.person_id is None or document.person_id == self.person_id,
-                not self.without_person or document.person_id is None,
+                self.person_id is None or any(self.person_id == person_id for person_id, _ in document.owners),
+                not self.without_person or not document.owners,
                 not self.sender or _same(document.correspondent, self.sender),
                 not self.without_sender or document.correspondent is None,
                 self.date_from is None or (created is not None and created >= self.date_from),
@@ -110,7 +114,13 @@ class GroupOnPage:
 
 @dataclass(frozen=True)
 class Listing:
+    """``count`` zählt die Zeilen aller Seiten, ``documents`` die Dokumente.
+
+    Beides ist nur dann verschieden, wenn nach Person gruppiert wird: Ein gemeinsames Dokument steht unter jeder.
+    """
+
     count: int
+    documents: int
     results: list[Document]
     groups: list[GroupOnPage]
 
@@ -147,22 +157,18 @@ class DocumentCatalog:
         uploads = UploadRepository(self._session).by_paperless_ids(document_ids)
         upload_ids = None if document_ids is None else [upload.id for upload in uploads.values()]
         persons, records = PersonRepository(self._session), RecordRepository(self._session)
-        links = persons.links(upload_ids)
-        names = {person.id: person.name for person in persons.list_all()}
+        owners = persons.owners_by_upload(upload_ids)
         types, senders, dates = (records.values(upload_ids, key) for key in ("typ", "absender", "dokumentdatum"))
-        own = {}
-        for document_id, upload in uploads.items():
-            link = links.get(upload.id)
-            person_id = link.person_id if link is not None and link.person_id in names else None
-            own[document_id] = OwnData(
+        return {
+            document_id: OwnData(
                 upload_id=upload.id,
-                person_id=person_id,
-                person=names[person_id] if person_id is not None else None,
+                owners=_id_and_name(owners.get(upload.id, [])),
                 document_type=types.get(upload.id),
                 sender=senders.get(upload.id),
                 created=_day(dates.get(upload.id)),
             )
-        return own
+            for document_id, upload in uploads.items()
+        }
 
     async def _merge(self, rows: list[dict[str, Any]], own_data: dict[int, OwnData]) -> list[Document]:
         senders = await self._correspondents.names_for(
@@ -188,29 +194,40 @@ class DocumentCatalog:
                     page_count=row.get("page_count"),
                     original_file_name=row.get("original_file_name"),
                     upload_id=own.upload_id,
-                    person_id=own.person_id,
-                    person=own.person,
+                    owners=own.owners,
                 )
             )
         return documents
 
 
 def arrange(
-    documents: Iterable[Document], *, sort: DocumentSort, group: DocumentGrouping | None, page: int, page_size: int
+    documents: Iterable[Document],
+    *,
+    sort: DocumentSort,
+    group: DocumentGrouping | None,
+    page: int,
+    page_size: int,
+    person_id: int | None = None,
 ) -> Listing:
-    """Sortiert, legt gleiche Gruppen zusammen und schneidet die Seite heraus."""
+    """Sortiert, legt gleiche Gruppen zusammen und schneidet die Seite heraus.
+
+    ``person_id``: Es ist nach dieser Person gefiltert, dann gibt es bei „nach Person“ nur ihre Gruppe.
+    """
     ordered = _sorted(documents, sort)
+    total = len(ordered)
     groups = _grouped(ordered, group, newest_first=sort is not DocumentSort.CREATED_ASC) if group else []
+    if group is DocumentGrouping.PERSON and person_id is not None:
+        groups = [entry for entry in groups if entry[0] == person_id]
     if groups:
-        ordered = [document for _, members in groups for document in members]
+        ordered = [document for _, _, members in groups for document in members]
     start = (page - 1) * page_size
     spans, offset = [], 0
-    for value, members in groups:
+    for _, value, members in groups:
         on_page = min(offset + len(members), start + page_size) - max(offset, start)
         if on_page > 0:
             spans.append(GroupOnPage(value, len(members), on_page, continued=offset < start))
         offset += len(members)
-    return Listing(len(ordered), ordered[start : start + page_size], spans)
+    return Listing(len(ordered), total, ordered[start : start + page_size], spans)
 
 
 def senders_of(documents: Iterable[Document]) -> list[Sender]:
@@ -238,31 +255,39 @@ def _sorted(documents: Iterable[Document], sort: DocumentSort) -> list[Document]
 
 def _grouped(
     documents: list[Document], group: DocumentGrouping, *, newest_first: bool
-) -> list[tuple[str | None, list[Document]]]:
-    members: dict[Any, list[Document]] = defaultdict(list)
+) -> list[tuple[object, str | None, list[Document]]]:
+    """Gruppen mit Kennung, Name und Dokumenten. Ein Brief an mehrere steht unter jeder Person."""
+    members: dict[object, list[Document]] = defaultdict(list)
+    names: dict[object, str | None] = {}
     for document in documents:
-        members[_group_of(document, group)[0]].append(document)
+        for key, name in _groups_of(document, group):
+            members[key].append(document)
+            names.setdefault(key, name)
     # „Ohne Angabe“ steht am Ende
     missing = members.pop(None, None)
-    named = [(_group_of(items[0], group)[1], items) for items in members.values()]
+    named = [(key, names[key], items) for key, items in members.items()]
     if group is DocumentGrouping.TYPE:
         order = {_key(name): index for index, name in enumerate(DOCUMENT_TYPES)}
-        named.sort(key=lambda item: (order.get(_key(item[0] or ""), len(order)), _alphabetic(item[0] or "")))
+        named.sort(key=lambda item: (order.get(_key(item[1] or ""), len(order)), _alphabetic(item[1] or "")))
     elif group is DocumentGrouping.PERSON:
-        named.sort(key=lambda item: _alphabetic(item[0] or ""))
+        named.sort(key=lambda item: _alphabetic(item[1] or ""))
     else:
-        named.sort(key=lambda item: item[0] or "", reverse=newest_first)
-    return [*named, *([(None, missing)] if missing else [])]
+        named.sort(key=lambda item: item[1] or "", reverse=newest_first)
+    return [*named, *([(None, None, missing)] if missing else [])]
 
 
-def _group_of(document: Document, group: DocumentGrouping) -> tuple[object, str | None]:
-    """Woran die Gruppe erkannt wird und wie sie heißt. Der Monat steht als „2026-03“ da."""
+def _groups_of(document: Document, group: DocumentGrouping) -> Sequence[tuple[object, str | None]]:
+    """Woran die Gruppen erkannt werden und wie sie heißen. Der Monat steht als „2026-03“ da."""
     if group is DocumentGrouping.TYPE:
-        return (_key(document.document_type) if document.document_type else None), document.document_type
+        return [((_key(document.document_type) if document.document_type else None), document.document_type)]
     if group is DocumentGrouping.PERSON:
-        return document.person_id, document.person
+        return document.owners or [(None, None)]
     month = document.created.isoformat()[:7] if document.created else None
-    return month, month
+    return [(month, month)]
+
+
+def _id_and_name(persons: list[Person]) -> tuple[tuple[int, str], ...]:
+    return tuple((person.id, person.name) for person in persons)
 
 
 def _key(name: str) -> str:

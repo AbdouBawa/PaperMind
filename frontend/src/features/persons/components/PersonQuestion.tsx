@@ -3,7 +3,7 @@ import { useSetDocumentPerson } from "@/features/persons/queries";
 import type { DocumentPerson } from "@/features/persons/types";
 import { PersonPicker } from "./PersonPicker";
 
-/** Rückfrage unter „Prüfen“: Wem gehört das Dokument? Die Antwort merkt sich das Backend für die nächsten Briefe. */
+/** Rückfrage unter „Prüfen“: Wem gehört das Dokument? Geht der Brief an mehrere, mit Mehrfachauswahl. */
 export function PersonQuestion({ link }: { link: DocumentPerson }) {
   const save = useSetDocumentPerson(link.upload_id);
   return (
@@ -12,7 +12,7 @@ export function PersonQuestion({ link }: { link: DocumentPerson }) {
       <p className="mt-0.5 text-[0.9rem] text-muted">
         {link.read_name ? `Als Empfänger gelesen: „${link.read_name}“` : "Im Dokument steht kein lesbarer Empfänger."}
       </p>
-      {link.candidates.length > 0 && (
+      {!link.several && link.candidates.length > 0 && (
         <div className="mt-3 flex flex-wrap gap-2">
           {link.candidates.map((candidate) => (
             <Button
@@ -20,7 +20,7 @@ export function PersonQuestion({ link }: { link: DocumentPerson }) {
               variant="outline"
               size="sm"
               disabled={save.isPending}
-              onClick={() => save.mutate({ person_id: candidate.id })}
+              onClick={() => save.mutate({ person_ids: [candidate.id] })}
             >
               Ist {candidate.name}
             </Button>

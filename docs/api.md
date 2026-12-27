@@ -105,9 +105,11 @@ Angabe“ steht am Ende. `groups` nennt die Gruppen der Seite in der Reihenfolge
 `{value, count, on_page, continued}` (`value` leer: ohne Angabe, `count` über alle Seiten, `continued`: begann davor).
 Typ, Absender und Datum gelten wie in PaperMind, sonst wie in Paperless (`docs/entscheidungen.md`, Nr. 33). Danach wird
 auch gefiltert.
-Liste: `{count, page, page_size, results, groups}`. Dokument: `{id, title, document_type,
-document_type_id, correspondent, person, upload_id, created, added, mime_type, page_count, original_file_name}`. `upload_id`
-ist `null`, wenn PaperMind das Dokument nicht selbst angenommen hat.
+Liste: `{count, documents, page, page_size, results, groups}`. Dokument: `{id, title, document_type,
+document_type_id, correspondent, persons, upload_id, created, added, mime_type, page_count, original_file_name}`. `upload_id`
+ist `null`, wenn PaperMind das Dokument nicht selbst angenommen hat. `persons` nennt alle Personen mit Namen (W05).
+`count` zählt die Zeilen, danach wird geblättert, `documents` die verschiedenen Dokumente. Beides ist gleich, außer bei
+`group=person`: Dort steht ein Brief an mehrere unter jeder Person. Zusammen mit `person_id` gibt es nur die Gruppe dieser Person.
 
 ## Aufgaben
 
@@ -238,20 +240,23 @@ mensch), open, mirrored}`. `value` gilt, `proposal` schlägt die KI vor, `mirror
 In Paperless landen Typ, Absender, Datum und Titel in den eingebauten Feldern, Person, Betrag und Zusammenfassung in eigenen
 Feldern mit diesen Namen (PaperMind legt sie an). Dokumente 1 bis 4 sind gesperrt (403 `protected_document`).
 
-## Personen (F14)
+## Personen (F14, W05)
 
 | Methode | Pfad | Zweck |
 |---|---|---|
 | GET | `/api/persons` | Alle Personen mit Zahl der Dokumente |
-| POST | `/api/persons` | Anlegen (`name`). 409 `person_conflict`, wenn es den Namen schon gibt |
+| POST | `/api/persons` | Anlegen (`name`). 409 `person_conflict`, wenn es den Namen schon gibt, 422 bei mehreren Namen oder „Familie …“ |
 | PATCH | `/api/persons/{id}` | Umbenennen (`name`), die alte Schreibweise bleibt gemerkt |
 | POST | `/api/persons/{id}/merge` | Mit `into` zusammenführen: Dokumente und Schreibweisen gehen mit |
-| DELETE | `/api/persons/{id}` | Löschen. Mit Dokumenten nur mit `replacement_id` oder `without_person=true`, sonst 409 `person_has_documents` |
-| GET | `/api/uploads/{id}/person` | Zuordnung: `status` (`zugeordnet`, `unklar`, `ohne_angabe`), `person`, `read_name`, `candidates`, `needs_review` |
-| PUT | `/api/uploads/{id}/person` | Entscheidung des Menschen: `person_id`, `new_name` oder beides leer für „ohne Person“ |
+| DELETE | `/api/persons/{id}` | Löschen. Mit Dokumenten nur mit `replacement_id` oder `without_person=true`, sonst 409 `person_has_documents`. Andere Personen an gemeinsamen Dokumenten bleiben |
+| GET | `/api/uploads/{id}/person` | Zuordnung, siehe unten |
+| PUT | `/api/uploads/{id}/person` | Entscheidung des Menschen: `person_ids` nennt immer **alle** Personen, `new_name` kommt neu dazu, beides leer heißt „ohne Person“ |
 
-`GET /api/review` liefert die Zuordnung als `person`, `GET /api/documents` und `/api/documents/{id}` liefern `person` (Name)
-und `upload_id`.
+Zuordnung: `{upload_id, status (zugeordnet | unklar | ohne_angabe), persons, read_name, candidates, preselected, several,
+remembered, needs_review}`. `candidates` nennt bei „unklar“ mögliche Personen, `preselected` (IDs) die davon
+angekreuzten. `several`: Der Brief geht an mehrere. `remembered`: Die Antwort gilt auch für spätere Briefe mit diesem Empfänger.
+`GET /api/review` liefert die Zuordnung als `person`, `GET /api/documents` und `/api/documents/{id}` liefern `persons` (Namen)
+und `upload_id`. `person_id` im `PUT` gibt es nicht mehr (422).
 
 ## Genutzte Paperless-Endpunkte
 

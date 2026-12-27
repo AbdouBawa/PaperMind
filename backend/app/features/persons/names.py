@@ -1,7 +1,7 @@
 """Namen vergleichen mit festen Regeln, ohne KI: Anrede, Groß/Klein, Reihenfolge, Umlaute, Initialen, Schreibfehler.
 
 „Gleich“ heißt: dieselben Namensteile. Alles, was nur teilweise passt (Initiale, nur Nachname, zweiter Vorname),
-ist „vielleicht“ und wird gefragt. „E. Mustermann“ könnte auch Emil sein.
+ist „vielleicht“ und wird gefragt. „E. Mustermann“ könnte auch Emil sein. Briefe an mehrere: ``recipients.py``.
 """
 
 import re
@@ -9,9 +9,9 @@ from dataclasses import dataclass
 from difflib import SequenceMatcher
 from enum import StrEnum
 
-SALUTATIONS = frozenset(
-    "herr herrn frau familie fam eheleute eheleuten an die den das dr prof dipl ing med jur phil rer nat mag".split()
-)
+SALUTATIONS = frozenset("herr herrn frau an die den das dr prof dipl ing med jur phil rer nat mag".split())
+# Damit ist nie nur einer gemeint
+HOUSEHOLD = frozenset("familie familien fam eheleute eheleuten ehepaar".split())
 # Wörter, an denen man erkennt, dass kein einzelner Mensch gemeint ist
 NOT_A_PERSON = frozenset(
     """gmbh ag kg ohg ug gbr ev mbh co firma verein stadt amt behörde kunde kundin kunden mitglied mitglieder
@@ -53,6 +53,10 @@ class Name:
         """Vor- und Nachname ausgeschrieben. Nur daraus entsteht von selbst eine Person."""
         return len([part for part in self.parts if len(part) > 1 and part not in PARTICLES]) > 1
 
+    @property
+    def surname(self) -> str:
+        return fold(self.display.split()[-1])
+
 
 def fold(text: str) -> str:
     """„Müller“ und „MUELLER“ sind derselbe Name (Bescheide schreiben oft ohne Umlaute)."""
@@ -71,7 +75,7 @@ def _nice(word: str) -> str:
     return "-".join(p.capitalize() for p in word.split("-")) if word.isupper() or word.islower() else word
 
 
-def _words(text: str) -> list[str]:
+def name_words(text: str) -> list[str]:
     """Wörter ohne Anrede und Titel am Anfang und ohne Geburtsnamen am Ende."""
     words = re.findall(r"[^\W\d_]+(?:[-'’][^\W\d_]+)*", re.split(r"\bgeb(?:\.|orene[rn]?\b)", text)[0])
     while words and words[0].lower() in SALUTATIONS:
@@ -79,27 +83,31 @@ def _words(text: str) -> list[str]:
     return words
 
 
-def _without_particles(words: list[str]) -> list[str]:
+def without_particles(words: list[str]) -> list[str]:
     return [word for word in words if word.lower() not in PARTICLES]
+
+
+def is_swapped(line: str) -> bool:
+    """„Mustermann, Erika“. Nach dem Komma kann auch die Straße stehen („Erika Mustermann, Musterweg 1“)."""
+    first, _, rest = line.partition(",")
+    return len(without_particles(name_words(first))) == 1 and bool(name_words(rest)) and not re.search(r"\d", rest)
 
 
 def parse_name(raw: str | None) -> Name | None:
     """Zerlegt den gelesenen Empfänger. ``None``, wenn darin kein einzelner Mensch zu erkennen ist."""
     # Der Empfänger kommt manchmal mit Anschrift: nur die erste Zeile mit Namen zählt
-    line = next((line for line in re.split(r"[\n;]", raw or "") if _words(line)), "")
+    line = next((line for line in re.split(r"[\n;]", raw or "") if name_words(line)), "")
     name_only = STREET.sub("", line)
     first, _, rest = (part.strip() for part in name_only.partition(","))
-    # „Mustermann, Erika“ umdrehen. Nach dem Komma kann auch die Straße stehen („Erika Mustermann, Musterweg 1“)
-    swapped = len(_without_particles(_words(first))) == 1 and not re.search(r"\d", rest)
-    words = _words(rest) + _words(first) if swapped else _words(first)
+    words = name_words(rest) + name_words(first) if is_swapped(name_only) else name_words(first)
     # „&“ und „+“: mehrere Menschen. Ziffern: Straße oder Kundennummer in der Zeile, das Ende des Namens wäre geraten
     if not words or len(words) > MAX_PARTS or re.search(r"[\d&+/]", first):
         return None
-    if any(word.lower() in NOT_A_PERSON or ORGANISATION.search(word.lower()) for word in words):
+    if any(word.lower() in NOT_A_PERSON | HOUSEHOLD or ORGANISATION.search(word.lower()) for word in words):
         return None
     # „Max Mustermann Lange Straße 3“: „Lange“ könnte Name oder Straße sein. Nur Vor- und Nachname sind eindeutig
     cut_inside_name = name_only != line and not name_only.rstrip().endswith(",")
-    if cut_inside_name and len(_without_particles(words)) != 2:
+    if cut_inside_name and len(without_particles(words)) != 2:
         return None
     parts = tuple(piece for word in words for piece in fold(word).split("-"))
     return Name(parts, " ".join(_nice(word) for word in words))

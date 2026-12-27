@@ -11,7 +11,7 @@ import respx
 from fastapi.testclient import TestClient
 from sqlalchemy import update
 
-from app.db.models import RecordField, Task, TaskStatus
+from app.db.models import DocumentOwner, RecordField, Task, TaskStatus
 from app.db.repositories.persons import PersonRepository
 from app.db.repositories.tasks import WEEK_DAYS, TaskRepository
 from app.db.repositories.uploads import UploadRepository
@@ -226,6 +226,7 @@ def test_ein_dokument_befragen_wirkt_im_backend(chat, model):
     [
         ({"absender": "stadtwerke"}, {1}),
         ({"person": "erika"}, {2}),
+        ({"person": "Max Beispiel"}, {2}),
         ({"typ": "Rechnung", "datum_von": "2026-12-01"}, {2}),
         ({"datum_bis": "2026-11-30"}, {1}),
         ({"absender": "Stadtwerke Köln GmbH"}, {1}),
@@ -235,8 +236,9 @@ def test_ein_dokument_befragen_wirkt_im_backend(chat, model):
 def test_filter_der_suche(chat, model, filters, found):
     with chat.app.state.session_factory() as session:
         persons = PersonRepository(session)
-        link = persons.new_link(2, "Erika Muster")
-        link.person_id = persons.create("Erika Muster", {"erika muster"}).id
+        # Ein gemeinsames Dokument findet der Chat bei jeder Person
+        for name in ("Erika Muster", "Max Beispiel"):
+            session.add(DocumentOwner(upload_id=2, person_id=persons.create(name, set()).id))
         session.commit()
     model.rounds = [[("dokumente_suchen", {"suchtext": "Abschlag", **filters})], "Fertig."]
     events = ask(chat, "Wie hoch ist der Abschlag?")

@@ -322,6 +322,15 @@ class PersonSpelling(Base):
     person_id: Mapped[int] = mapped_column(Integer, index=True)
 
 
+class GroupSpelling(Base):
+    """Wer gemeint ist, wenn ein Brief an mehrere geht („Familie Mustermann“, W05). Je Person eine Zeile."""
+
+    __tablename__ = "gemeinsame_schreibweisen"
+
+    key: Mapped[str] = mapped_column("schreibweise", Text, primary_key=True)
+    person_id: Mapped[int] = mapped_column(Integer, primary_key=True)
+
+
 class PersonLinkStatus(StrEnum):
     ASSIGNED = "zugeordnet"
     # Der Name passt nicht eindeutig: Der Mensch entscheidet unter „Prüfen“
@@ -336,12 +345,14 @@ class ChangeSource(StrEnum):
 
 
 class DocumentPerson(Base):
-    """Wem ein Dokument gehört. ``source`` „mensch“ heißt: Die KI ändert die Zuordnung nie mehr."""
+    """Stand der Zuordnung eines Dokuments. Wem es gehört, steht in ``DocumentOwner``.
+
+    ``source`` „mensch“ heißt: Die KI ändert die Zuordnung nie mehr.
+    """
 
     __tablename__ = "dokument_person"
 
     upload_id: Mapped[int] = mapped_column(Integer, primary_key=True)
-    person_id: Mapped[int | None] = mapped_column(Integer, index=True)
     status: Mapped[str] = mapped_column(String(15), index=True)
     # Empfänger, wie er im Dokument steht. Wird beim Entscheiden als Schreibweise gemerkt
     read_name: Mapped[str | None] = mapped_column("gelesener_name", Text)
@@ -349,6 +360,15 @@ class DocumentPerson(Base):
     # Soll die Person auch in Paperless stehen?
     mirrored: Mapped[bool] = mapped_column("in_paperless", Boolean, default=False)
     updated_at: Mapped[datetime] = mapped_column("geaendert_am", UtcDateTime, default=utc_now, onupdate=utc_now)
+
+
+class DocumentOwner(Base):
+    """Eine Person, der das Dokument gehört. Ein Brief an mehrere hat mehrere Zeilen (W05)."""
+
+    __tablename__ = "dokument_gehoert"
+
+    upload_id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    person_id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
 
 
 class RecordField(Base):

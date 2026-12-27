@@ -21,7 +21,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from docling_core.types.doc import BoundingBox, CoordOrigin, DocItemLabel, DoclingDocument, ProvenanceItem, Size
 
 from app.config import Settings
-from app.db.models import RecordField
+from app.db.models import ChangeSource, PersonLinkStatus, RecordField
 from app.db.repositories.persons import PersonRepository
 from app.db.repositories.tasks import TaskRepository
 from app.db.repositories.uploads import UploadRepository
@@ -67,7 +67,10 @@ def fill(factory, search, heute):
                         value=value,
                     )
                 )
-            persons.new_link(upload.id, brief.empfaenger).person_id = people.get(brief.empfaenger or "")
+            link = persons.new_link(upload.id, brief.empfaenger)
+            if owner := people.get(brief.empfaenger or ""):
+                assigned, by_ai = PersonLinkStatus.ASSIGNED, ChangeSource.AI
+                persons.change_link(link, person_ids={owner}, status=assigned, source=by_ai, mirrored=False)
             session.commit()
         for name, (text, days, brief) in AUFGABEN.items():
             tasks[name] = (

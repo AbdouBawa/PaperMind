@@ -133,7 +133,9 @@ function DocumentRow({ document, intro, index, address }: DocumentRowProps) {
       </td>
       <td className="py-2.5 pr-4 text-muted">{document.document_type ?? "–"}</td>
       <td className="max-w-0 truncate py-2.5 pr-4 text-muted">{document.correspondent ?? "–"}</td>
-      <td className="hidden max-w-0 truncate py-2.5 pr-4 text-muted lg:table-cell">{document.person ?? "–"}</td>
+      <td className="hidden max-w-0 truncate py-2.5 pr-4 text-muted lg:table-cell">
+        {document.persons.join(", ") || "–"}
+      </td>
       <td className="num py-2.5 text-right text-[0.867rem] text-muted">{formatDate(document.created)}</td>
     </tr>
   );

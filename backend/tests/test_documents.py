@@ -57,7 +57,7 @@ def test_liste_ist_schlank_und_loest_namen_auf(client, paperless_mock):
         "page_count": 2,
         "original_file_name": "strom.pdf",
         "upload_id": None,
-        "person": None,
+        "persons": [],
     }
     assert unknown["document_type"] is None
     assert unknown["correspondent"] is None
@@ -104,7 +104,7 @@ def test_seite_hinter_dem_ende_ist_leer_statt_fehler(client, paperless_mock):
 
     body = client.get("/api/documents", params={"page": 99}).json()
 
-    assert body == {"count": 1, "page": 99, "page_size": 20, "results": [], "groups": []}
+    assert body == {"count": 1, "documents": 1, "page": 99, "page_size": 20, "results": [], "groups": []}
 
 
 def test_liste_meldet_ausfall_von_paperless_als_503(client, paperless_mock):

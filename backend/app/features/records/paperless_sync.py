@@ -37,6 +37,10 @@ CUSTOM = {
     "zusammenfassung": ("Zusammenfassung", "longtext"),
 }
 
+# Mehr nimmt Paperless in Titel und eigenen Textfeldern nicht an
+PAPERLESS_TEXT_LENGTH = 128
+AND_OTHERS = " u. a."
+
 RefreshUpload = Callable[[Upload, UploadRepository], Awaitable[object]]
 
 
@@ -159,8 +163,8 @@ class PaperlessSync:
         if key == PERSON_KEY:
             persons = PersonRepository(session)
             link = persons.link(upload_id)
-            person = persons.get(link.person_id) if link and link.mirrored and link.person_id else None
-            return person.name if person else None
+            names = [person.name for person in persons.owners(upload_id)] if link and link.mirrored else []
+            return join_names(names, PAPERLESS_TEXT_LENGTH) if names else None
         field = RecordRepository(session).field(upload_id, key)
         return field.value if field is not None and field.mirrored else None
 
@@ -170,7 +174,16 @@ class PaperlessSync:
         if key == "absender":
             return await self._names.correspondent_id(value)
         if key == "titel":
-            return f"{self._title_prefix}{value}"[:128]
+            return f"{self._title_prefix}{value}"[:PAPERLESS_TEXT_LENGTH]
         if key == "gesamtbetrag":
             return f"EUR{value}"
-        return value[:128] if key == PERSON_KEY else value
+        return value
+
+
+def join_names(names: list[str], limit: int) -> str:
+    """„Erika Mustermann, Max Mustermann“. Passen nicht alle hinein, endet es mit „u. a.“ statt mitten im Namen."""
+    text = ", ".join(names)
+    while len(text) > limit and len(names) > 1:
+        names = names[:-1]
+        text = ", ".join(names) + AND_OTHERS
+    return text[:limit]

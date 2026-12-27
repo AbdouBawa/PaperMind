@@ -13,15 +13,22 @@ export interface Person extends PersonRef {
 export interface DocumentPerson {
   upload_id: number;
   status: "zugeordnet" | "unklar" | "ohne_angabe";
-  person: PersonRef | null;
+  /** Alle, denen das Dokument gehört, alphabetisch */
+  persons: PersonRef[];
   read_name: string | null;
   /** Nur bei „unklar“: wer gemeint sein könnte */
   candidates: PersonRef[];
+  /** IDs der Kandidaten, die sehr wahrscheinlich gemeint sind */
+  preselected: number[];
+  /** Der Brief geht an mehrere („Familie Mustermann“) */
+  several: boolean;
+  /** Die Antwort gilt auch für spätere Briefe mit demselben Empfänger */
+  remembered: boolean;
   needs_review: boolean;
 }
 
-/** Beides leer heißt „ohne Person“. */
+/** Immer alle Personen des Dokuments, `new_name` kommt neu dazu. Beides leer heißt „ohne Person“. */
 export interface PersonChoice {
-  person_id?: number | null;
+  person_ids: number[];
   new_name?: string;
 }

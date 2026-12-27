@@ -34,7 +34,7 @@ export function DeletePersonDialog({
         title={`„${person.name}“ löschen?`}
         description={
           hasDocuments
-            ? `${person.documents === 1 ? "1 Dokument gehört" : `${person.documents} Dokumente gehören`} dieser Person. Wem sollen sie danach gehören?`
+            ? `${person.documents === 1 ? "1 Dokument gehört" : `${person.documents} Dokumente gehören`} dieser Person. Wem sollen sie danach gehören? Andere Personen am selben Dokument bleiben.`
             : "Zu dieser Person gibt es keine Dokumente."
         }
       >
