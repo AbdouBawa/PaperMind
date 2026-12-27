@@ -9,9 +9,11 @@ from collections.abc import Iterable
 from dataclasses import dataclass
 from enum import StrEnum
 
+from app.features.persons.first_names import ALSO_SURNAMES, is_first_name
 from app.features.persons.names import (
     HOUSEHOLD,
     PARTICLES,
+    STREET,
     Name,
     fold,
     is_swapped,
@@ -20,28 +22,34 @@ from app.features.persons.names import (
     without_particles,
 )
 
-AND = r"(?:und|u\.|u|&|\+)"
-CONNECTOR = re.compile(r"(?:^|\s+)(?:und|u\.?)(?=\s|$)|\s*[&+]\s*", re.IGNORECASE)
-COUPLE = re.compile(rf"\b(?:herrn?\s*{AND}\s*frau|frau\s*{AND}\s*herrn?)\b", re.IGNORECASE)
+# „u.“ nur klein: „Frau U. Mustermann“ heißt Ulrike oder Uta
+AND = r"(?:(?i:und|sowie|nebst)|u\.|u|&|\+)"
+CONNECTOR = re.compile(r"(?:^|\s+)(?:(?i:und|sowie|nebst)|u\.?)(?=\s|$)|\s*[&+]\s*")
+# Zwischen zwei Anreden ist auch „U.“ immer ein „und“ („HERRN U. FRAU“)
+COUPLE = re.compile(rf"\b(?:herrn?\s*{AND}\s*frau|frau\s*{AND}\s*herrn?)\b(?!-)", re.IGNORECASE)
 HOUSEHOLD_WORD = re.compile(rf"\b(?:{'|'.join(sorted(HOUSEHOLD))})\b\.?(?!-)", re.IGNORECASE)
-MR_OR_MRS = re.compile(r"\s*(?:herrn?|frau)\b", re.IGNORECASE)
+MR_OR_MRS = re.compile(r"\s*(?:herrn?|frau)\b(?!-)", re.IGNORECASE)
 # Die Zeile geht in der nächsten weiter („Erika und“, „Herrn“)
-OPEN_END = re.compile(rf"(?:\s{AND}|\b(?:herrn?|frau))\s*$", re.IGNORECASE)
-# Die nächste Zeile nennt noch jemanden
-NEXT_PERSON = re.compile(rf"\s*(?:{AND}\s+|(?=(?:herrn?|frau)\b))", re.IGNORECASE)
+OPEN_END = re.compile(rf"(?:\s{AND}|\b(?i:herrn?|frau))\s*$")
+CONTINUES = re.compile(rf"\s*{AND}\s+")
+POSTCODE = re.compile(r"\s\d{5}\b.*$")
+STREET_NAME = re.compile(r"(?:stra(?:ß|ss)e|str\.?|weg|platz|allee|gasse|ring|damm|ufer)\s*$", re.IGNORECASE)
 MAX_PEOPLE = 8
 # „Schmidt und Partner“
 COMPANY = frozenset(
     """partner partnerin söhne sohn töchter kollegen co cie gebrüder gebr rechtsanwälte notare steuerberater
     ärzte""".split()
 )
-# „Bad und Heizung Müller“ ist ein Betrieb, kein Ehepaar. Die Liste kann nur das Häufigste kennen
-TRADES = frozenset(
-    """auto bad bäder bau beratung blumen brot büro dach druck elektro energie farben fenster fliesen foto garten gas
-    gemüse getränke glas handel handwerk haus heizung holz immobilien innenausbau küche küchen kunst lack licht maler
-    medien metall möbel mode musik natur obst optik papier pflege planung recht reifen reisen reparatur sanitär
-    schmuck schuhe service sicherheit sonnenschutz sport stahl steuer technik tor tore transport transporte türen
-    uhren umzug umzüge verkauf vertrieb wasser wein werbung""".split()
+# „Martin und Werner Bau“ ist ein Betrieb, kein Ehepaar. Ohne Anrede wird darum gefragt, auch bei Familie Stahl
+TRADE = re.compile(
+    r"""^(?:auto|bad|bäder|beratung|blumen|brot|büro|dach|druck|energie|farben|fenster|fliesen|foto|garten|gas|gemüse
+    |getränke|glas|haus|heizung|holz|immobilien|kunst|lack|licht|maler|medien|metall|mode|musik|natur|obst|papier
+    |pflege|planung|recht|reifen|reisen|reparatur|sanitär|schmuck|schuhe|sicherheit|sport|stahl|steuer|tore?|transporte?
+    |türen|uhren|umz[uü]ge?|verkauf|wasser|wein|werbung)$
+    |(?:bau|bank|technik|elektro|elektronik|optik|akustik|therapie|apotheke|bedachung|bedachungen|dächer|handel|handwerk
+    |service|services|betrieb|montage|montagen|reinigung|logistik|spedition|möbel|küchen?|vertrieb|versand|systeme|design
+    |consulting|erei|werkstatt|studio|salon|markt|shop|center|hof)$""",
+    re.IGNORECASE | re.VERBOSE,
 )
 
 
@@ -92,14 +100,17 @@ def parse_recipient(raw: str | None) -> Recipient | None:
         household = Household.COUPLE
     segments = [part for part in CONNECTOR.split(HOUSEHOLD_WORD.sub(" ", COUPLE.sub(" ", text))) if part.strip(" ,")]
     named = [segment for segment in segments if name_words(segment)]
-    if household is None and len(named) < len(segments) and any(MR_OR_MRS.match(part) for part in segments):
+    if household is None and any(MR_OR_MRS.match(part) for part in segments if part not in named):
+        if segments[0] not in named:
+            # „frau u. mustermann“: Ist „u.“ eine Initiale?
+            return None
         # „Max Mustermann und Frau“
         household = Household.COUPLE
     pieces = _pieces(named)
     if household is None and len(pieces) == 1:
         name = parse_name(raw)
         return Recipient((Addressee(name),)) if name is not None else None
-    people = _people(pieces, share_surname=household is not Household.FAMILY)
+    people = _people(pieces, household)
     if people is None:
         return None
     # Sind alle mit Namen genannt, ist „Eheleute“ nur eine Anrede
@@ -110,17 +121,47 @@ def parse_recipient(raw: str | None) -> Recipient | None:
 
 def _name_lines(raw: str) -> str:
     """Die Zeilen mit Namen in einer. Ab der Anschrift zählt nichts mehr."""
-    text = ""
-    for line in re.split(r"[\n;]", raw):
+    text = previous = ""
+    for line in (line.strip() for line in re.split(r"[\n;]", raw)):
         if not re.search(r"[^\W\d_]", line):
             continue
+        connector = CONTINUES.match(line)
         if not name_words(HOUSEHOLD_WORD.sub(" ", text)) or OPEN_END.search(text):
-            text = f"{text} {line.strip()}"
-        elif NEXT_PERSON.match(line):
-            text = f"{text} und {NEXT_PERSON.sub('', line, count=1).strip()}"
+            text = f"{text} {line}"
+        elif connector and not (
+            connector.group().strip().startswith("u.") and re.search(r"\d", _without_address(line))
+        ):
+            text = f"{text} und {line[connector.end() :]}"
+        elif not connector and _names_someone(line, previous):
+            text = f"{text} und {line}"
         else:
             break
+        previous = line
     return text.strip()
+
+
+def _without_address(text: str) -> str:
+    return POSTCODE.sub("", STREET.sub("", f" {text}")).strip()
+
+
+def _names_someone(text: str, previous: str) -> bool:
+    """Steht hinter einem Namen noch jemand oder schon die Anschrift? „Frau Dr. Beispiel Allee 4“ ist eine Straße."""
+    bare = _without_address(text)
+    words = name_words(bare)
+    if not words or re.search(r"\d", bare) or STREET_NAME.search(bare):
+        return False
+    has_address = bare != text.strip()
+    if MR_OR_MRS.match(bare):
+        return len(words) > 1 or not has_address
+    name = parse_name(bare)
+    if name is None:
+        return False
+    return _same_surname(previous, name) or (is_first_name(words[0]) and not has_address)
+
+
+def _same_surname(text: str, name: Name) -> bool:
+    other = parse_name(text)
+    return other is not None and other.is_complete and name.is_complete and other.surname == name.surname
 
 
 def _pieces(segments: list[str]) -> list[tuple[str, bool]]:
@@ -137,42 +178,56 @@ def _pieces(segments: list[str]) -> list[tuple[str, bool]]:
             pieces.append((segment, True))
         else:
             pieces += [(part, not ambiguous) for part in segment.split(",") if part.strip()]
-    if is_swapped(last):
-        return [*pieces, (last, True)]
-    # Nach dem letzten Namen folgt sonst die Anschrift
     first, *rest = last.split(",")
-    more = [part for part in rest if MR_OR_MRS.match(part) or _same_surname(first, part)]
+    if is_swapped(last):
+        words = name_words(rest[0])
+        if is_first_name(name_words(first)[0]) and len(words) > 1 and not is_first_name(words[-1]):
+            # „Erika, Max Mustermann“ sind eher zwei als „Max Mustermann Erika“
+            return [*pieces, (first, False), (rest[0], False)]
+        first, rest = f"{first},{rest[0]}", rest[1:]
+    # Nach dem letzten Namen folgt sonst die Anschrift
+    more = [part for part in rest if _names_someone(part, first)]
     return [*pieces, *((part, True) for part in (first, *more))] if more else [*pieces, (last, True)]
 
 
-def _same_surname(first: str, other: str) -> bool:
-    a, b = parse_name(first), parse_name(other)
-    return a is not None and b is not None and a.is_complete and b.is_complete and a.surname == b.surname
-
-
-def _people(pieces: list[tuple[str, bool]], *, share_surname: bool) -> tuple[Addressee, ...] | None:
+def _people(pieces: list[tuple[str, bool]], household: Household | None) -> tuple[Addressee, ...] | None:
     names = [parse_name(text) for text, _ in pieces]
     known = [name for name in names if name is not None]
     # Ein Teil ist kein Mensch: Dann ist es vermutlich eine Firma, nicht der Rest eine Person
     if not known or len(known) < len(names) or len(known) > MAX_PEOPLE:
         return None
-    surname, only_reading = _shared_surname(pieces, known) if share_surname else ([], False)
+    if any(word.lower() in COMPANY for name in known for word in name.display.split()):
+        return None
+    surname, only_reading = _shared_surname(pieces, known) if household is not Household.FAMILY else ([], False)
     people: dict[str, Addressee] = {}
     for (text, clear), name in zip(pieces, known, strict=True):
         words = name.display.split()
-        if any(word.lower() in COMPANY for word in words):
-            return None
         titled = MR_OR_MRS.match(text) is not None
-        if len(words) == 1 and surname and not titled:
-            if words[0].lower() in TRADES:
-                return None
-            person = Addressee(_with_surname(name, surname), clear and only_reading)
+        # „Herrn Max und Frau Erika Mustermann“, aber nicht „Herr Mustermann und Frau Erika Beispiel“
+        has_first_name = is_first_name(words[0]) and not (titled and fold(words[0]) in ALSO_SURNAMES)
+        if len(words) == 1 and surname and (not titled or has_first_name):
+            sure = only_reading and has_first_name
+            person = Addressee(_with_surname(name, surname), clear and sure)
         else:
-            # „Anna Maria und Max Mustermann“: Ist Maria der Nachname? Nur Anrede oder gleicher Nachname sagen es
-            sure = titled or is_swapped(text) or name.surname == known[-1].surname
+            sure = titled or is_swapped(text) or _is_plainly_a_person(name, known, couple=household is not None)
             person = Addressee(name, clear and sure)
         people.setdefault(person.name.key, person)
     return tuple(people.values())
+
+
+def _is_plainly_a_person(name: Name, names: list[Name], *, couple: bool) -> bool:
+    """Ohne Anrede. „Schulze Bau“ und das „Anna Maria“ in „Anna Maria und Max Mustermann“ sind es nicht."""
+    words = name.display.split()
+    first, last = words[0], words[-1]
+    if not is_first_name(first):
+        return False
+    if couple:
+        return True
+    others = [other for other in names if other is not name]
+    same = any(other.is_complete and other.surname == name.surname for other in others)
+    if TRADE.search(last) or (is_first_name(last) and not same):
+        return False
+    return same or name is names[-1]
 
 
 def _shared_surname(pieces: list[tuple[str, bool]], names: list[Name]) -> tuple[list[str], bool]:
@@ -186,9 +241,13 @@ def _shared_surname(pieces: list[tuple[str, bool]], names: list[Name]) -> tuple[
         while start > 1 and words[start - 1].lower() in PARTICLES:
             start -= 1
         return words[start:], False
+    first = names[0].display.split()
     if is_swapped(pieces[0][0]):
         # „Mustermann, Erika und Max“
-        return names[0].display.split()[len(name_words(pieces[0][0].partition(",")[2])) :], False
+        return first[len(name_words(pieces[0][0].split(",")[1])) :], False
+    if len(without_particles(first)) == 2:
+        # „Erika Mustermann und Max“
+        return first[1:], False
     return [], False
 
 

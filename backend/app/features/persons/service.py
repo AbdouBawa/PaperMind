@@ -63,11 +63,13 @@ class PersonService:
         with assign_lock:
             link = self._persons.link(upload_id) or self._persons.new_link(upload_id, recipient)
             if link.source != ChangeSource.HUMAN.value:
-                link.read_name = recipient
-                person_ids, status = self._decide(recipient, certain)
-                if link.mirrored and not mirrored and person_ids != self._persons.owner_ids(upload_id):
-                    # Steht schon in Paperless, und ohne Schalter ändert die KI dort nichts ohne Klick
+                known, new, status = self._decide(recipient, certain)
+                if link.mirrored and not mirrored and (new or known != self._persons.owner_ids(upload_id)):
+                    # Steht schon in Paperless, und ohne Schalter ändert die KI dort nichts ohne Klick. Darum entsteht
+                    # auch niemand neu
                     return link
+                link.read_name = recipient
+                person_ids = known | {self._persons.create(name.display, {name.key}).id for name in new}
                 keep = bool(person_ids) and (mirrored or link.mirrored)
                 self._persons.change_link(
                     link, person_ids=person_ids, status=status, source=ChangeSource.AI, mirrored=keep
@@ -75,19 +77,15 @@ class PersonService:
             self._session.commit()
             return link
 
-    def _decide(self, raw: str | None, certain: bool) -> tuple[set[int], PersonLinkStatus]:
-        """Alle oder keiner: Ist auch nur ein Name unklar, wird gefragt und niemand angelegt."""
+    def _decide(self, raw: str | None, certain: bool) -> tuple[set[int], list[Name], PersonLinkStatus]:
+        """Bekannte Personen, neue Namen und Stand. Alle oder keiner: Ist auch nur ein Name unklar, wird gefragt."""
         if not raw or not raw.strip():
-            return set(), PersonLinkStatus.MISSING
+            return set(), [], PersonLinkStatus.MISSING
         recipient = parse_recipient(raw)
-        if recipient is None or not certain:
-            return set(), PersonLinkStatus.UNCLEAR
-        found = self._find(recipient)
+        found = self._find(recipient) if recipient is not None and certain else None
         if found is None:
-            return set(), PersonLinkStatus.UNCLEAR
-        known, new = found
-        created = {self._persons.create(name.display, {name.key}).id for name in new}
-        return known | created, PersonLinkStatus.ASSIGNED
+            return set(), [], PersonLinkStatus.UNCLEAR
+        return *found, PersonLinkStatus.ASSIGNED
 
     def _find(self, recipient: Recipient) -> tuple[set[int], list[Name]] | None:
         """Bekannte Personen und Namen, aus denen eine neue entsteht. ``None``: Der Mensch muss entscheiden."""
@@ -103,10 +101,13 @@ class PersonService:
             # „E. Mustermann“ könnte jeder sein. Im Brief an mehrere zählt auch eine Person nicht, die genau so heißt
             if owner is not None and (person.name.is_complete or not recipient.several):
                 known.add(owner)
-            elif not person.name.is_complete or not person.clear or self._similar(person.name):
+            elif not person.name.is_complete or self._similar(person.name):
                 return None
             else:
                 new.append(person.name)
+        # Ist die Schreibweise nicht eindeutig, zählt sie nur, wenn es alle schon gibt
+        if new and not all(person.clear for person in recipient.people):
+            return None
         if recipient.several and any(self._starts_with_surname(name) for name in new):
             return None
         return known, new

@@ -7,6 +7,12 @@ import { useCreatePerson, usePersons, useSetDocumentPerson } from "@/features/pe
 import type { DocumentPerson, PersonRef } from "@/features/persons/types";
 import { PersonNameDialog } from "./PersonNameDialog";
 
+/** Wer gemeint sein könnte, steht oben. */
+function likelyFirst(people: PersonRef[], candidates: PersonRef[]): PersonRef[] {
+  const likely = new Set(candidates.map((person) => person.id));
+  return [...people.filter((person) => likely.has(person.id)), ...people.filter((person) => !likely.has(person.id))];
+}
+
 /** Mehrfachauswahl für Briefe an mehrere („Familie Mustermann“). Gespeichert wird erst mit „Zuordnen“. */
 export function PersonChecklist({ link }: { link: DocumentPerson }) {
   const persons = usePersons();
@@ -15,9 +21,9 @@ export function PersonChecklist({ link }: { link: DocumentPerson }) {
   const [checked, setChecked] = useState(link.preselected);
   const [naming, setNaming] = useState(false);
 
-  // Wer gemeint sein könnte, steht oben
-  const likely = new Set(link.candidates.map((person) => person.id));
-  const people: PersonRef[] = [...link.candidates, ...(persons.data ?? []).filter((person) => !likely.has(person.id))];
+  // Inzwischen Gelöschte fallen weg, auch aus der Auswahl
+  const people = likelyFirst(persons.data ?? link.candidates, link.candidates);
+  const chosen = checked.filter((id) => people.some((person) => person.id === id));
 
   function add(name: string) {
     create.mutate(name, {
@@ -63,10 +69,10 @@ export function PersonChecklist({ link }: { link: DocumentPerson }) {
       <div className="mt-3 flex flex-wrap gap-2">
         <Button
           size="sm"
-          disabled={checked.length === 0 || save.isPending}
-          onClick={() => save.mutate({ person_ids: checked })}
+          disabled={chosen.length === 0 || save.isPending}
+          onClick={() => save.mutate({ person_ids: chosen })}
         >
-          {checked.length > 1 ? `${checked.length} Personen zuordnen` : "Zuordnen"}
+          {chosen.length > 1 ? `${chosen.length} Personen zuordnen` : "Zuordnen"}
         </Button>
         <Button variant="outline" size="sm" disabled={save.isPending} onClick={() => save.mutate({ person_ids: [] })}>
           Ohne Person
@@ -75,9 +81,10 @@ export function PersonChecklist({ link }: { link: DocumentPerson }) {
       {save.isError && <ErrorState className="mt-2" title="Die Auswahl wurde nicht gespeichert" error={save.error} />}
       {naming && (
         <PersonNameDialog
-          title="Neue Person"
+          title="Neue Person anlegen"
+          description="Die Person wird sofort angelegt. Das Dokument gehört ihr erst nach „Zuordnen“."
           initialName=""
-          submitLabel="Hinzufügen"
+          submitLabel="Anlegen"
           saving={create.isPending}
           error={create.error}
           onSubmit={add}

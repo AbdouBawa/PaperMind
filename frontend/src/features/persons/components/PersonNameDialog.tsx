@@ -7,6 +7,7 @@ import { ErrorState } from "@/components/ui/states";
 
 interface PersonNameDialogProps {
   title: string;
+  description?: string;
   initialName: string;
   submitLabel: string;
   saving: boolean;
@@ -20,7 +21,7 @@ export function PersonNameDialog(props: PersonNameDialogProps) {
   const [name, setName] = useState(props.initialName);
   return (
     <Dialog open onOpenChange={(open) => !open && props.onClose()}>
-      <DialogContent title={props.title}>
+      <DialogContent title={props.title} description={props.description}>
         <form
           onSubmit={(event) => {
             event.preventDefault();

@@ -3,9 +3,11 @@
 import pytest
 
 from app.db.repositories.changes import ChangeRepository
+from app.db.repositories.persons import PersonRepository
 from app.features.extraction.fields import FieldSpec
 from app.features.extraction.result import SAFE, PageText, build_field
 from app.features.persons.recipients import parse_recipient
+from app.features.persons.service import PersonService
 from app.features.records.paperless_sync import join_names
 from app.features.records.service import RecordService
 
@@ -35,13 +37,52 @@ def readable(raw):
         ("Erika und Max Müller Beispiel", ["Erika Beispiel?", "Max Müller Beispiel"]),
         ("Mustermann, Erika und Max", [ERIKA, f"{MAX}?"]),
         ("Erika, Max und Lena Mustermann", [f"{ERIKA}?", f"{MAX}?", LENA]),
-        # „Herr Mustermann“ ist kein Vorname
+        ("Herrn Max und Frau Erika Mustermann", [MAX, ERIKA]),
+        ("Frau Erika und Herrn Max Mustermann\nMusterweg 1", [ERIKA, MAX]),
+        ("Erika u. Max Mustermann", [ERIKA, MAX]),
+        ("Erika sowie Max Mustermann", [ERIKA, MAX]),
+        ("Erika Mustermann\nMax Mustermann\nMusterweg 1", [ERIKA, MAX]),
+        ("Eheleute Erika und Max Stahl", ["Erika Stahl", "Max Stahl"]),
+        ("Erika Mustermann, Max", [f"{ERIKA}?", f"{MAX}?"]),
+        ("Erika, Max Mustermann", [f"{ERIKA}?", f"{MAX}?"]),
+        ("Erika Mustermann\nMax Beispiel", [f"{ERIKA}?", "Max Beispiel"]),
+        # Kein bekannter Vorname: „Meier und Schulze Bau“ sähe genauso aus
+        ("Swantje und Ole Petersen", ["Swantje Petersen?", "Ole Petersen"]),
+        # „Herr Mustermann“ und „Herr Martin“ sind keine Vornamen
+        ("Herr Martin und Frau Erika Beispiel", ["Martin", "Erika Beispiel"]),
         ("Herr Mustermann und Frau Erika Beispiel", ["Mustermann", "Erika Beispiel"]),
     ],
 )
 def test_mehrere_namen_werden_getrennt(raw, expected):
     recipient = parse_recipient(raw)
     assert (readable(raw), recipient.several, recipient.household) == (expected, True, None)
+
+
+@pytest.mark.parametrize(
+    ("raw", "display"),
+    [
+        # „U.“ ist eine Initiale, kein „und“
+        ("Frau U. Mustermann", "U. Mustermann"),
+        ("Herrn U. Beispiel", "U. Beispiel"),
+        ("Frau Dr. U. Mustermann", "U. Mustermann"),
+        ("Erika U. Mustermann", "Erika U. Mustermann"),
+        # Die zweite Zeile ist die Anschrift
+        ("Erika Mustermann\nFrau-Holle-Weg 3\n12345 Ort", ERIKA),
+        ("Erika Mustermann\nHerrn-Berg 2", ERIKA),
+        ("Erika Mustermann\nFrau Dr. Beispiel Allee 4", ERIKA),
+        ("Erika Mustermann\nU. Hausnummer 3", ERIKA),
+        ("Erika Mustermann\nKarl Marx Allee 4", ERIKA),
+        ("Mustermann, Erika, Köln", ERIKA),
+    ],
+)
+def test_einer_bleibt_einer(raw, display):
+    recipient = parse_recipient(raw)
+    assert (recipient.several, readable(raw)) == (False, [display])
+
+
+@pytest.mark.parametrize("raw", ["frau u. mustermann", "ERIKA U. MAX MUSTERMANN", "Erika bzw. Max Mustermann"])
+def test_unlesbares_bindewort_ergibt_keine_namen(raw):
+    assert parse_recipient(raw) is None
 
 
 @pytest.mark.parametrize(
@@ -75,6 +116,14 @@ def test_haushalt_hat_eine_eigene_schreibweise(raw, key):
         "Erika und Max Mustermann GbR",
         "Familienkasse Musterstadt",
         "Peek & Cloppenburg",
+        "Meier und Schulze Bau",
+        "Müller und Schmidt Elektro",
+        "Schmidt und Weber Elektrotechnik",
+        "Schmidt und Weber Physiotherapie",
+        "Schmidt und Weber Apotheke",
+        "Schmidt und Weber Bedachungen",
+        "Martin und Werner Bau",
+        "Meier Bau und Schulze Bau",
     ],
 )
 def test_firmen_mit_und_ergeben_keine_personen(client, add_letter, raw):
@@ -145,6 +194,22 @@ def test_mehrdeutiges_wird_einmal_gefragt(client, add_letter):
         client.post("/api/persons", json={"name": name})
     # Beide sind jetzt bekannt, der nächste Brief ist klar
     assert owners(client, add_letter("Erika Beispiel und Max Mustermann")) == ["Erika Beispiel", MAX]
+
+
+def test_initiale_u_landet_nicht_bei_erika(client, add_letter):
+    """„Frau U. Mustermann“ ist Ulrike. Als „und“ gelesen, gingen ihre Briefe gemerkt an Erika."""
+    add_letter(ERIKA)
+    letter = add_letter("Frau U. Mustermann")
+    question = person_of(client, letter)
+    assert (question["status"], question["several"], question["preselected"]) == ("unklar", False, [])
+    choose(client, letter, ERIKA)
+    assert person_of(client, add_letter("Frau U. Mustermann"))["status"] == "unklar"
+
+
+def test_mehrdeutiges_legt_auch_den_klaren_namen_nicht_an(client, add_letter):
+    add_letter(MAX)
+    letter = add_letter("Mustermann, Erika und Max")
+    assert (person_of(client, letter)["status"], list(ids(client))) == ("unklar", [MAX])
 
 
 def test_nachname_ohne_anrede_wird_nicht_zum_vornamen(client, add_letter):
@@ -276,6 +341,34 @@ def test_loeschen_mit_ersatz_der_schon_am_dokument_steht(client, add_letter):
     known = ids(client)
     assert client.delete(f"/api/persons/{known[MAX]}?replacement_id={known[ERIKA]}").status_code == 204
     assert (owners(client, both), counts(client)) == ([ERIKA], {ERIKA: 1})
+
+
+def test_nummer_einer_geloeschten_person_wird_nie_neu_vergeben(client, add_letter):
+    letter = add_letter(ERIKA)
+    choose(client, letter, new_name=MAX)
+    choose(client, letter, ERIKA)
+    old = ids(client)[MAX]
+    client.delete(f"/api/persons/{old}")
+    karl = client.post("/api/persons", json={"name": "Karl Beispiel"}).json()["id"]
+    assert karl > old
+    with client.app.state.session_factory() as session:
+        newest = ChangeRepository(session).history(letter)[0].id
+    # „Zurücknehmen“ nennt Max, eine veraltete Auswahl im Browser auch. Beides darf nicht Karl treffen
+    assert client.post(f"/api/changes/{newest}/undo").status_code == 409
+    assert client.put(f"/api/uploads/{letter}/person", json={"person_ids": [old]}).status_code == 404
+    assert owners(client, letter) == [ERIKA]
+
+
+def test_ohne_aenderung_am_dokument_entsteht_auch_keine_person(client, add_letter):
+    """Steht die Person schon in Paperless, ändert die KI ohne Schalter nichts, auch keine Personenliste."""
+    letter = add_letter(ERIKA)
+    with client.app.state.session_factory() as session:
+        PersonRepository(session).link(letter).mirrored = True
+        session.commit()
+        PersonService(session).assign(letter, "Max Beispiel", certain=True)
+        session.commit()
+    assert (owners(client, letter), list(ids(client))) == ([ERIKA], [ERIKA])
+    assert person_of(client, letter)["read_name"] == ERIKA
 
 
 # --------------------------------------------------------------- Paperless

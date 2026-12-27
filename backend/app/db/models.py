@@ -307,6 +307,8 @@ class Person(Base):
     """Jemand im Haushalt, dem Dokumente gehören (F14). Entsteht aus dem Empfänger oder von Hand."""
 
     __tablename__ = "personen"
+    # Nummern gelöschter Personen nie neu vergeben: Der Verlauf und ein offener Browser-Tab nennen sie noch
+    __table_args__ = {"sqlite_autoincrement": True}
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     name: Mapped[str] = mapped_column(String(100))

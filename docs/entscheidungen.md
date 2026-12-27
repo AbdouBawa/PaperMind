@@ -130,6 +130,9 @@ Kurze Begründungen für Stellen, an denen es mehrere Wege gab.
     (eine Zeile je Person), `dokument_person` behält Status, Quelle und gelesenen Namen. Antworten zu „Familie …“ liegen in
     einer eigenen Tabelle, damit eine einzelne Schreibweise weiter zu genau einer Person gehört. Zerlegt wird mit festen
     Regeln, und es gilt alle oder keiner: Lässt ein Name zwei Deutungen zu, fragt PaperMind, statt eine falsche Person anzulegen.
+    Eine Liste verbreiteter Vornamen trennt „Erika und Max Mustermann“ von „Meier und Schulze Bau“; eine Liste von Gewerben
+    allein hätte bei jedem fehlenden Wort falsche Personen angelegt, ein fehlender Vorname führt nur zu einer Frage.
+    Nummern gelöschter Personen werden nie neu vergeben, weil der Verlauf sie noch nennt.
     Preis: „Erika Beispiel und Max Mustermann“ ohne Anrede wird beim ersten Mal gefragt. Nach Person gruppiert steht ein
     gemeinsames Dokument unter jeder, geblättert wird deshalb nach Zeilen (`count`), nicht nach Dokumenten (`documents`).
 42. **Eine Suche, sichtbarer KI-Zustand, „Alles stimmt“, gespeicherte Modellwahl (Nutzer, 2026-12-27).** Die Suche steht in der

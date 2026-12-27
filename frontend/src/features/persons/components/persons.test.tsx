@@ -102,8 +102,20 @@ it("kreuzt eine neu angelegte Person in der Rückfrage gleich an", async () => {
   await user.click(screen.getByRole("button", { name: "Neue Person …" }));
   await user.type(screen.getByRole("textbox"), "Max Mustermann");
   vi.mocked(getPersons).mockResolvedValue([erika, max]);
-  await user.click(screen.getByRole("button", { name: "Hinzufügen" }));
+  expect(screen.getByRole("dialog")).toHaveTextContent("sofort angelegt");
+  await user.click(screen.getByRole("button", { name: "Anlegen" }));
   expect(await screen.findByRole("checkbox", { name: "Max Mustermann" })).toBeChecked();
+});
+
+it("schickt keine angekreuzte Person mit, die es nicht mehr gibt", async () => {
+  // Max wurde inzwischen woanders gelöscht, die Frage nennt ihn noch
+  vi.mocked(getPersons).mockResolvedValue([erika, paul]);
+  vi.mocked(setDocumentPerson).mockResolvedValue({ ...family, status: "zugeordnet", persons: [erika] });
+  const user = show(<PersonPicker link={family} />);
+  await screen.findByRole("checkbox", { name: "Paul Beispiel" });
+  expect(screen.queryByRole("checkbox", { name: "Max Mustermann" })).not.toBeInTheDocument();
+  await user.click(screen.getByRole("button", { name: "Zuordnen" }));
+  expect(setDocumentPerson).toHaveBeenCalledWith(7, { person_ids: [1] });
 });
 
 it("entfernt und ergänzt Personen am Dokument einzeln", async () => {

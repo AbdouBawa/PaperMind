@@ -15,8 +15,8 @@ HOUSEHOLD = frozenset("familie familien fam eheleute eheleuten ehepaar".split())
 # Wörter, an denen man erkennt, dass kein einzelner Mensch gemeint ist
 NOT_A_PERSON = frozenset(
     """gmbh ag kg ohg ug gbr ev mbh co firma verein stadt amt behörde kunde kundin kunden mitglied mitglieder
-    mieter mieterin eigentümer versicherte versicherter versicherten damen herren sehr geehrte geehrter und u oder
-    praxis kanzlei c jun jr junior sen sr senior""".split()
+    mieter mieterin eigentümer versicherte versicherter versicherten damen herren sehr geehrte geehrter und oder
+    bzw mit bei praxis kanzlei c jun jr junior sen sr senior""".split()
 )
 # Behörden und Firmen tragen das Kennzeichen oft im Wort („Finanzamt“, „Stadtwerke“, „Rentenversicherung“)
 ORGANISATION = re.compile(
@@ -93,15 +93,25 @@ def is_swapped(line: str) -> bool:
     return len(without_particles(name_words(first))) == 1 and bool(name_words(rest)) and not re.search(r"\d", rest)
 
 
+def _unclear_u(words: list[str]) -> bool:
+    """„U.“ ist eine Initiale („Frau U. Mustermann“). „ERIKA U. MAX MUSTERMANN“ könnte auch „und“ heißen."""
+    if any(word == "u" for word in words):
+        return True
+    place = words.index("U") if "U" in words else 0
+    return place > 0 and (len(words) - place > 2 or all(word.isupper() for word in words))
+
+
 def parse_name(raw: str | None) -> Name | None:
     """Zerlegt den gelesenen Empfänger. ``None``, wenn darin kein einzelner Mensch zu erkennen ist."""
     # Der Empfänger kommt manchmal mit Anschrift: nur die erste Zeile mit Namen zählt
     line = next((line for line in re.split(r"[\n;]", raw or "") if name_words(line)), "")
     name_only = STREET.sub("", line)
     first, _, rest = (part.strip() for part in name_only.partition(","))
+    # „Mustermann, Erika, Musterstadt“: Der Ort gehört nicht zum Namen
+    rest = rest.partition(",")[0]
     words = name_words(rest) + name_words(first) if is_swapped(name_only) else name_words(first)
     # „&“ und „+“: mehrere Menschen. Ziffern: Straße oder Kundennummer in der Zeile, das Ende des Namens wäre geraten
-    if not words or len(words) > MAX_PARTS or re.search(r"[\d&+/]", first):
+    if not words or len(words) > MAX_PARTS or _unclear_u(words) or re.search(r"[\d&+/]", first):
         return None
     if any(word.lower() in NOT_A_PERSON | HOUSEHOLD or ORGANISATION.search(word.lower()) for word in words):
         return None

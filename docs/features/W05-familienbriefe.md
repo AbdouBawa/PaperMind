@@ -41,16 +41,19 @@ bei „Familie Mustermann“ mit ähnlichen Namen, wählen konnte man immer nur 
 
 | Empfänger | Was passiert |
 |---|---|
-| „Erika und Max Mustermann“, „Eheleute Erika & Max Mustermann“, „Herr Max Mustermann und Frau Erika Beispiel“ | allen zugeordnet, neue Personen entstehen |
+| „Erika und Max Mustermann“, „Eheleute Erika & Max Mustermann“, „Herrn Max und Frau Erika Mustermann“, „Herr Max Mustermann und Frau Erika Beispiel“ | allen zugeordnet, neue Personen entstehen |
 | „Familie Mustermann“, „Eheleute Mustermann“, „Max Mustermann und Familie“ | einmal gefragt, dann für diese Schreibweise gemerkt |
 | „Erika Beispiel und Max Mustermann“, „Mustermann, Erika und Max“, „Erika, Max und Lena Mustermann“ | gefragt, solange nicht alle bekannt sind: „Beispiel“ könnte ein zweiter Vorname sein, „Mustermann, Erika“ eine Aufzählung |
-| „E. und M. Mustermann“ | jedes Mal gefragt |
+| „Swantje und Ole Petersen“, „Erika und Max Stahl“ | ebenso: seltener Vorname oder ein Nachname, der auch ein Gewerbe ist. „Meier und Schulze Bau“ sieht genauso aus |
+| „Frau Swantje und Herrn Ole Petersen“, „Herr Martin und Frau Erika Beispiel“ | jedes Mal gefragt: „Swantje“ und „Martin“ könnten Nachnamen sein |
+| „E. und M. Mustermann“, „Frau U. Mustermann“ | jedes Mal gefragt |
 | „Müller & Co. KG“, „Schmidt und Partner“ | gefragt, es entsteht keine Person |
 
 - Ist auch nur ein Name unklar, wird niemand zugeordnet und niemand angelegt.
 - Eine spätere Korrektur am Dokument ändert die gemerkte Antwort nicht. Löscht man eine Person daraus, wird neu gefragt.
-- Betriebe ohne Rechtsform („Bad und Heizung Müller“) erkennt eine Wortliste, die nur das Häufigste kennt
-  (`TRADES` in `backend/app/features/persons/recipients.py`).
+- Ohne Anrede entstehen neue Personen nur, wenn der Vorname in einer Liste verbreiteter Vornamen steht
+  (`backend/app/features/persons/first_names.py`). Fehlt er, wird gefragt. So wird aus „Meier und Schulze Bau“ niemand.
+- „u.“ heißt nur klein geschrieben „und“. „U.“ ist eine Initiale.
 
 ## Belegt
 

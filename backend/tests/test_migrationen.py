@@ -126,6 +126,8 @@ def test_zuordnungen_ueberstehen_die_umstellung_auf_mehrere_personen(tmp_path):
         ]
         assert persons.spellings() == {"erika mustermann": 1, "max mustermann": 2}
         assert persons.document_counts() == {1: 1, 2: 1}
+        # Nummer 9 gehörte einer gelöschten Person, die nur noch im Verlauf steht
+        assert persons.create("Karl Beispiel", set()).id == 10
         # Der Verlauf von damals nennt genau eine Person
         assert RecordService(session).undo(5) == 2
         assert [person.name for person in persons.owners(2)] == ["Erika Mustermann"]
@@ -149,4 +151,6 @@ INSERT INTO aenderungsverlauf (id, upload_id, feld, alter_wert, neuer_wert, quel
     (4, 1, 'person', NULL, 'Erika Mustermann', 'ki', '2026-12-01 10:00:00',
      '{"person_id"\\: null, "status"\\: "ohne_angabe", "source"\\: "ki", "mirrored"\\: false}'),
     (5, 2, 'person', 'Erika Mustermann', 'Max Mustermann', 'mensch', '2026-12-01 10:00:00',
-     '{"person_id"\\: 1, "status"\\: "zugeordnet", "source"\\: "ki", "mirrored"\\: false}')"""
+     '{"person_id"\\: 1, "status"\\: "zugeordnet", "source"\\: "ki", "mirrored"\\: false}'),
+    (6, 3, 'person', 'Lena Beispiel', NULL, 'mensch', '2026-12-01 10:00:00',
+     '{"person_id"\\: 9, "status"\\: "zugeordnet", "source"\\: "ki", "mirrored"\\: false}')"""
