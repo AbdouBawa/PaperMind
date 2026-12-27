@@ -22,10 +22,7 @@ interface TypeSelectProps {
 
 /** Vergleich ohne Groß-/Kleinschreibung und ohne Umlautpunkte („kund“ findet „Kündigung“). */
 function normalize(text: string): string {
-  return text
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/[̀-ͯ]/g, "");
+  return text.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
 }
 
 export function TypeSelect({ value, options, onChange, disabled, invalid, label, className }: TypeSelectProps) {
@@ -115,7 +112,10 @@ export function TypeSelect({ value, options, onChange, disabled, invalid, label,
       >
         <span className={cn("truncate", !value && "text-faint")}>{value ?? "Typ wählen"}</span>
         <ChevronDown
-          className={cn("h-4 w-4 shrink-0 text-muted transition-transform duration-200 ease-(--pm-spring)", open && "rotate-180")}
+          className={cn(
+            "h-4 w-4 shrink-0 text-muted transition-transform duration-200 ease-(--pm-spring)",
+            open && "rotate-180",
+          )}
           strokeWidth={2}
           aria-hidden="true"
         />

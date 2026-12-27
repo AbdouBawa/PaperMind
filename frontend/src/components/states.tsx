@@ -49,7 +49,9 @@ interface EmptyStateProps {
 
 export function EmptyState({ title, children, action, className }: EmptyStateProps) {
   return (
-    <div className={cn("rounded-[10px] border-[1.5px] border-dashed border-line-strong px-6 py-10 text-center", className)}>
+    <div
+      className={cn("rounded-[10px] border-[1.5px] border-dashed border-line-strong px-6 py-10 text-center", className)}
+    >
       <p className="font-medium">{title}</p>
       {children && <p className="mx-auto mt-1 max-w-md text-[0.933rem] text-muted">{children}</p>}
       {action && <div className="mt-4 flex justify-center">{action}</div>}

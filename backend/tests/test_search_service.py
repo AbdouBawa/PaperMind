@@ -56,7 +56,9 @@ def _fts_count(engine, word):
 
 def test_suche_findet_den_passenden_brief(service):
     service.index_document(1, make_letter(heading="Bewilligung", paragraph="Die Heizkosten werden monatlich gezahlt."))
-    service.index_document(2, make_letter(heading="Rechtsbehelf", paragraph="Der Widerspruch ist innerhalb eines Monats einzulegen."))
+    service.index_document(
+        2, make_letter(heading="Rechtsbehelf", paragraph="Der Widerspruch ist innerhalb eines Monats einzulegen.")
+    )
     hits = service.search("Wie lege ich Widerspruch ein?", limit=3)
     assert hits[0].upload_id == 2
     assert hits[0].pages == [1]
@@ -77,9 +79,10 @@ def test_neu_indexieren_ersetzt_statt_zu_verdoppeln_auch_im_stichwortindex(servi
     assert _fts_count(engine, "sofortzuschlag") == 0
     assert _fts_count(engine, "aufenthaltstitel") == 1
     with engine.connect() as connection:
-        assert connection.execute(text("SELECT count(*) FROM chunks")).scalar() == connection.execute(
-            text("SELECT count(*) FROM chunk_fts")
-        ).scalar()
+        assert (
+            connection.execute(text("SELECT count(*) FROM chunks")).scalar()
+            == connection.execute(text("SELECT count(*) FROM chunk_fts")).scalar()
+        )
 
 
 def test_fehler_beim_einbetten_laesst_den_alten_stand(service, engine, embedder):
@@ -140,7 +143,9 @@ def test_reranker_ordnet_die_kandidaten_neu(engine, embedder):
     reranker = FakeReranker("widerspruch")
     service = SearchService(create_session_factory(engine), embedder, reranker)
     service.index_document(1, make_letter(heading="Heizkosten", paragraph="Die Heizkosten werden monatlich gezahlt."))
-    service.index_document(2, make_letter(heading="Rechtsbehelf", paragraph="Der Widerspruch ist innerhalb eines Monats einzulegen."))
+    service.index_document(
+        2, make_letter(heading="Rechtsbehelf", paragraph="Der Widerspruch ist innerhalb eines Monats einzulegen.")
+    )
     hits = service.search("Heizkosten monatlich", limit=2)
     assert hits[0].upload_id == 2 and hits[0].score == 1.0  # ohne Reranker stünde Upload 1 vorn
     query, texts = reranker.calls[0]
@@ -150,7 +155,9 @@ def test_reranker_ordnet_die_kandidaten_neu(engine, embedder):
 
 def test_ohne_reranker_bleibt_die_reihenfolge(service):
     service.index_document(1, make_letter(heading="Heizkosten", paragraph="Die Heizkosten werden monatlich gezahlt."))
-    service.index_document(2, make_letter(heading="Rechtsbehelf", paragraph="Der Widerspruch ist innerhalb eines Monats einzulegen."))
+    service.index_document(
+        2, make_letter(heading="Rechtsbehelf", paragraph="Der Widerspruch ist innerhalb eines Monats einzulegen.")
+    )
     assert service.search("Heizkosten monatlich", limit=2)[0].upload_id == 1
 
 

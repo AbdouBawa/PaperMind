@@ -69,10 +69,7 @@ export function sortByAttention(fields: ReviewField[]): ReviewField[] {
 
 /** Entscheidung des Nutzers zu einem Feld. */
 export type Decision =
-  | { art: "offen" }
-  | { art: "uebernommen" }
-  | { art: "geaendert"; wert: string }
-  | { art: "verworfen" };
+  { art: "offen" } | { art: "uebernommen" } | { art: "geaendert"; wert: string } | { art: "verworfen" };
 
 export const OPEN: Decision = { art: "offen" };
 

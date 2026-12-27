@@ -51,7 +51,9 @@ def lese_pfad(w: Path, dok: str) -> Path:
 def fragen_datei(w: Path, dok: str) -> Path | None:
     dateien = sorted((w / "fragen" / dok).glob("*.json"))
     if len(dateien) > 1:
-        raise SystemExit(f"Mehrere Fragenkataloge für {dok}: {[d.name for d in dateien]}. Alte nach fragen/_alt/ legen.")
+        raise SystemExit(
+            f"Mehrere Fragenkataloge für {dok}: {[d.name for d in dateien]}. Alte nach fragen/_alt/ legen."
+        )
     return dateien[0] if dateien else None
 
 
@@ -78,16 +80,22 @@ def cmd_pruefen(w: Path, args) -> None:
         daten = json.loads(datei.read_text())
         fehler = kz.pruefe_fragen(daten, seiten)
         arten = [f["art"] for f in daten.get("fragen", [])]
-        print(f"{dok}: {len(arten)} Fragen {dict((a, arten.count(a)) for a in kz.ARTEN if a in arten)}"
-              + ("" if not fehler else f"\n  FEHLER: " + "\n  FEHLER: ".join(fehler)))
+        print(
+            f"{dok}: {len(arten)} Fragen {dict((a, arten.count(a)) for a in kz.ARTEN if a in arten)}"
+            + ("" if not fehler else f"\n  FEHLER: " + "\n  FEHLER: ".join(fehler))
+        )
         ok &= not fehler
     if not ok:
         raise SystemExit(1)
 
 
 def _git() -> str:
-    rev = subprocess.run(["git", "rev-parse", "--short", "HEAD"], cwd=PROJEKT, capture_output=True, text=True).stdout.strip()
-    dirty = subprocess.run(["git", "status", "--porcelain", "backend/app"], cwd=PROJEKT, capture_output=True, text=True).stdout
+    rev = subprocess.run(
+        ["git", "rev-parse", "--short", "HEAD"], cwd=PROJEKT, capture_output=True, text=True
+    ).stdout.strip()
+    dirty = subprocess.run(
+        ["git", "status", "--porcelain", "backend/app"], cwd=PROJEKT, capture_output=True, text=True
+    ).stdout
     return rev + (" (backend/app geändert)" if dirty.strip() else "")
 
 
@@ -128,8 +136,11 @@ def cmd_suchen(w: Path, args) -> None:
         rerank.append((art, suche.SearchService(factory, embedder, reranker)))
 
     upload = {dok: i for i, dok in enumerate(namen, start=1)}
-    konfig = {"git": _git(), "dokumente": {}, "suche": {"rrf_k": suche.RRF_K, "kandidaten": suche.CANDIDATES,
-                                                        "modell": embedder.model_name}}
+    konfig = {
+        "git": _git(),
+        "dokumente": {},
+        "suche": {"rrf_k": suche.RRF_K, "kandidaten": suche.CANDIDATES, "modell": embedder.model_name},
+    }
     texte, fragen = {}, []
     for dok in namen:
         doc = DoclingDocument.load_from_json(lese_pfad(w, dok) / "dokument.json")
@@ -139,11 +150,16 @@ def cmd_suchen(w: Path, args) -> None:
         sek = time.perf_counter() - t
         seiten = len(doc.pages)
         zeiten["indexieren"][dok] = {"chunks": anzahl, "sekunden": round(sek, 1), "je_seite": round(sek / seiten, 2)}
-        print(f"{dok}: {seiten} Seiten, {anzahl} Chunks, indexiert in {sek:.1f} s ({sek / seiten:.2f} s je Seite)", flush=True)
+        print(
+            f"{dok}: {seiten} Seiten, {anzahl} Chunks, indexiert in {sek:.1f} s ({sek / seiten:.2f} s je Seite)",
+            flush=True,
+        )
         datei = fragen_datei(w, dok)
         roh = datei.read_bytes()
         konfig["dokumente"][dok] = {
-            "upload_id": upload[dok], "fragen": datei.name, "fragen_sha256": hashlib.sha256(roh).hexdigest(),
+            "upload_id": upload[dok],
+            "fragen": datei.name,
+            "fragen_sha256": hashlib.sha256(roh).hexdigest(),
             "lesen": json.loads((lese_pfad(w, dok) / "lesen.json").read_text()),
         }
         for f in json.loads(roh)["fragen"]:
@@ -158,42 +174,56 @@ def cmd_suchen(w: Path, args) -> None:
             for bereich in BEREICHE:
                 uid = upload[f["dok"]] if bereich == "dokument" else None
                 hits = service.search(f["frage"], limit=TOP, upload_id=uid)
-                f["ergebnisse"][f"gemischt/{bereich}"] = {"ids": [h.chunk_id for h in hits],
-                                                          "top_score": hits[0].score if hits else None}
+                f["ergebnisse"][f"gemischt/{bereich}"] = {
+                    "ids": [h.chunk_id for h in hits],
+                    "top_score": hits[0].score if hits else None,
+                }
                 ids, blobs = repo.load_vectors(uid)
                 cos = np.frombuffer(b"".join(blobs), dtype=np.float32).reshape(len(ids), -1) @ qv
                 order = np.argsort(-cos)[:TOP]
-                f["ergebnisse"][f"vektor/{bereich}"] = {"ids": [ids[i] for i in order],
-                                                        "top_score": round(float(cos[order[0]]), 4)}
+                f["ergebnisse"][f"vektor/{bereich}"] = {
+                    "ids": [ids[i] for i in order],
+                    "top_score": round(float(cos[order[0]]), 4),
+                }
                 f["ergebnisse"][f"stichwort/{bereich}"] = {
-                    "ids": repo.keyword_search(suche.build_match_query(f["frage"]), TOP, uid), "top_score": None}
+                    "ids": repo.keyword_search(suche.build_match_query(f["frage"]), TOP, uid),
+                    "top_score": None,
+                }
                 for art, dienst in rerank:
                     t1 = time.perf_counter()
                     hits = dienst.search(f["frage"], limit=TOP, upload_id=uid)
                     zeiten["reranker"][art]["sekunden"] += time.perf_counter() - t1
-                    f["ergebnisse"][f"{art}/{bereich}"] = {"ids": [h.chunk_id for h in hits],
-                                                         "top_score": round(hits[0].score, 4) if hits else None}
+                    f["ergebnisse"][f"{art}/{bereich}"] = {
+                        "ids": [h.chunk_id for h in hits],
+                        "top_score": round(hits[0].score, 4) if hits else None,
+                    }
         dok_von = {v: k for k, v in upload.items()}
         from app.db.models import DocumentChunk
         from sqlalchemy import select
 
-        chunks = {c.id: {"dok": dok_von[c.upload_id], "seiten": json.loads(c.pages_json), "text": c.text}
-                  for c in session.scalars(select(DocumentChunk))}
+        chunks = {
+            c.id: {"dok": dok_von[c.upload_id], "seiten": json.loads(c.pages_json), "text": c.text}
+            for c in session.scalars(select(DocumentChunk))
+        }
     sek = time.perf_counter() - t
     for art, z in zeiten["reranker"].items():
         z["je_frage"] = round(z["sekunden"] / (len(fragen) * len(BEREICHE)), 3)
         z["sekunden"] = round(z["sekunden"], 1)
         print(f"{art}: {z['je_frage']} s je Suche ({suche.CANDIDATES} Kandidaten)", flush=True)
     zeiten["suchen"] = {"fragen": len(fragen), "sekunden": round(sek, 1), "je_frage": round(sek / len(fragen), 3)}
-    print(f"{len(fragen)} Fragen × {(len(GRUNDARTEN) + len(rerank)) * len(BEREICHE)} Sucharten in {sek:.1f} s "
-          f"({sek / len(fragen):.2f} s je Frage)", flush=True)
+    print(
+        f"{len(fragen)} Fragen × {(len(GRUNDARTEN) + len(rerank)) * len(BEREICHE)} Sucharten in {sek:.1f} s "
+        f"({sek / len(fragen):.2f} s je Frage)",
+        flush=True,
+    )
     konfig["zeiten"] = zeiten
     engine.dispose()
     for endung in ("", "-wal", "-shm", "-journal"):
         Path(f"{db}{endung}").unlink(missing_ok=True)  # Index mit privaten Texten wieder weg
     (lauf / "konfig.json").write_text(json.dumps(konfig, indent=1, ensure_ascii=False))
-    (lauf / "treffer.json").write_text(json.dumps({"fragen": fragen, "chunks": chunks, "texte": texte},
-                                                  ensure_ascii=False))
+    (lauf / "treffer.json").write_text(
+        json.dumps({"fragen": fragen, "chunks": chunks, "texte": texte}, ensure_ascii=False)
+    )
     print(f"Lauf: {lauf}")
 
 
@@ -238,14 +268,22 @@ def cmd_richter(w: Path, args) -> None:
             bekannt.append({"paar": p["paar"], "enthaelt": cache[h], "grund": "aus Zwischenspeicher"})
             continue
         pakete.setdefault(f["dok"], []).append(
-            {"paar": p["paar"], "frage": f["frage"], "soll_antwort": f["antwort"], "abschnitt": chunks[p["chunk"]]["text"]})
+            {
+                "paar": p["paar"],
+                "frage": f["frage"],
+                "soll_antwort": f["antwort"],
+                "abschnitt": chunks[p["chunk"]]["text"],
+            }
+        )
     for dok, liste in pakete.items():
         (lauf / f"auftrag_{dok}.json").write_text(json.dumps({"paare": liste}, indent=1, ensure_ascii=False))
         zeichen = sum(len(x["abschnitt"]) for x in liste)
         print(f"auftrag_{dok}.json: {len(liste)} Paare, ca. {zeichen // 4000} k Tokens Abschnittstext")
     (lauf / "urteile_zwischenspeicher.json").write_text(json.dumps({"urteile": bekannt}, indent=1))
-    print(f"Gesamt {len(paare)} Paare, davon {len(bekannt)} aus dem Zwischenspeicher. "
-          f"Urteile als urteile_<dok>.json in {lauf} ablegen.")
+    print(
+        f"Gesamt {len(paare)} Paare, davon {len(bekannt)} aus dem Zwischenspeicher. "
+        f"Urteile als urteile_<dok>.json in {lauf} ablegen."
+    )
 
 
 def _paar_hash(f: dict, abschnitt: str) -> str:
@@ -289,62 +327,105 @@ def cmd_bericht(w: Path, args) -> None:
         key = f"{f['dok']}/{f['id']}"
         # Ein Treffer zählt nur im richtigen Dokument: Der Richter kennt das Dokument nicht, und ähnliche Briefe
         # können dieselbe Antwort enthalten.
-        return kz.erster_treffer([urteil[(key, c)] and chunks[c]["dok"] == f["dok"]
-                                  for c in f["ergebnisse"][art]["ids"][:RICHTER_TOP]], RICHTER_TOP)
+        return kz.erster_treffer(
+            [urteil[(key, c)] and chunks[c]["dok"] == f["dok"] for c in f["ergebnisse"][art]["ids"][:RICHTER_TOP]],
+            RICHTER_TOP,
+        )
 
-    z = ["# Bericht Such-Auswertung", "", f"Lauf `{lauf.name}`, Code `{konfig['git']}`, Modell {konfig['suche']['modell']}.",
-         f"{len(mit)} Fragen mit Antwort, {len(ohne)} ohne Antwort, {len(konfig['dokumente'])} Dokumente in einem Index.",
-         "Treffer = Abschnitt aus dem richtigen Dokument, und der Richter sagt, er belegt die Soll-Antwort (nur Top 5 beurteilt).",
-         f"Chunks gesamt {len(chunks)}, davon ohne Seite und Rahmen {ohne_seite}.", "",
-         "## Alle Fragen (Hit@1 | Recall@3 | Recall@5 | MRR@5)", "", "| Suchart | global | nur im eigenen Dokument |",
-         "|---|---|---|"]
+    z = [
+        "# Bericht Such-Auswertung",
+        "",
+        f"Lauf `{lauf.name}`, Code `{konfig['git']}`, Modell {konfig['suche']['modell']}.",
+        f"{len(mit)} Fragen mit Antwort, {len(ohne)} ohne Antwort, {len(konfig['dokumente'])} Dokumente in einem Index.",
+        "Treffer = Abschnitt aus dem richtigen Dokument, und der Richter sagt, er belegt die Soll-Antwort (nur Top 5 beurteilt).",
+        f"Chunks gesamt {len(chunks)}, davon ohne Seite und Rahmen {ohne_seite}.",
+        "",
+        "## Alle Fragen (Hit@1 | Recall@3 | Recall@5 | MRR@5)",
+        "",
+        "| Suchart | global | nur im eigenen Dokument |",
+        "|---|---|---|",
+    ]
     arten = list(dict.fromkeys(k.split("/")[0] for k in daten["fragen"][0]["ergebnisse"]))
     for art in arten:
-        z.append(f"| {art} | {_fmt(kz.kennzahlen([rang(f, art + '/global') for f in mit]))} | "
-                 f"{_fmt(kz.kennzahlen([rang(f, art + '/dokument') for f in mit]))} |")
-    z += ["", "## Gemischt, global: je Dokument und je Fragenart", "", "| Gruppe | Hit@1 | Recall@3 | Recall@5 | MRR@5 | Dokument@1 |",
-          "|---|---|---|---|---|---|"]
+        z.append(
+            f"| {art} | {_fmt(kz.kennzahlen([rang(f, art + '/global') for f in mit]))} | "
+            f"{_fmt(kz.kennzahlen([rang(f, art + '/dokument') for f in mit]))} |"
+        )
+    z += [
+        "",
+        "## Gemischt, global: je Dokument und je Fragenart",
+        "",
+        "| Gruppe | Hit@1 | Recall@3 | Recall@5 | MRR@5 | Dokument@1 |",
+        "|---|---|---|---|---|---|",
+    ]
     gruppen = [(d, [f for f in mit if f["dok"] == d]) for d in konfig["dokumente"]]
     gruppen += [(a, [f for f in mit if f["art"] == a]) for a in kz.ARTEN if a != "ohne_antwort"]
     for name, fs in gruppen:
         if not fs:
             continue
         m = kz.kennzahlen([rang(f, "gemischt/global") for f in fs])
-        d1 = sum(bool(f["ergebnisse"]["gemischt/global"]["ids"]) and
-                 chunks[f["ergebnisse"]["gemischt/global"]["ids"][0]]["dok"] == f["dok"] for f in fs)
-        z.append(f"| {name} | {m['hit1']}/{m['n']} | {m['recall3']}/{m['n']} | {m['recall5']}/{m['n']} | {m['mrr5']:.2f} | {d1}/{m['n']} |")
+        d1 = sum(
+            bool(f["ergebnisse"]["gemischt/global"]["ids"])
+            and chunks[f["ergebnisse"]["gemischt/global"]["ids"][0]]["dok"] == f["dok"]
+            for f in fs
+        )
+        z.append(
+            f"| {name} | {m['hit1']}/{m['n']} | {m['recall3']}/{m['n']} | {m['recall5']}/{m['n']} | {m['mrr5']:.2f} | {d1}/{m['n']} |"
+        )
 
     urteil = mild
     m_mild = kz.kennzahlen([rang(f, "gemischt/global") for f in mit])
     urteil = streng
     kontrollen = [urteile[p["paar"]] for p in paare if p["kontrolle"]]
-    gleich = [(urteil[k]) for k in urteil if kz.beleg_im_text(
-        next(f for f in mit if f"{f['dok']}/{f['id']}" == k[0])["beleg"], chunks[k[1]]["text"])]
-    z += ["", "## Wie verlässlich ist der Richter?", "",
-          f"- Negativprobe (Abschnitt aus einem fremden Dokument): {sum(kontrollen)} von {len(kontrollen)} fälschlich „enthält“.",
-          f"- Abschnitte, in denen der Beleg wörtlich steht: Richter sagt bei {sum(gleich)} von {len(gleich)} „enthält“.",
-          f"- Obergrenze (wörtlicher Beleg zählt immer): gemischt, global {_fmt(m_mild)}. Die echte Zahl liegt zwischen Tabelle und Obergrenze:"
-          " teils war der Richter streng (Tabellenzeile ohne Zeitraum), teils steht derselbe Beleg in mehreren Abschnitten.",
-          "- Die Negativprobe ist leicht (zufälliger Abschnitt aus fremdem Dokument). Falsch-Ja bei ähnlichen Abschnitten ist nicht gemessen.",
-          "- Stichprobe zum Selbstprüfen: `stichprobe.md`.", ""]
+    gleich = [
+        (urteil[k])
+        for k in urteil
+        if kz.beleg_im_text(next(f for f in mit if f"{f['dok']}/{f['id']}" == k[0])["beleg"], chunks[k[1]]["text"])
+    ]
+    z += [
+        "",
+        "## Wie verlässlich ist der Richter?",
+        "",
+        f"- Negativprobe (Abschnitt aus einem fremden Dokument): {sum(kontrollen)} von {len(kontrollen)} fälschlich „enthält“.",
+        f"- Abschnitte, in denen der Beleg wörtlich steht: Richter sagt bei {sum(gleich)} von {len(gleich)} „enthält“.",
+        f"- Obergrenze (wörtlicher Beleg zählt immer): gemischt, global {_fmt(m_mild)}. Die echte Zahl liegt zwischen Tabelle und Obergrenze:"
+        " teils war der Richter streng (Tabellenzeile ohne Zeitraum), teils steht derselbe Beleg in mehreren Abschnitten.",
+        "- Die Negativprobe ist leicht (zufälliger Abschnitt aus fremdem Dokument). Falsch-Ja bei ähnlichen Abschnitten ist nicht gemessen.",
+        "- Stichprobe zum Selbstprüfen: `stichprobe.md`.",
+        "",
+    ]
 
     fehler = [f for f in mit if rang(f, "gemischt/global") is None]
     z += [f"## Verfehlt (gemischt, global, nicht in Top 5): {len(fehler)}", ""]
     for f in fehler:
         im_text = kz.beleg_im_text(f["beleg"], daten["texte"][f["dok"]])
-        grund = "Suchfehler (Beleg steht im gelesenen Text)" if im_text else "Beleg nicht im gelesenen Text (Lesen oder Abschrift)"
+        grund = (
+            "Suchfehler (Beleg steht im gelesenen Text)"
+            if im_text
+            else "Beleg nicht im gelesenen Text (Lesen oder Abschrift)"
+        )
         # Obergrenze für einen Reranker: Steht der Beleg in einem der Kandidaten aus dem richtigen Dokument?
-        kandidat = any(chunks[c]["dok"] == f["dok"] and kz.beleg_im_text(f["beleg"], chunks[c]["text"])
-                       for c in f["ergebnisse"]["gemischt/global"]["ids"])
-        z.append(f"- [{f['dok']}/{f['art']}] {f['frage']} → {grund}; Beleg unter den {TOP} Kandidaten: {'ja' if kandidat else 'nein'}")
+        kandidat = any(
+            chunks[c]["dok"] == f["dok"] and kz.beleg_im_text(f["beleg"], chunks[c]["text"])
+            for c in f["ergebnisse"]["gemischt/global"]["ids"]
+        )
+        z.append(
+            f"- [{f['dok']}/{f['art']}] {f['frage']} → {grund}; Beleg unter den {TOP} Kandidaten: {'ja' if kandidat else 'nein'}"
+        )
 
     rerank_arten = [a for a in arten if a.startswith("rerank-")]
     if rerank_arten:
-        z += ["", "## Reranker gegen gemischt (je Frage, global, Rang des ersten Treffers in den Top 5)", "",
-              "| Reranker | Gruppe | besser | schlechter | gleich |", "|---|---|---|---|---|"]
+        z += [
+            "",
+            "## Reranker gegen gemischt (je Frage, global, Rang des ersten Treffers in den Top 5)",
+            "",
+            "| Reranker | Gruppe | besser | schlechter | gleich |",
+            "|---|---|---|---|---|",
+        ]
         for art in rerank_arten:
             for name, fs in [("alle", mit), ("alltag", [f for f in mit if f["art"] == "alltag"])] + [
-                    (d, [f for f in mit if f["dok"] == d]) for d in konfig["dokumente"]]:
+                (d, [f for f in mit if f["dok"] == d]) for d in konfig["dokumente"]
+            ]:
                 b = sch = g = 0
                 for f in fs:
                     alt, neu = rang(f, "gemischt/global"), rang(f, art + "/global")
@@ -359,35 +440,61 @@ def cmd_bericht(w: Path, args) -> None:
 
     rerank_arten = [a for a in arten if a.startswith("rerank-")]
 
-    z += ["", "## Fragen ohne Antwort: trennt der Score sie ab?", "",
-          f"- Kosinus des besten Vektortreffers, ohne Antwort: {stat([f['ergebnisse']['vektor/global']['top_score'] for f in ohne])}",
-          f"- dasselbe, mit Antwort: {stat([f['ergebnisse']['vektor/global']['top_score'] for f in mit])}",
-          *[f"- {a}, bester Score ohne Antwort: {stat([f['ergebnisse'][a + '/global']['top_score'] for f in ohne])}; "
-            f"mit Antwort: {stat([f['ergebnisse'][a + '/global']['top_score'] for f in mit])}" for a in rerank_arten], "",
-          "## Zeiten", ""]
+    z += [
+        "",
+        "## Fragen ohne Antwort: trennt der Score sie ab?",
+        "",
+        f"- Kosinus des besten Vektortreffers, ohne Antwort: {stat([f['ergebnisse']['vektor/global']['top_score'] for f in ohne])}",
+        f"- dasselbe, mit Antwort: {stat([f['ergebnisse']['vektor/global']['top_score'] for f in mit])}",
+        *[
+            f"- {a}, bester Score ohne Antwort: {stat([f['ergebnisse'][a + '/global']['top_score'] for f in ohne])}; "
+            f"mit Antwort: {stat([f['ergebnisse'][a + '/global']['top_score'] for f in mit])}"
+            for a in rerank_arten
+        ],
+        "",
+        "## Zeiten",
+        "",
+    ]
     for dok, d in konfig["dokumente"].items():
         le, ix = d["lesen"], konfig["zeiten"]["indexieren"][dok]
-        z.append(f"- {dok}: Lesen {le['seiten']} Seiten in {le['sekunden']} s ({le['je_seite']} s je Seite, {le['parallel']} parallel), "
-                 f"{ix['chunks']} Chunks, Indexieren {ix['sekunden']} s, ohne Position {le['ohne_position']} Textstücke")
+        z.append(
+            f"- {dok}: Lesen {le['seiten']} Seiten in {le['sekunden']} s ({le['je_seite']} s je Seite, {le['parallel']} parallel), "
+            f"{ix['chunks']} Chunks, Indexieren {ix['sekunden']} s, ohne Position {le['ohne_position']} Textstücke"
+        )
     for art, rz in konfig["zeiten"].get("reranker", {}).items():
-        z.append(f"- {art}: laden {rz['laden_s']} s, {rz['je_frage']} s je Suche (Neuordnen von {TOP} Kandidaten inklusive)")
+        z.append(
+            f"- {art}: laden {rz['laden_s']} s, {rz['je_frage']} s je Suche (Neuordnen von {TOP} Kandidaten inklusive)"
+        )
     s = konfig["zeiten"]["suchen"]
-    z.append(f"- Suchen: {s['fragen']} Fragen in {s['sekunden']} s ({s['je_frage']} s je Frage, alle 6 Sucharten), BGE-M3 laden {konfig['zeiten']['modell_laden_s']} s")
+    z.append(
+        f"- Suchen: {s['fragen']} Fragen in {s['sekunden']} s ({s['je_frage']} s je Frage, alle 6 Sucharten), BGE-M3 laden {konfig['zeiten']['modell_laden_s']} s"
+    )
     (lauf / "bericht.md").write_text("\n".join(z) + "\n")
 
     # Stichprobe: 10 Ja-Urteile und 10 Nein-Urteile auf Rang 1 verfehlter Fragen (dort irrt ein Richter am ehesten)
     rnd = random.Random(7)
     paar_von = {(p["frage"], p["chunk"]): p for p in paare if not p["kontrolle"]}
     ja = [p for p in paar_von.values() if urteile[p["paar"]]]
-    nein = [paar_von[(f"{f['dok']}/{f['id']}", f["ergebnisse"]["gemischt/global"]["ids"][0])]
-            for f in fehler if f["ergebnisse"]["gemischt/global"]["ids"]]
+    nein = [
+        paar_von[(f"{f['dok']}/{f['id']}", f["ergebnisse"]["gemischt/global"]["ids"][0])]
+        for f in fehler
+        if f["ergebnisse"]["gemischt/global"]["ids"]
+    ]
     probe = rnd.sample(ja, min(10, len(ja))) + nein[:10]
     fragen = {f"{f['dok']}/{f['id']}": f for f in daten["fragen"]}
     s = ["# Stichprobe Richter-Urteile (zum Gegenprüfen)", ""]
     for p in probe:
         f = fragen[p["frage"]]
-        s += [f"## {p['paar']}: {'enthält' if urteile[p['paar']] else 'enthält nicht'}", f"Frage: {f['frage']}",
-              f"Soll: {f['antwort']}", "", "```", chunks[p["chunk"]]["text"][:600], "```", ""]
+        s += [
+            f"## {p['paar']}: {'enthält' if urteile[p['paar']] else 'enthält nicht'}",
+            f"Frage: {f['frage']}",
+            f"Soll: {f['antwort']}",
+            "",
+            "```",
+            chunks[p["chunk"]]["text"][:600],
+            "```",
+            "",
+        ]
     (lauf / "stichprobe.md").write_text("\n".join(s))
     cache = _cache_laden(w)
     for p in paare:
@@ -409,8 +516,14 @@ def main() -> None:
     args = parser.parse_args()
     if PROJEKT in args.wurzel.resolve().parents:
         raise SystemExit("Die Wurzel darf nicht im Projekt liegen (private Daten).")
-    {"vorbereiten": cmd_vorbereiten, "lesen": cmd_lesen, "pruefen": cmd_pruefen, "suchen": cmd_suchen,
-     "richter": cmd_richter, "bericht": cmd_bericht}[args.schritt](args.wurzel, args)
+    {
+        "vorbereiten": cmd_vorbereiten,
+        "lesen": cmd_lesen,
+        "pruefen": cmd_pruefen,
+        "suchen": cmd_suchen,
+        "richter": cmd_richter,
+        "bericht": cmd_bericht,
+    }[args.schritt](args.wurzel, args)
 
 
 if __name__ == "__main__":

@@ -117,10 +117,16 @@ class Reader:
         layer_text = ""
         if path.suffix.lower() == ".pdf":
             layer_doc = self.layer.convert(path).document
-            layer_text = layer_doc.export_to_text() if hasattr(layer_doc, "export_to_text") else layer_doc.export_to_markdown()
+            layer_text = (
+                layer_doc.export_to_text() if hasattr(layer_doc, "export_to_text") else layer_doc.export_to_markdown()
+            )
         (folder / f"{name}.schicht.txt").write_text(layer_text, encoding="utf-8")
 
-        info = {"sekunden_A": round(seconds, 1), "seiten": page_count(path), "hat_textschicht": len(layer_text.strip()) > 20}
+        info = {
+            "sekunden_A": round(seconds, 1),
+            "seiten": page_count(path),
+            "hat_textschicht": len(layer_text.strip()) > 20,
+        }
         zeit_file.write_text(json.dumps(info))
         return info
 

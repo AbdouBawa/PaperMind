@@ -49,8 +49,12 @@ class UploadRepository:
 
     def create_from_paperless(self, *, filename: str, chosen_type: str, paperless_doc_id: int) -> Upload:
         """Eintrag für ein Dokument, das schon in Paperless liegt (nicht über PaperMind hochgeladen)."""
-        upload = Upload(filename=filename, chosen_type=chosen_type, paperless_doc_id=paperless_doc_id,
-                        status=UploadStatus.DONE.value)
+        upload = Upload(
+            filename=filename,
+            chosen_type=chosen_type,
+            paperless_doc_id=paperless_doc_id,
+            status=UploadStatus.DONE.value,
+        )
         self._session.add(upload)
         self._session.commit()
         return upload
@@ -85,11 +89,7 @@ class UploadRepository:
         return self._session.scalar(query) or 0
 
     def count_open(self) -> int:
-        query = (
-            select(func.count())
-            .select_from(Upload)
-            .where(Upload.status == UploadStatus.PROCESSING.value)
-        )
+        query = select(func.count()).select_from(Upload).where(Upload.status == UploadStatus.PROCESSING.value)
         return self._session.scalar(query) or 0
 
 
@@ -140,9 +140,7 @@ class TaskRepository:
         return self._count(Task.status == TaskStatus.OPEN.value)
 
     def count_open_due_before(self, day: date) -> int:
-        return self._count(
-            Task.status == TaskStatus.OPEN.value, Task.due_date.is_not(None), Task.due_date < day
-        )
+        return self._count(Task.status == TaskStatus.OPEN.value, Task.due_date.is_not(None), Task.due_date < day)
 
     def count_open_due_between(self, first_day: date, last_day: date) -> int:
         """Offene Aufgaben mit Fälligkeit von ``first_day`` bis einschließlich ``last_day``."""
@@ -296,9 +294,11 @@ class ReadStateRepository:
 
     def unfinished(self) -> list[int]:
         """Uploads, deren Lesen beim letzten Beenden noch wartete oder lief."""
-        query = select(ReadState.upload_id).where(
-            ReadState.status.in_([ReadStatus.WAITING.value, ReadStatus.READING.value])
-        ).order_by(ReadState.upload_id)
+        query = (
+            select(ReadState.upload_id)
+            .where(ReadState.status.in_([ReadStatus.WAITING.value, ReadStatus.READING.value]))
+            .order_by(ReadState.upload_id)
+        )
         return list(self._session.scalars(query))
 
 
@@ -319,7 +319,9 @@ class ExtractionRepository:
 
     def fail_running(self, error_text: str) -> int:
         """Setzt alle laufenden Auswertungen auf Fehler (nach einem Neustart läuft keine mehr)."""
-        rows = list(self._session.scalars(select(Extraction).where(Extraction.status == ExtractionStatus.RUNNING.value)))
+        rows = list(
+            self._session.scalars(select(Extraction).where(Extraction.status == ExtractionStatus.RUNNING.value))
+        )
         for row in rows:
             row.status = ExtractionStatus.FAILED.value
             row.error_text = error_text

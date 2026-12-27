@@ -20,7 +20,6 @@ import { type Decision, OPEN, type ReviewDocument, ampelFor, sortByAttention } f
 
 type Decisions = Record<string, Record<string, Decision>>;
 
-
 /** Antwort des Backends in das Datenmodell der Prüfansicht übersetzen. */
 export function toReviewDocument(item: ReviewItem): ReviewDocument {
   return {
@@ -66,12 +65,21 @@ export function ReviewPage() {
   if (review.isPending) return <LoadingState label="Lädt die erkannten Angaben" />;
   // Scheitert nur ein späteres Neuladen, bleiben Liste und Entscheidungen stehen (sonst gingen sie verloren)
   if (review.isError && !review.data) {
-    return <ErrorState error={review.error} title="Die Prüfliste konnte nicht geladen werden" onRetry={() => review.refetch()} />;
+    return (
+      <ErrorState
+        error={review.error}
+        title="Die Prüfliste konnte nicht geladen werden"
+        onRetry={() => review.refetch()}
+      />
+    );
   }
   if (review.data.length === 0) {
     return (
       <>
-        <PageHeader title="Zu prüfen (0)" description="Erkannte Angaben kontrollieren, bevor sie ins Archiv geschrieben werden." />
+        <PageHeader
+          title="Zu prüfen (0)"
+          description="Erkannte Angaben kontrollieren, bevor sie ins Archiv geschrieben werden."
+        />
         {busyNote}
         <EmptyState title="Noch nichts zu prüfen">
           Nach dem Hochladen liest die App das Dokument und erkennt Typ, Absender, Datum, Beträge und Fristen. Fertige
@@ -164,8 +172,8 @@ function ReviewQueue({ queue, note }: { queue: ReviewDocument[]; note: ReactNode
 
       {note}
       <p role="note" className="text-[0.9rem] text-muted">
-        Von der KI erkannt{current.modell ? ` (${current.modell})` : ""}. Entscheidungen werden noch nicht gespeichert und
-        ändern nichts in Paperless.
+        Von der KI erkannt{current.modell ? ` (${current.modell})` : ""}. Entscheidungen werden noch nicht gespeichert
+        und ändern nichts in Paperless.
         {current.gekuerzt && " Das Dokument war lang, die KI hat nur den Anfang gesehen."}
       </p>
 
@@ -206,7 +214,10 @@ function ReviewQueue({ queue, note }: { queue: ReviewDocument[]; note: ReactNode
           <details className="group mt-4">
             <summary className="flex cursor-pointer list-none items-center justify-between gap-3 border-b border-line py-2.5">
               <span className="flex items-center gap-2 font-medium">
-                <ChevronRight className="h-4 w-4 text-faint transition-transform duration-150 group-open:rotate-90" aria-hidden="true" />
+                <ChevronRight
+                  className="h-4 w-4 text-faint transition-transform duration-150 group-open:rotate-90"
+                  aria-hidden="true"
+                />
                 Sichere Felder <span className="num text-muted">({safe.length})</span>
               </span>
               <span className="text-[0.867rem] text-muted">
@@ -231,7 +242,8 @@ function ReviewQueue({ queue, note }: { queue: ReviewDocument[]; note: ReactNode
 
           <p className="mt-5 text-[0.875rem] text-muted">
             Tastatur: <kbd className="rounded bg-raised px-1 font-sans">Tab</kbd> springt zum nächsten unsicheren Feld,{" "}
-            <kbd className="rounded bg-raised px-1 font-sans">Enter</kbd> übernimmt, <kbd className="rounded bg-raised px-1 font-sans">E</kbd> ändert,{" "}
+            <kbd className="rounded bg-raised px-1 font-sans">Enter</kbd> übernimmt,{" "}
+            <kbd className="rounded bg-raised px-1 font-sans">E</kbd> ändert,{" "}
             <kbd className="rounded bg-raised px-1 font-sans">Entf</kbd> verwirft.
           </p>
         </section>
@@ -240,11 +252,16 @@ function ReviewQueue({ queue, note }: { queue: ReviewDocument[]; note: ReactNode
       <section className="mt-14" aria-label="Erkannte Fristen">
         <SectionTitle>Erkannte Fristen</SectionTitle>
         <ul className="border-t border-line">
-          {current.fristen.length === 0 && <li className="border-b border-line py-3 text-muted">Keine Fristen erkannt.</li>}
+          {current.fristen.length === 0 && (
+            <li className="border-b border-line py-3 text-muted">Keine Fristen erkannt.</li>
+          )}
           {current.fristen.map((deadline) => {
             const urgency = dueUrgency(deadline.faellig_am);
             return (
-              <li key={deadline.key} className="flex flex-wrap items-center justify-between gap-3 border-b border-line py-3">
+              <li
+                key={deadline.key}
+                className="flex flex-wrap items-center justify-between gap-3 border-b border-line py-3"
+              >
                 <div className="min-w-0">
                   <p>{deadline.beschreibung}</p>
                   <p className="mt-0.5 text-[0.867rem]">
@@ -264,7 +281,9 @@ function ReviewQueue({ queue, note }: { queue: ReviewDocument[]; note: ReactNode
                 <Button
                   size="sm"
                   disabled={!deadline.faellig_am}
-                  onClick={() => setCalendarNote(`„${deadline.beschreibung}“: Der Kalender-Export (.ics) kommt in Meilenstein 3.`)}
+                  onClick={() =>
+                    setCalendarNote(`„${deadline.beschreibung}“: Der Kalender-Export (.ics) kommt in Meilenstein 3.`)
+                  }
                 >
                   <CalendarPlus className="h-3.5 w-3.5" aria-hidden="true" />
                   In Kalender
@@ -284,7 +303,11 @@ function ReviewQueue({ queue, note }: { queue: ReviewDocument[]; note: ReactNode
 /** Das echte Dokument aus Paperless (über das eigene Backend), wie in der Detailansicht. */
 function OriginalPreview({ document }: { document: ReviewDocument }) {
   if (document.paperlessDocId === null) {
-    return <p className="border border-line bg-surface p-6 text-muted">Paperless importiert das Dokument noch. Die Vorschau folgt.</p>;
+    return (
+      <p className="border border-line bg-surface p-6 text-muted">
+        Paperless importiert das Dokument noch. Die Vorschau folgt.
+      </p>
+    );
   }
   const url = documentFileUrl(document.paperlessDocId);
   return (

@@ -25,9 +25,7 @@ router = APIRouter(tags=["Dokumente"])
 LIST_FIELDS = "id,title,document_type,correspondent,created,added,mime_type,page_count,original_file_name"
 
 
-async def _to_out(
-    raw: dict[str, Any], registry: DocumentTypeRegistry, correspondents: dict[int, str]
-) -> DocumentOut:
+async def _to_out(raw: dict[str, Any], registry: DocumentTypeRegistry, correspondents: dict[int, str]) -> DocumentOut:
     return DocumentOut(
         id=raw["id"],
         title=raw.get("title") or "(ohne Titel)",
@@ -171,9 +169,7 @@ async def _proxy_file(
     """Reicht eine Datei aus Paperless stückweise an den Browser durch."""
     stack = AsyncExitStack()
     try:
-        upstream = await stack.enter_async_context(
-            paperless.stream_document_file(document_id, kind, original=original)
-        )
+        upstream = await stack.enter_async_context(paperless.stream_document_file(document_id, kind, original=original))
     except NotFoundError:
         raise NotFoundError(f"Dokument {document_id} gibt es nicht.") from None
 

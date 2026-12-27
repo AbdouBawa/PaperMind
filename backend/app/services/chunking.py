@@ -22,9 +22,7 @@ if TYPE_CHECKING:
 
 # Heuristik für Behördenbriefe: Zeilen des Kontaktblocks am Seitenende, die das Lesemodell
 # nicht als Fußzeile erkannt hat. Für andere Absender greift sie nicht, dann entsteht eben kein Kontakt-Chunk.
-FOOTER_PATTERN = re.compile(
-    r"^(Dienstgebäude|Öffnungszeiten|Telefon \+|Bankverbindung|Wir sind auf vielen Wegen)"
-)
+FOOTER_PATTERN = re.compile(r"^(Dienstgebäude|Öffnungszeiten|Telefon \+|Bankverbindung|Wir sind auf vielen Wegen)")
 CONTACT_HEADING = "Kontakt"
 
 

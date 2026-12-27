@@ -42,8 +42,14 @@ def make_letter(*, heading: str, paragraph: str, with_footer: bool = True, pages
     doc.add_heading(heading, level=1, prov=prov(1, 100, 100, 900, 160))
     doc.add_text(DocItemLabel.TEXT, paragraph, prov=prov(1, 100, 200, 900, 400))
     cells = [
-        TableCell(text=t, start_row_offset_idx=r, end_row_offset_idx=r + 1,
-                  start_col_offset_idx=c, end_col_offset_idx=c + 1, column_header=(r == 0))
+        TableCell(
+            text=t,
+            start_row_offset_idx=r,
+            end_row_offset_idx=r + 1,
+            start_col_offset_idx=c,
+            end_col_offset_idx=c + 1,
+            column_header=(r == 0),
+        )
         for r, row in enumerate([["Posten", "Betrag"], ["Regelbedarf", "563,00"]])
         for c, t in enumerate(row)
     ]

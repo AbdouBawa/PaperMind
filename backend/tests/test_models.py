@@ -42,8 +42,13 @@ def manager():
 @pytest.fixture
 def models_client(settings, paperless_mock, manager):
     paperless_mock.get("/api/document_types/").respond(200, json=existing_types_payload())
-    app = create_app(settings, embedder=FakeEmbedder(), chat_model=FakeChatModel(),
-                     extraction_model=FakeJsonModel(), model_manager=manager)
+    app = create_app(
+        settings,
+        embedder=FakeEmbedder(),
+        chat_model=FakeChatModel(),
+        extraction_model=FakeJsonModel(),
+        model_manager=manager,
+    )
     with TestClient(app) as test_client:
         yield test_client
 
@@ -103,13 +108,15 @@ def test_lm_studio_down_gives_503(models_client, manager):
 
 
 BASE = "http://lm:1234/api/v1/models"
-ENTRIES = {"models": [
-    {"key": "chat", "type": "llm", "loaded_instances": [{"id": "chat"}]},
-    {"key": "anderes", "type": "llm", "loaded_instances": []},
-    {"key": "leser", "type": "llm", "loaded_instances": [{"id": "leser"}]},
-    {"key": "lightonocr-3-4b", "type": "llm", "loaded_instances": []},
-    {"key": "embed", "type": "embedding", "loaded_instances": [{"id": "embed"}]},
-]}
+ENTRIES = {
+    "models": [
+        {"key": "chat", "type": "llm", "loaded_instances": [{"id": "chat"}]},
+        {"key": "anderes", "type": "llm", "loaded_instances": []},
+        {"key": "leser", "type": "llm", "loaded_instances": [{"id": "leser"}]},
+        {"key": "lightonocr-3-4b", "type": "llm", "loaded_instances": []},
+        {"key": "embed", "type": "embedding", "loaded_instances": [{"id": "embed"}]},
+    ]
+}
 
 
 @respx.mock
@@ -165,6 +172,7 @@ def test_lm_studio_unexpected_list_is_503():
 
 
 # --- Auswerfen nach Leerlauf -------------------------------------------------------------------------------------
+
 
 def test_idle_watcher_ejects_after_idle_and_not_before(models_client, manager):
     from app.services.model_idle import ModelIdleWatcher

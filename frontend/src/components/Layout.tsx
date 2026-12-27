@@ -29,7 +29,9 @@ const NAV_ITEMS: NavItem[] = [
 
 /** Kartenfarbe der aktuellen Seite. Unterseiten gehören zu ihrem Reiter, unbekannte Seiten bekommen Mint. */
 function toneFor(pathname: string): string {
-  const match = NAV_ITEMS.find(({ to }) => (to === "/" ? pathname === "/" : pathname === to || pathname.startsWith(`${to}/`)));
+  const match = NAV_ITEMS.find(({ to }) =>
+    to === "/" ? pathname === "/" : pathname === to || pathname.startsWith(`${to}/`),
+  );
   return match?.tone ?? "tone-mint";
 }
 
@@ -76,7 +78,7 @@ function TopTabs() {
           key={to}
           to={to}
           end={to === "/"}
-         
+
           className={({ isActive }) =>
             cn(
               "flex items-center rounded-t-[10px] px-[22px] text-[0.9375rem] text-tab-ink transition-[height,filter] duration-300 ease-(--pm-spring)",
@@ -105,7 +107,7 @@ function BottomBar() {
           key={to}
           to={to}
           end={to === "/"}
-         
+
           className={({ isActive }) =>
             cn(
               "flex min-w-0 flex-col items-center justify-center gap-0.5 rounded-t-[10px] px-0.5 text-[0.75rem] text-tab-ink transition-[height] duration-300 ease-(--pm-spring)",

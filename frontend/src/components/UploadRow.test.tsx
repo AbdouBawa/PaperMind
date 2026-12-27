@@ -43,7 +43,10 @@ describe("Upload-Zeile", () => {
     setup(makeItem({ documentType: null }));
 
     expect(screen.getByText("Bitte einen Typ wählen.")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Typ für rechnung.pdf: nicht gewählt" })).toHaveAttribute("aria-invalid", "true");
+    expect(screen.getByRole("button", { name: "Typ für rechnung.pdf: nicht gewählt" })).toHaveAttribute(
+      "aria-invalid",
+      "true",
+    );
   });
 
   it("meldet die Typ-Auswahl mit dem Schlüssel der Datei", async () => {
@@ -85,7 +88,9 @@ describe("Upload-Zeile", () => {
   });
 
   it("zeigt im Fehlerfall die Meldung und bietet „Erneut versuchen“ an", async () => {
-    const { user, onRetry } = setup(makeItem({ phase: "fehler", error: "Paperless ist nicht erreichbar. Läuft der Dienst?" }));
+    const { user, onRetry } = setup(
+      makeItem({ phase: "fehler", error: "Paperless ist nicht erreichbar. Läuft der Dienst?" }),
+    );
 
     expect(screen.getByText("Paperless ist nicht erreichbar. Läuft der Dienst?")).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Erneut versuchen" }));

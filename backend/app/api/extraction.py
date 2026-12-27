@@ -45,7 +45,9 @@ def run_extraction(
         raise ValidationError("Paperless hat den Import abgelehnt, darum wird nicht ausgewertet.")
     row = service.run(upload_id, raise_errors=True)
     if row is None:
-        raise ValidationError("Paperless hat den Import während der Auswertung abgelehnt, das Ergebnis wurde verworfen.")
+        raise ValidationError(
+            "Paperless hat den Import während der Auswertung abgelehnt, das Ergebnis wurde verworfen."
+        )
     return extraction_out(upload, row)
 
 

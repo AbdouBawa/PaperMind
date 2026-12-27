@@ -54,6 +54,7 @@ def falten(text: str) -> str:
 
 # ---------- Dokument vorbereiten ----------
 
+
 def bereinigen(doc: DoclingDocument) -> int:
     """Nicht erkannte Fußzeilen zu page_footer im Furniture-Layer machen. Gibt die Anzahl zurück."""
     n = 0
@@ -94,24 +95,36 @@ def rahmen_von(items, doc: DoclingDocument) -> dict[int, list[list[float]]]:
         for p in it.prov:
             groesse = doc.pages[p.page_no].size
             b = p.bbox.to_top_left_origin(page_height=groesse.height)
-            box = (round(b.l / groesse.width, 4), round(b.t / groesse.height, 4),
-                   round(b.r / groesse.width, 4), round(b.b / groesse.height, 4))
+            box = (
+                round(b.l / groesse.width, 4),
+                round(b.t / groesse.height, 4),
+                round(b.r / groesse.width, 4),
+                round(b.b / groesse.height, 4),
+            )
             out.setdefault(p.page_no, set()).add(box)
     return {s: [list(b) for b in sorted(v)] for s, v in sorted(out.items())}
 
 
-def chunks_bauen(doc: DoclingDocument, tokenizer, max_tokens: int, markdown_tabellen: bool,
-                 mit_kontext: bool) -> list[Chunk]:
+def chunks_bauen(
+    doc: DoclingDocument, tokenizer, max_tokens: int, markdown_tabellen: bool, mit_kontext: bool
+) -> list[Chunk]:
     tok = HuggingFaceTokenizer(tokenizer=tokenizer, max_tokens=max_tokens)
-    chunker = HybridChunker(tokenizer=tok, merge_peers=True,
-                            serializer_provider=OhneBilder(markdown_tabellen))
+    chunker = HybridChunker(tokenizer=tok, merge_peers=True, serializer_provider=OhneBilder(markdown_tabellen))
     res: list[Chunk] = []
     for c in chunker.chunk(doc):
         if not c.text.strip():
             continue
         rahmen = rahmen_von(c.meta.doc_items, doc)
-        res.append(Chunk(len(res), c.text, chunker.contextualize(c) if mit_kontext else c.text,
-                         list(c.meta.headings or []), sorted(rahmen), rahmen))
+        res.append(
+            Chunk(
+                len(res),
+                c.text,
+                chunker.contextualize(c) if mit_kontext else c.text,
+                list(c.meta.headings or []),
+                sorted(rahmen),
+                rahmen,
+            )
+        )
     # Kontakt-Chunks: je Seite die Fußzeilen (Adresse, Telefon, Öffnungszeiten, Bank)
     je_seite: dict[int, list] = {}
     for t in doc.texts:
@@ -120,12 +133,22 @@ def chunks_bauen(doc: DoclingDocument, tokenizer, max_tokens: int, markdown_tabe
     for seite, items in sorted(je_seite.items()):
         text = "\n".join(t.text for t in items)
         rahmen = rahmen_von(items, doc)
-        res.append(Chunk(len(res), text, "Kontakt\n" + text if mit_kontext else text, ["Kontakt"],
-                         sorted(rahmen), rahmen, kontakt=True))
+        res.append(
+            Chunk(
+                len(res),
+                text,
+                "Kontakt\n" + text if mit_kontext else text,
+                ["Kontakt"],
+                sorted(rahmen),
+                rahmen,
+                kontakt=True,
+            )
+        )
     return res
 
 
 # ---------- Suche ----------
+
 
 def fts_anfrage(frage: str, trigram: bool) -> str:
     woerter = [w.strip(".,?-") for w in re.findall(r"[\wäöüÄÖÜß§./,-]+", frage.casefold())]
@@ -163,12 +186,14 @@ def rrf(*listen: list[int]) -> list[int]:
 
 # ---------- Bewertung ----------
 
+
 def ist_richtig(chunk: Chunk, frage: dict) -> bool:
     return bool(set(chunk.seiten) & set(frage["seiten"])) and falten(frage["anker"]) in falten(chunk.text)
 
 
-def bewerten(rangliste: dict[int, list[int]], chunks: list[Chunk], fragen: list[dict],
-             seiten_dok: dict[str, str]) -> dict:
+def bewerten(
+    rangliste: dict[int, list[int]], chunks: list[Chunk], fragen: list[dict], seiten_dok: dict[str, str]
+) -> dict:
     mit = [f for f in fragen if f["seiten"]]
     h1 = h3 = mrr = dok1 = 0.0
     for f in mit:
@@ -182,11 +207,19 @@ def bewerten(rangliste: dict[int, list[int]], chunks: list[Chunk], fragen: list[
         if liste and {seiten_dok[str(s)] for s in chunks[liste[0]].seiten} & soll_dok:
             dok1 += 1
     n = len(mit)
-    return {"hit1": h1 / n, "recall3": h3 / n, "mrr": mrr / n, "dok1": dok1 / n, "n": n,
-            "hit1_roh": int(h1), "recall3_roh": int(h3)}
+    return {
+        "hit1": h1 / n,
+        "recall3": h3 / n,
+        "mrr": mrr / n,
+        "dok1": dok1 / n,
+        "n": n,
+        "hit1_roh": int(h1),
+        "recall3_roh": int(h3),
+    }
 
 
 # ---------- HTML ----------
+
 
 def html_bauen(pfad: Path, ergebnisse: list[dict], beste: dict, fragen: list[dict], bilder: list[Path]) -> None:
     chunks: list[Chunk] = beste["chunks"]
@@ -197,16 +230,20 @@ def html_bauen(pfad: Path, ergebnisse: list[dict], beste: dict, fragen: list[dic
     .seite{position:relative;width:260px;flex:none}.seite img{width:100%;display:block;border:1px solid #ccc}
     .box{position:absolute;border:2px solid #e8590c;background:rgba(232,89,12,.12)}pre{white-space:pre-wrap;margin:0;font-size:12px}
     .meta{color:#666;font-size:12px}details{margin:6px 0}"""
-    h = [f"<!DOCTYPE html><html lang='de'><meta charset='utf-8'><title>Such-Prototyp</title><style>{css}</style><body>",
-         "<h1>Such-Prototyp: Chunks und Suche (10 Seiten, nur OCR, kein Gemma)</h1>",
-         "<h2>Varianten</h2><table><tr><th>Variante</th><th>Chunks</th><th>Tokens Median</th><th>Embedding s</th>"
-         "<th>Suche</th><th>Hit@1</th><th>Recall@3</th><th>MRR</th><th>Dokument@1</th></tr>"]
+    h = [
+        f"<!DOCTYPE html><html lang='de'><meta charset='utf-8'><title>Such-Prototyp</title><style>{css}</style><body>",
+        "<h1>Such-Prototyp: Chunks und Suche (10 Seiten, nur OCR, kein Gemma)</h1>",
+        "<h2>Varianten</h2><table><tr><th>Variante</th><th>Chunks</th><th>Tokens Median</th><th>Embedding s</th>"
+        "<th>Suche</th><th>Hit@1</th><th>Recall@3</th><th>MRR</th><th>Dokument@1</th></tr>",
+    ]
     for e in ergebnisse:
         for suche, m in e["metriken"].items():
             fett = " style='background:#fff4e5'" if e is beste and suche == beste["beste_suche"] else ""
-            h.append(f"<tr{fett}><td>{html.escape(e['name'])}</td><td>{len(e['chunks'])}</td><td>{e['tok_median']}</td>"
-                     f"<td>{e['zeit_emb']:.1f}</td><td>{suche}</td><td>{m['hit1_roh']}/{m['n']}</td>"
-                     f"<td>{m['recall3_roh']}/{m['n']}</td><td>{m['mrr']:.2f}</td><td>{m['dok1']:.2f}</td></tr>")
+            h.append(
+                f"<tr{fett}><td>{html.escape(e['name'])}</td><td>{len(e['chunks'])}</td><td>{e['tok_median']}</td>"
+                f"<td>{e['zeit_emb']:.1f}</td><td>{suche}</td><td>{m['hit1_roh']}/{m['n']}</td>"
+                f"<td>{m['recall3_roh']}/{m['n']}</td><td>{m['mrr']:.2f}</td><td>{m['dok1']:.2f}</td></tr>"
+            )
     h.append("</table>")
     h.append(f"<h2>Fragen, beste Variante: {html.escape(beste['name'])}, Suche {beste['beste_suche']}</h2>")
     for f in fragen:
@@ -226,16 +263,22 @@ def html_bauen(pfad: Path, ergebnisse: list[dict], beste: dict, fragen: list[dic
         h.append("<div class='chunk'>")
         for s in c.seiten[:2]:
             bild = bilder[s - 1].as_uri() if s - 1 < len(bilder) else ""
-            boxen = "".join(f"<div class='box' style='left:{b[0]*100:.2f}%;top:{b[1]*100:.2f}%;"
-                            f"width:{(b[2]-b[0])*100:.2f}%;height:{(b[3]-b[1])*100:.2f}%'></div>" for b in c.rahmen[s])
+            boxen = "".join(
+                f"<div class='box' style='left:{b[0] * 100:.2f}%;top:{b[1] * 100:.2f}%;"
+                f"width:{(b[2] - b[0]) * 100:.2f}%;height:{(b[3] - b[1]) * 100:.2f}%'></div>"
+                for b in c.rahmen[s]
+            )
             h.append(f"<div class='seite'><img src='{bild}'>{boxen}<div class='meta'>Seite {s}</div></div>")
-        h.append(f"<div><div class='meta'>#{c.nr} · Seiten {c.seiten} · Überschriften: "
-                 f"{html.escape(' › '.join(c.ueberschriften) or '–')}</div><pre>{html.escape(c.text)}</pre></div></div>")
+        h.append(
+            f"<div><div class='meta'>#{c.nr} · Seiten {c.seiten} · Überschriften: "
+            f"{html.escape(' › '.join(c.ueberschriften) or '–')}</div><pre>{html.escape(c.text)}</pre></div></div>"
+        )
     h.append("</body></html>")
     pfad.write_text("\n".join(h), encoding="utf-8")
 
 
 # ---------- Ablauf ----------
+
 
 def main() -> None:
     ap = argparse.ArgumentParser()
@@ -287,28 +330,48 @@ def main() -> None:
                 metriken = {s: bewerten(r, chunks, fragen, seiten_dok) for s, r in ranglisten.items()}
                 top_ohne = [float(sims[i].max()) for i, f in enumerate(fragen) if not f["seiten"]]
                 top_mit = [float(sims[i].max()) for i, f in enumerate(fragen) if f["seiten"]]
-                e = {"name": name, "chunks": chunks, "ranglisten": ranglisten, "metriken": metriken,
-                     "zeit_emb": zeit, "tok_median": tok_n[len(tok_n) // 2],
-                     "aehnlich_ohne_antwort": top_ohne, "aehnlich_mit_antwort_min": min(top_mit)}
+                e = {
+                    "name": name,
+                    "chunks": chunks,
+                    "ranglisten": ranglisten,
+                    "metriken": metriken,
+                    "zeit_emb": zeit,
+                    "tok_median": tok_n[len(tok_n) // 2],
+                    "aehnlich_ohne_antwort": top_ohne,
+                    "aehnlich_mit_antwort_min": min(top_mit),
+                }
                 ergebnisse.append(e)
                 beste_s = max(metriken, key=lambda s: (metriken[s]["recall3"], metriken[s]["mrr"]))
                 m = metriken[beste_s]
-                print(f"{name}: {len(chunks)} Chunks, Embedding {zeit:.1f} s ({zeit / len(chunks) * 1000:.0f} ms/Chunk), "
-                      f"bestes {beste_s} Hit@1 {m['hit1_roh']}/{m['n']} R@3 {m['recall3_roh']}/{m['n']} MRR {m['mrr']:.2f}")
+                print(
+                    f"{name}: {len(chunks)} Chunks, Embedding {zeit:.1f} s ({zeit / len(chunks) * 1000:.0f} ms/Chunk), "
+                    f"bestes {beste_s} Hit@1 {m['hit1_roh']}/{m['n']} R@3 {m['recall3_roh']}/{m['n']} MRR {m['mrr']:.2f}"
+                )
 
     for e in ergebnisse:
         e["beste_suche"] = max(e["metriken"], key=lambda s: (e["metriken"][s]["recall3"], e["metriken"][s]["mrr"]))
-    beste = max(ergebnisse, key=lambda e: (e["metriken"][e["beste_suche"]]["recall3"], e["metriken"][e["beste_suche"]]["mrr"]))
+    beste = max(
+        ergebnisse, key=lambda e: (e["metriken"][e["beste_suche"]]["recall3"], e["metriken"][e["beste_suche"]]["mrr"])
+    )
 
     bilder = sorted(a.bilder.glob("*.png"))
     html_bauen(a.aus / "suche_ansicht.html", ergebnisse, beste, fragen, bilder)
-    zusammenfassung = [{"name": e["name"], "chunks": len(e["chunks"]), "tok_median": e["tok_median"],
-                        "embedding_s": round(e["zeit_emb"], 2), "metriken": e["metriken"],
-                        "aehnlichkeit_ohne_antwort": [round(x, 3) for x in e["aehnlich_ohne_antwort"]],
-                        "aehnlichkeit_mit_antwort_min": round(e["aehnlich_mit_antwort_min"], 3)} for e in ergebnisse]
+    zusammenfassung = [
+        {
+            "name": e["name"],
+            "chunks": len(e["chunks"]),
+            "tok_median": e["tok_median"],
+            "embedding_s": round(e["zeit_emb"], 2),
+            "metriken": e["metriken"],
+            "aehnlichkeit_ohne_antwort": [round(x, 3) for x in e["aehnlich_ohne_antwort"]],
+            "aehnlichkeit_mit_antwort_min": round(e["aehnlich_mit_antwort_min"], 3),
+        }
+        for e in ergebnisse
+    ]
     (a.aus / "ergebnis.json").write_text(json.dumps(zusammenfassung, indent=1, ensure_ascii=False))
-    (a.aus / "chunks_beste.json").write_text(json.dumps(
-        [c.__dict__ for c in beste["chunks"]], indent=1, ensure_ascii=False))
+    (a.aus / "chunks_beste.json").write_text(
+        json.dumps([c.__dict__ for c in beste["chunks"]], indent=1, ensure_ascii=False)
+    )
     print(f"Beste Variante: {beste['name']} mit {beste['beste_suche']}")
     print(f"Ansicht: {a.aus / 'suche_ansicht.html'}")
 

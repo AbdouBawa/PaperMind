@@ -6,7 +6,9 @@ from tests.doc_helpers import make_letter
 def _index(client):
     service = client.app.state.search_service
     service.index_document(1, make_letter(heading="Bewilligung", paragraph="Die Heizkosten werden monatlich gezahlt."))
-    service.index_document(2, make_letter(heading="Rechtsbehelf", paragraph="Der Widerspruch ist innerhalb eines Monats einzulegen."))
+    service.index_document(
+        2, make_letter(heading="Rechtsbehelf", paragraph="Der Widerspruch ist innerhalb eines Monats einzulegen.")
+    )
 
 
 def test_suche_liefert_treffer_mit_seite_und_rahmen(search_client):

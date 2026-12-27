@@ -21,9 +21,7 @@ def list_tasks(
     tasks: TaskRepository = Depends(get_task_repository),
 ) -> list[Task]:
     """Aufgaben nach Fälligkeit sortiert, Aufgaben ohne Frist am Ende."""
-    return tasks.list(
-        status=status.value if status else None, due_before=due_before, paperless_doc_id=doc_id
-    )
+    return tasks.list(status=status.value if status else None, due_before=due_before, paperless_doc_id=doc_id)
 
 
 @router.post("/tasks", response_model=TaskOut, status_code=201)
@@ -39,9 +37,7 @@ def create_task(new_task: TaskCreate, tasks: TaskRepository = Depends(get_task_r
 
 
 @router.patch("/tasks/{task_id}", response_model=TaskOut)
-def update_task(
-    task_id: int, update: TaskUpdate, tasks: TaskRepository = Depends(get_task_repository)
-) -> Task:
+def update_task(task_id: int, update: TaskUpdate, tasks: TaskRepository = Depends(get_task_repository)) -> Task:
     task = _load(tasks, task_id)
     sent = update.model_fields_set
     if not sent:

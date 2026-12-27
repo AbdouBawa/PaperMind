@@ -47,12 +47,23 @@ class FakeJsonModel:
 
 
 def fields_answer(**overrides):
-    answer = {"titel": "Bürgergeld-Bescheid", "absender": "Jobcenter Musterstadt", "empfaenger": None,
-              "dokumentdatum": "08.02.2023", "betreff": None, "aktenzeichen_oder_kundennummer": "00000000000",
-              "gesamtbetrag": "1.234,56 EUR", "zusammenfassung": "Bewilligung.", "zeitraum_von": None,
-              "zeitraum_bis": None, "widerspruchsfrist": None, "betraege": [],
-              "fristen": [{"beschreibung": "Widerspruch", "art": "relativ", "datum": None,
-                           "regel": "innerhalb eines Monats"}]}
+    answer = {
+        "titel": "Bürgergeld-Bescheid",
+        "absender": "Jobcenter Musterstadt",
+        "empfaenger": None,
+        "dokumentdatum": "08.02.2023",
+        "betreff": None,
+        "aktenzeichen_oder_kundennummer": "00000000000",
+        "gesamtbetrag": "1.234,56 EUR",
+        "zusammenfassung": "Bewilligung.",
+        "zeitraum_von": None,
+        "zeitraum_bis": None,
+        "widerspruchsfrist": None,
+        "betraege": [],
+        "fristen": [
+            {"beschreibung": "Widerspruch", "art": "relativ", "datum": None, "regel": "innerhalb eines Monats"}
+        ],
+    }
     return {**answer, **overrides}
 
 
@@ -185,9 +196,19 @@ def test_fristen_rechnet_der_code():
 
 
 def test_relative_frist_wird_ab_dokumentdatum_berechnet_und_ist_nie_sicher():
-    model = FakeJsonModel({"typ": "Behördenbescheid"}, fields_answer(
-        fristen=[{"beschreibung": "Widerspruch", "art": "relativ", "datum": None,
-                  "regel": "innerhalb eines Monats nach Bekanntgabe"}]))
+    model = FakeJsonModel(
+        {"typ": "Behördenbescheid"},
+        fields_answer(
+            fristen=[
+                {
+                    "beschreibung": "Widerspruch",
+                    "art": "relativ",
+                    "datum": None,
+                    "regel": "innerhalb eines Monats nach Bekanntgabe",
+                }
+            ]
+        ),
+    )
     deadline = extract([PageText(1, LETTER)], model).deadlines[0]
     # 08.02.2023 + 3 Tage = 11.02., + 1 Monat = 11.03.2023 (Samstag) → 13.03.2023
     assert deadline.faellig_am == "2023-03-13"

@@ -117,8 +117,10 @@ def register_error_handlers(app: FastAPI) -> None:
         logger.exception("Unerwarteter Fehler: %s", error)
         return JSONResponse(
             status_code=500,
-            content={"detail": "Interner Fehler im Backend. Details stehen im Protokoll des Servers.",
-                     "code": "internal_error"},
+            content={
+                "detail": "Interner Fehler im Backend. Details stehen im Protokoll des Servers.",
+                "code": "internal_error",
+            },
         )
 
     @app.exception_handler(RequestValidationError)

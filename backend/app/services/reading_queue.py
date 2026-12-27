@@ -129,14 +129,22 @@ class ReadingQueue:
             except Exception as error:  # noqa: BLE001  Lesen und Einbetten können auf viele Arten scheitern
                 logger.exception("Lesen von Upload %s gescheitert", upload_id)
                 states.set(
-                    upload_id, ReadStatus.FAILED, seconds=round(time.perf_counter() - started, 1),
+                    upload_id,
+                    ReadStatus.FAILED,
+                    seconds=round(time.perf_counter() - started, 1),
                     error_text=f"Lesen gescheitert: {str(error)[:300] or type(error).__name__}",
                 )
                 return
             seconds = round(time.perf_counter() - started, 1)
             if chunks == 0:
-                states.set(upload_id, ReadStatus.FAILED, pages=pages, chunks=0, seconds=seconds,
-                           error_text="Kein Text erkannt.")
+                states.set(
+                    upload_id,
+                    ReadStatus.FAILED,
+                    pages=pages,
+                    chunks=0,
+                    seconds=seconds,
+                    error_text="Kein Text erkannt.",
+                )
                 return
             if extractor is not None:
                 # Vor „gelesen“ setzen: die Oberfläche sieht nie „gelesen, aber keine Auswertung“ und fragt weiter nach
@@ -151,7 +159,10 @@ class ReadingQueue:
                 logger.exception("Extraktion von Upload %s gescheitert", upload_id)
                 with self._session_factory() as session:
                     row = ExtractionRepository(session).set(
-                        upload_id, ExtractionStatus.FAILED,
+                        upload_id,
+                        ExtractionStatus.FAILED,
                         error_text=f"Auswertung gescheitert: {str(error)[:300] or type(error).__name__}",
                     )
-            logger.info("Upload %s Extraktion: %s (%s s)", upload_id, row.status if row else "?", row.seconds if row else "-")
+            logger.info(
+                "Upload %s Extraktion: %s (%s s)", upload_id, row.status if row else "?", row.seconds if row else "-"
+            )

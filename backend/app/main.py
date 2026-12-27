@@ -62,7 +62,9 @@ def create_app(
         app.state.model_manager = model_manager or LmStudioModels(
             settings.lmstudio_url, settings.reader_model, settings.chat_context_length
         )
-        app.state.model_idle = ModelIdleWatcher(app.state.session_factory, app.state.model_manager, settings.model_idle_minutes)
+        app.state.model_idle = ModelIdleWatcher(
+            app.state.session_factory, app.state.model_manager, settings.model_idle_minutes
+        )
         app.state.extraction_service = ExtractionService(
             app.state.session_factory,
             extraction_model or LmStudioJsonModel(settings.lmstudio_url, settings.extraction_model),

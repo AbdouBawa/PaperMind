@@ -88,12 +88,23 @@ def review_item(upload: Upload, row: Extraction) -> ReviewItemOut:
     out = extraction_out(upload, row)
     # Typ als Feld: „sicher“, wenn er zur Wahl beim Upload passt, sonst „unsicher“ (die Wahl wird angezeigt)
     type_field = ExtractedFieldOut(
-        key="typ", label="Dokumenttyp", wert=out.ai_type, konfidenz=0.95 if out.type_matches else 0.5,
+        key="typ",
+        label="Dokumenttyp",
+        wert=out.ai_type,
+        konfidenz=0.95 if out.type_matches else 0.5,
         quelle=f"deine Wahl beim Hochladen: {upload.chosen_type}",
     )
     title = next((f.wert for f in out.fields if f.key == "titel" and f.wert), None) or upload.filename
     return ReviewItemOut(
-        upload_id=upload.id, filename=upload.filename, paperless_doc_id=upload.paperless_doc_id,
-        chosen_type=upload.chosen_type, ai_type=out.ai_type, type_matches=out.type_matches, titel=title,
-        felder=[type_field, *out.fields], fristen=out.deadlines, truncated=out.truncated, model=out.model,
+        upload_id=upload.id,
+        filename=upload.filename,
+        paperless_doc_id=upload.paperless_doc_id,
+        chosen_type=upload.chosen_type,
+        ai_type=out.ai_type,
+        type_matches=out.type_matches,
+        titel=title,
+        felder=[type_field, *out.fields],
+        fristen=out.deadlines,
+        truncated=out.truncated,
+        model=out.model,
     )

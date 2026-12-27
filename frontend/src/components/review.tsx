@@ -156,12 +156,22 @@ export const ReviewFieldRow = forwardRef<HTMLDivElement, ReviewFieldRowProps>(fu
             </Button>
           </form>
         ) : (
-          <p className={cn("mt-0.5 break-words text-[1.0625rem] font-medium", decision.art === "verworfen" && "line-through", !shownValue && "text-faint")}>
+          <p
+            className={cn(
+              "mt-0.5 break-words text-[1.0625rem] font-medium",
+              decision.art === "verworfen" && "line-through",
+              !shownValue && "text-faint",
+            )}
+          >
             {shownValue ?? "nicht erkannt"}
           </p>
         )}
         <p className="mt-0.5 text-[0.8rem] text-faint">
-          {ampel === "rot" ? "Kein Wert gefunden" : <span className="num">{formatConfidence(field.konfidenz)} sicher</span>}
+          {ampel === "rot" ? (
+            "Kein Wert gefunden"
+          ) : (
+            <span className="num">{formatConfidence(field.konfidenz)} sicher</span>
+          )}
           {field.quelle && ` · ${field.quelle}`}
         </p>
       </div>
@@ -170,7 +180,9 @@ export const ReviewFieldRow = forwardRef<HTMLDivElement, ReviewFieldRowProps>(fu
         <div className="col-start-2 flex flex-wrap items-center gap-1.5">
           {decided ? (
             <>
-              <span className="text-[0.867rem] text-muted">{DECISION_TEXT[decision.art as keyof typeof DECISION_TEXT]}</span>
+              <span className="text-[0.867rem] text-muted">
+                {DECISION_TEXT[decision.art as keyof typeof DECISION_TEXT]}
+              </span>
               <Button size="sm" variant="ghost" tabIndex={-1} onClick={() => onDecide(field.key, { art: "offen" })}>
                 <Undo2 className="h-3.5 w-3.5" aria-hidden="true" />
                 Zurück

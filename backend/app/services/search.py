@@ -59,11 +59,7 @@ def build_match_query(question: str) -> str:
     „ss“, der Stichwortindex behält aber „ß“.
     """
     words = [w.strip(".,?-") for w in re.findall(r"[\wäöüÄÖÜß§./,-]+", question.lower())]
-    terms = [
-        f'"{w}"*'
-        for w in words
-        if len(w) >= 2 and w not in STOPWORDS and any(c.isalnum() for c in w)
-    ]
+    terms = [f'"{w}"*' for w in words if len(w) >= 2 and w not in STOPWORDS and any(c.isalnum() for c in w)]
     return " OR ".join(terms)
 
 

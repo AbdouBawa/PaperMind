@@ -25,9 +25,13 @@ CHECK_SECONDS = 30
 def is_busy(session: Session) -> bool:
     """Wird gerade gelesen oder ausgewertet (oder wartet ein Upload darauf)?"""
     reading = session.scalar(
-        select(ReadState.upload_id).where(ReadState.status.in_([ReadStatus.WAITING.value, ReadStatus.READING.value])).limit(1)
+        select(ReadState.upload_id)
+        .where(ReadState.status.in_([ReadStatus.WAITING.value, ReadStatus.READING.value]))
+        .limit(1)
     )
-    extracting = session.scalar(select(Extraction.upload_id).where(Extraction.status == ExtractionStatus.RUNNING.value).limit(1))
+    extracting = session.scalar(
+        select(Extraction.upload_id).where(Extraction.status == ExtractionStatus.RUNNING.value).limit(1)
+    )
     return reading is not None or extracting is not None
 
 

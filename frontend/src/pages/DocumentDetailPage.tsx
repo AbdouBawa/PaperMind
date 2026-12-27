@@ -46,7 +46,11 @@ export function DocumentDetailPage() {
     return (
       <>
         {backLink}
-        <ErrorState title="Das Dokument konnte nicht geladen werden" error={document.error} onRetry={() => void document.refetch()} />
+        <ErrorState
+          title="Das Dokument konnte nicht geladen werden"
+          error={document.error}
+          onRetry={() => void document.refetch()}
+        />
       </>
     );
   }
@@ -69,13 +73,19 @@ function DocumentView({ document }: { document: DocumentItem }) {
         saving={update.isPending && update.variables?.title !== undefined}
         onSave={(title) => update.mutateAsync({ title })}
       />
-      {update.isError && <ErrorState className="mb-6" title="Die Änderung wurde nicht gespeichert" error={update.error} />}
+      {update.isError && (
+        <ErrorState className="mb-6" title="Die Änderung wurde nicht gespeichert" error={update.error} />
+      )}
 
       <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_21rem]">
         <section aria-label="Vorschau">
           <div className="overflow-hidden border border-line bg-surface">
             {/* Immer iframe: Paperless liefert für Bilder ein Archiv-PDF, das ein <img> nicht zeigt */}
-            <iframe src={documentFileUrl(document.id)} title={`Vorschau von ${document.title}`} className="h-[75vh] min-h-96 w-full" />
+            <iframe
+              src={documentFileUrl(document.id)}
+              title={`Vorschau von ${document.title}`}
+              className="h-[75vh] min-h-96 w-full"
+            />
           </div>
           <p className="mt-2 text-[0.867rem] text-muted">
             Wird die Vorschau nicht angezeigt?{" "}
@@ -109,7 +119,9 @@ function DocumentView({ document }: { document: DocumentItem }) {
               <span className="num">{formatDate(document.created)}</span>
             </MetaRow>
             <MetaRow label="Zusammenfassung">
-              <span className="text-faint">Kommt in Meilenstein 3. Bei neuen Uploads stehen die erkannten Angaben auf der Prüfen-Seite.</span>
+              <span className="text-faint">
+                Kommt in Meilenstein 3. Bei neuen Uploads stehen die erkannten Angaben auf der Prüfen-Seite.
+              </span>
             </MetaRow>
             <MetaRow label="Hinzugefügt">
               <span className="num">{formatDateTime(document.added)}</span>
@@ -183,7 +195,9 @@ function TitleEditor({ title, saving, onSave }: TitleEditorProps) {
   if (!editing) {
     return (
       <header className="mb-8 flex items-start gap-2 border-b border-line pb-6">
-        <h1 className="min-w-0 break-words font-serif text-[1.75rem] font-medium leading-tight sm:text-[2.125rem]">{title}</h1>
+        <h1 className="min-w-0 break-words font-serif text-[1.75rem] font-medium leading-tight sm:text-[2.125rem]">
+          {title}
+        </h1>
         <IconButton
           label="Titel ändern"
           className="mt-0.5"
@@ -230,10 +244,15 @@ function DocumentTasks({ documentId }: { documentId: number }) {
       {tasks.isPending ? (
         <LoadingState label="Aufgaben werden geladen" className="py-4" />
       ) : tasks.isError ? (
-        <ErrorState title="Die Aufgaben konnten nicht geladen werden" error={tasks.error} onRetry={() => void tasks.refetch()} />
+        <ErrorState
+          title="Die Aufgaben konnten nicht geladen werden"
+          error={tasks.error}
+          onRetry={() => void tasks.refetch()}
+        />
       ) : tasks.data.length === 0 ? (
         <p className="border-y border-line py-4 text-[0.933rem] text-muted">
-          Noch keine Aufgabe. Bei neuen Uploads zeigt die Prüfen-Seite erkannte Fristen, Aufgaben entstehen daraus noch nicht. Hier von Hand anlegen.
+          Noch keine Aufgabe. Bei neuen Uploads zeigt die Prüfen-Seite erkannte Fristen, Aufgaben entstehen daraus noch
+          nicht. Hier von Hand anlegen.
         </p>
       ) : (
         <TaskList tasks={tasks.data} showDocumentLink={false} intro={intro} />

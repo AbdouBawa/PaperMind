@@ -225,11 +225,16 @@ export function UploadPage() {
           dragging ? "scale-[1.015] border-accent bg-accent-soft" : "border-line-strong bg-surface",
         )}
       >
-        <FilePlus2 className={cn("h-7 w-7", dragging ? "bob text-accent" : "text-faint")} strokeWidth={1.5} aria-hidden="true" />
+        <FilePlus2
+          className={cn("h-7 w-7", dragging ? "bob text-accent" : "text-faint")}
+          strokeWidth={1.5}
+          aria-hidden="true"
+        />
         <div>
           <p className="font-serif text-[1.25rem] font-medium">Dateien hierher ziehen</p>
           <p className="mt-1 text-[0.933rem] text-muted">
-            {allowedLabel(limits.allowedExtensions)} · höchstens <span className="num">{limits.maxUploadMb}</span> MB je Datei
+            {allowedLabel(limits.allowedExtensions)} · höchstens <span className="num">{limits.maxUploadMb}</span> MB je
+            Datei
           </p>
         </div>
         <Button onClick={() => fileInputRef.current?.click()}>Dateien auswählen</Button>
@@ -253,7 +258,9 @@ export function UploadPage() {
         <div role="alert" className="mt-4 rounded-lg border-l-2 border-danger bg-danger-soft px-4 py-3">
           <div className="flex items-start justify-between gap-4">
             <p className="font-medium text-danger">
-              {rejected.length === 1 ? "Eine Datei wurde nicht angenommen" : `${rejected.length} Dateien wurden nicht angenommen`}
+              {rejected.length === 1
+                ? "Eine Datei wurde nicht angenommen"
+                : `${rejected.length} Dateien wurden nicht angenommen`}
             </p>
             <IconButton label="Hinweis schließen" className="-mr-2 -mt-1.5" onClick={() => setRejected([])}>
               <X className="h-4 w-4" aria-hidden="true" />

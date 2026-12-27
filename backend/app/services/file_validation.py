@@ -66,8 +66,7 @@ def validate_file(raw_name: str | None, content: bytes, max_bytes: int) -> Valid
         raise FileTooLargeError(f"„{filename}“ ist größer als die erlaubten {limit_mb} MB.")
     if not _signature_matches(mime_type, content):
         raise UnsupportedFileTypeError(
-            f"„{filename}“ sieht nicht wie eine {extension[1:].upper()}-Datei aus. "
-            "Der Inhalt passt nicht zur Endung."
+            f"„{filename}“ sieht nicht wie eine {extension[1:].upper()}-Datei aus. Der Inhalt passt nicht zur Endung."
         )
     return ValidatedFile(filename=filename, mime_type=mime_type, content=content)
 

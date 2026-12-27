@@ -59,7 +59,10 @@
 
     // Abgeschaltet, weil hier nur Lärm: role="status" und Co. sind gültig, CSS-Importe haben keinen Namen
     "jsx-a11y/prefer-tag-over-role": "off",
-    "import/no-unassigned-import": ["error", { "allow": ["**/*.css", "@fontsource/**", "@testing-library/jest-dom/vitest"] }]
+    "import/no-unassigned-import": [
+      "error",
+      { "allow": ["**/*.css", "@fontsource/**", "@testing-library/jest-dom/vitest"] }
+    ]
   },
   "overrides": [
     {

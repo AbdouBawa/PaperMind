@@ -32,13 +32,23 @@ def pilot_realdoc(n: int) -> list[dict]:
     qa = json.loads((TESTS / "realdoc-bench/subset_qa.json").read_text())
     docs = sorted({q["source_file"] for q in qa["fragen"]})
     chosen = random.Random(SEED).sample(docs, min(n, len(docs)))
-    return [{"name": d, "path": TESTS / f"realdoc-bench/docs/{d}.pdf", "fragen": [q for q in qa["fragen"] if q["source_file"] == d]} for d in chosen]
+    return [
+        {
+            "name": d,
+            "path": TESTS / f"realdoc-bench/docs/{d}.pdf",
+            "fragen": [q for q in qa["fragen"] if q["source_file"] == d],
+        }
+        for d in chosen
+    ]
 
 
 def pilot_fatura(n: int) -> list[dict]:
     images = sorted((TESTS / "fatura/images").glob("*.jpg"))
     chosen = random.Random(SEED).sample(images, min(n, len(images)))
-    return [{"name": p.stem, "path": p, "gold": json.loads((TESTS / f"fatura/annotations/{p.stem}.json").read_text())} for p in chosen]
+    return [
+        {"name": p.stem, "path": p, "gold": json.loads((TESTS / f"fatura/annotations/{p.stem}.json").read_text())}
+        for p in chosen
+    ]
 
 
 def pilot_real5(n: int) -> list[dict]:
@@ -102,7 +112,14 @@ def score_extraction(satz: str, items: list[dict], weg: str) -> dict:
             for key, gv in gold.items():
                 total += score_one(counts, got.get(key, {}), gv, ref, pruefen.contains_match)
                 flagged += flag_one(got.get(key, {}), ref)
-    return {"dokumente": len(items), "felder": total, **counts, "markiert_unsicher": flagged, "werte_nicht_in_A": missing_b, "sekunden_je_dok": round(seconds / max(len(items), 1), 1)}
+    return {
+        "dokumente": len(items),
+        "felder": total,
+        **counts,
+        "markiert_unsicher": flagged,
+        "werte_nicht_in_A": missing_b,
+        "sekunden_je_dok": round(seconds / max(len(items), 1), 1),
+    }
 
 
 def score_one(counts: dict, got: dict, gold: str, ref: str, match) -> int:
@@ -118,22 +135,34 @@ def flag_one(got: dict, ref: str) -> int:
 def score_real5(items: list[dict], weg: str = "A") -> dict:
     sims, seconds = [], 0.0
     for it in items:
-        gold_text = " ".join(d.get("text", "") for d in sorted(it["gold"]["layout_dets"], key=lambda d: d.get("order") or 0) if d.get("text"))
+        gold_text = " ".join(
+            d.get("text", "")
+            for d in sorted(it["gold"]["layout_dets"], key=lambda d: d.get("order") or 0)
+            if d.get("text")
+        )
         sims.append(pruefen.text_similarity(lesen.load_text("real5", it["name"], weg), gold_text))
         seconds += it["info"][f"sekunden_{weg}"]
-    return {"dokumente": len(items), "aehnlichkeit": round(sum(sims) / len(sims), 3), "sekunden_je_dok": round(seconds / len(items), 1)}
+    return {
+        "dokumente": len(items),
+        "aehnlichkeit": round(sum(sims) / len(sims), 3),
+        "sekunden_je_dok": round(seconds / len(items), 1),
+    }
 
 
 def print_table(weg: str, results: dict) -> None:
     print(f"\nWeg {weg} (Pilot)\n")
     for satz, r in results.items():
         if "aehnlichkeit" in r:
-            print(f"{satz:8} {r['dokumente']} Dok.  Textähnlichkeit {r['aehnlichkeit']:.2f}  {r['sekunden_je_dok']} s/Dok")
+            print(
+                f"{satz:8} {r['dokumente']} Dok.  Textähnlichkeit {r['aehnlichkeit']:.2f}  {r['sekunden_je_dok']} s/Dok"
+            )
         else:
             f = r["felder"]
-            print(f"{satz:8} {r['dokumente']} Dok.  Felder richtig {r['richtig']}/{f}  erfunden {r['erfunden']}  leer {r['leer']}  "
-                  f"falsch (Text vorhanden) {r['falsch']}  unsicher {r['unsicher']}  "
-                  f"in „Prüfen“ {r['markiert_unsicher']}/{f}  {r['sekunden_je_dok']} s/Dok")
+            print(
+                f"{satz:8} {r['dokumente']} Dok.  Felder richtig {r['richtig']}/{f}  erfunden {r['erfunden']}  leer {r['leer']}  "
+                f"falsch (Text vorhanden) {r['falsch']}  unsicher {r['unsicher']}  "
+                f"in „Prüfen“ {r['markiert_unsicher']}/{f}  {r['sekunden_je_dok']} s/Dok"
+            )
 
 
 def main() -> None:

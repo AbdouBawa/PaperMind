@@ -101,7 +101,10 @@ export function DocumentsPage() {
         <div className="col-span-2 lg:col-span-1">
           <FieldLabel htmlFor="suche">Suche</FieldLabel>
           <div className="relative">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-faint" aria-hidden="true" />
+            <Search
+              className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-faint"
+              aria-hidden="true"
+            />
             <TextInput
               id="suche"
               type="search"
@@ -118,21 +121,43 @@ export function DocumentsPage() {
             id="typ"
             label="Typ"
             value={query.type ?? ""}
-            options={[{ value: "", label: "Alle Typen" }, ...(types.data?.types.map((entry) => ({ value: entry.name, label: entry.name })) ?? [])]}
+            options={[
+              { value: "", label: "Alle Typen" },
+              ...(types.data?.types.map((entry) => ({ value: entry.name, label: entry.name })) ?? []),
+            ]}
             onChange={(value) => setParam("typ", value)}
           />
         </div>
         <div>
           <FieldLabel htmlFor="von">Datum von</FieldLabel>
-          <DatePicker id="von" label="Datum von" value={query.date_from ?? ""} max={query.date_to} onChange={(value) => setParam("von", value)} />
+          <DatePicker
+            id="von"
+            label="Datum von"
+            value={query.date_from ?? ""}
+            max={query.date_to}
+            onChange={(value) => setParam("von", value)}
+          />
         </div>
         <div>
           <FieldLabel htmlFor="bis">Datum bis</FieldLabel>
-          <DatePicker id="bis" label="Datum bis" alignEnd value={query.date_to ?? ""} min={query.date_from} onChange={(value) => setParam("bis", value)} />
+          <DatePicker
+            id="bis"
+            label="Datum bis"
+            alignEnd
+            value={query.date_to ?? ""}
+            min={query.date_from}
+            onChange={(value) => setParam("bis", value)}
+          />
         </div>
         <div className="col-span-2 sm:col-span-1">
           <FieldLabel htmlFor="sortierung">Sortierung</FieldLabel>
-          <Dropdown id="sortierung" label="Sortierung" value={query.sort ?? "-created"} options={SORT_OPTIONS} onChange={(value) => setParam("sort", value)} />
+          <Dropdown
+            id="sortierung"
+            label="Sortierung"
+            value={query.sort ?? "-created"}
+            options={SORT_OPTIONS}
+            onChange={(value) => setParam("sort", value)}
+          />
         </div>
       </form>
 
@@ -141,7 +166,11 @@ export function DocumentsPage() {
       ) : documents.isPending ? (
         <LoadingState label="Dokumente werden geladen" />
       ) : documents.isError ? (
-        <ErrorState title="Die Dokumente konnten nicht geladen werden" error={documents.error} onRetry={() => void documents.refetch()} />
+        <ErrorState
+          title="Die Dokumente konnten nicht geladen werden"
+          error={documents.error}
+          onRetry={() => void documents.refetch()}
+        />
       ) : data && data.results.length === 0 ? (
         hasFilter ? (
           <EmptyState
@@ -177,10 +206,18 @@ export function DocumentsPage() {
                   <th scope="col" className="label w-14 py-2 font-medium">
                     <span className="sr-only">Vorschau</span>
                   </th>
-                  <th scope="col" className="label py-2 font-medium">Titel</th>
-                  <th scope="col" className="label w-44 py-2 font-medium">Typ</th>
-                  <th scope="col" className="label w-56 py-2 font-medium">Absender</th>
-                  <th scope="col" className="label w-28 py-2 text-right font-medium">Datum</th>
+                  <th scope="col" className="label py-2 font-medium">
+                    Titel
+                  </th>
+                  <th scope="col" className="label w-44 py-2 font-medium">
+                    Typ
+                  </th>
+                  <th scope="col" className="label w-56 py-2 font-medium">
+                    Absender
+                  </th>
+                  <th scope="col" className="label w-28 py-2 text-right font-medium">
+                    Datum
+                  </th>
                 </tr>
               </thead>
               <tbody>
@@ -189,7 +226,10 @@ export function DocumentsPage() {
                     key={document.id}
                     {...staggerProps(intro, index)}
                     onClick={() => navigate(`/dokumente/${document.id}`)}
-                    className={cn("cursor-pointer border-b border-line transition-colors duration-150 hover:bg-surface", intro && "stagger-in")}
+                    className={cn(
+                      "cursor-pointer border-b border-line transition-colors duration-150 hover:bg-surface",
+                      intro && "stagger-in",
+                    )}
                   >
                     <td className="py-2.5 pr-3">
                       <Thumb documentId={document.id} />
@@ -197,13 +237,15 @@ export function DocumentsPage() {
                     <td className="max-w-0 py-2.5 pr-4">
                       <Link
                         to={`/dokumente/${document.id}`}
-                       
+
                         onClick={(event) => event.stopPropagation()}
                         className="block truncate font-medium hover:text-accent"
                       >
                         {document.title}
                       </Link>
-                      <span className="num block truncate text-[0.8rem] text-faint">{document.original_file_name ?? "–"}</span>
+                      <span className="num block truncate text-[0.8rem] text-faint">
+                        {document.original_file_name ?? "–"}
+                      </span>
                     </td>
                     <td className="py-2.5 pr-4 text-muted">{document.document_type ?? "–"}</td>
                     <td className="max-w-0 truncate py-2.5 pr-4 text-muted">{document.correspondent ?? "–"}</td>
@@ -231,7 +273,11 @@ export function DocumentsPage() {
                 <span className="num px-1 text-[0.867rem] text-muted">
                   {data.page} / {pageCount}
                 </span>
-                <Button size="sm" disabled={data.page >= pageCount} onClick={() => setParam("seite", String(data.page + 1))}>
+                <Button
+                  size="sm"
+                  disabled={data.page >= pageCount}
+                  onClick={() => setParam("seite", String(data.page + 1))}
+                >
                   Weiter
                   <ChevronRight className="h-4 w-4" aria-hidden="true" />
                 </Button>

@@ -14,7 +14,12 @@ import { cn } from "../lib/cn";
 import { Dropdown } from "./Dropdown";
 import { formatDate, parseDay } from "../lib/format";
 
-const DAY_FORMAT = new Intl.DateTimeFormat("de-DE", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+const DAY_FORMAT = new Intl.DateTimeFormat("de-DE", {
+  weekday: "long",
+  day: "numeric",
+  month: "long",
+  year: "numeric",
+});
 
 function toIso(date: Date): string {
   const month = String(date.getMonth() + 1).padStart(2, "0");
@@ -88,7 +93,9 @@ export function DatePicker({ id, value, onChange, label, min, max, alignEnd, dis
             className,
           )}
         >
-          <span className={cn("num truncate", value ? "text-ink" : "text-faint")}>{value ? formatDate(value) : "Datum wählen"}</span>
+          <span className={cn("num truncate", value ? "text-ink" : "text-faint")}>
+            {value ? formatDate(value) : "Datum wählen"}
+          </span>
           <Calendar className="h-4 w-4 shrink-0 text-muted" strokeWidth={2} aria-hidden="true" />
         </button>
       </Popover.Trigger>
@@ -127,7 +134,11 @@ export function DatePicker({ id, value, onChange, label, min, max, alignEnd, dis
             components={{
               Dropdown: CaptionDropdown,
               Chevron: ({ orientation }) =>
-                orientation === "left" ? <ChevronLeft className="h-4 w-4" aria-hidden="true" /> : <ChevronRight className="h-4 w-4" aria-hidden="true" />,
+                orientation === "left" ? (
+                  <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+                ) : (
+                  <ChevronRight className="h-4 w-4" aria-hidden="true" />
+                ),
             }}
             classNames={{
               root: "relative",
@@ -146,7 +157,8 @@ export function DatePicker({ id, value, onChange, label, min, max, alignEnd, dis
                 "num mx-auto flex h-10 w-10 items-center justify-center rounded-lg text-[0.9375rem] transition-[background-color,transform] duration-150 ease-(--pm-spring) " +
                 "hover:bg-accent-soft active:scale-90 md:h-9 md:w-9",
               // Klassen ausgeschrieben, weil Tailwind zusammengesetzte Namen nicht findet
-              selected: "[&>button]:bg-accent [&>button]:font-semibold [&>button]:text-on-accent [&>button]:hover:bg-accent-strong",
+              selected:
+                "[&>button]:bg-accent [&>button]:font-semibold [&>button]:text-on-accent [&>button]:hover:bg-accent-strong",
               today: "[&>button]:font-semibold [&>button]:underline [&>button]:underline-offset-4",
               outside: "[&>button]:text-faint",
               disabled: "[&>button]:cursor-not-allowed [&>button]:opacity-35 [&>button]:hover:bg-transparent",

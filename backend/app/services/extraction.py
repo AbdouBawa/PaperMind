@@ -62,6 +62,7 @@ class ExtractionNotReadyError(AppError):
 
 # --- Felder ------------------------------------------------------------------------------------------------------
 
+
 @dataclass(frozen=True)
 class FieldSpec:
     key: str
@@ -76,8 +77,12 @@ BASE_FIELDS = (
     FieldSpec("empfaenger", "Empfänger", "text", "Name der Person, an die das Dokument gerichtet ist"),
     FieldSpec("dokumentdatum", "Dokumentdatum", "date", "Datum des Schreibens, wie im Text"),
     FieldSpec("betreff", "Betreff", "text", "Betreffzeile, wörtlich"),
-    FieldSpec("aktenzeichen_oder_kundennummer", "Aktenzeichen / Kundennummer", "text",
-              "Aktenzeichen, Kunden-, Steuer- oder BG-Nummer, wörtlich"),
+    FieldSpec(
+        "aktenzeichen_oder_kundennummer",
+        "Aktenzeichen / Kundennummer",
+        "text",
+        "Aktenzeichen, Kunden-, Steuer- oder BG-Nummer, wörtlich",
+    ),
     FieldSpec("gesamtbetrag", "Betrag", "amount", "wichtigster Gesamtbetrag, wie im Text, z. B. '1.644,92 EUR'"),
     FieldSpec("zusammenfassung", "Zusammenfassung", "worded", "ein bis zwei Sätze: worum geht es?"),
 )
@@ -100,9 +105,14 @@ GROUP_FIELDS: dict[str, tuple[FieldSpec, ...]] = {
 }
 
 TYPE_GROUP = {
-    "Rechnung": "rechnung", "Quittung/Beleg": "rechnung", "Mahnung": "rechnung",
-    "Behördenbescheid": "bescheid", "Steuer": "bescheid",
-    "Vertrag": "vertrag", "Versicherung": "vertrag", "Kündigung": "vertrag",
+    "Rechnung": "rechnung",
+    "Quittung/Beleg": "rechnung",
+    "Mahnung": "rechnung",
+    "Behördenbescheid": "bescheid",
+    "Steuer": "bescheid",
+    "Vertrag": "vertrag",
+    "Versicherung": "vertrag",
+    "Kündigung": "vertrag",
 }
 
 
@@ -114,21 +124,38 @@ NULLABLE = {"type": ["string", "null"]}
 
 
 def type_schema() -> dict:
-    return {"type": "object", "properties": {"typ": {"type": "string", "enum": list(DOCUMENT_TYPES)}},
-            "required": ["typ"]}
+    return {
+        "type": "object",
+        "properties": {"typ": {"type": "string", "enum": list(DOCUMENT_TYPES)}},
+        "required": ["typ"],
+    }
 
 
 def fields_schema(doc_type: str) -> dict:
     props: dict = {f.key: {**NULLABLE, "description": f.hint} for f in fields_for(doc_type)}
-    props["betraege"] = {"type": "array", "description": "wichtige Beträge, höchstens 8", "items": {
-        "type": "object", "properties": {"bezeichnung": {"type": "string"}, "betrag": {"type": "string"}},
-        "required": ["bezeichnung", "betrag"]}}
-    props["fristen"] = {"type": "array", "description": "echte Fristen oder Aufgaben für den Empfänger, höchstens 5",
-                        "items": {"type": "object", "properties": {
-                            "beschreibung": {"type": "string"},
-                            "art": {"type": "string", "enum": ["festes_datum", "relativ", "ohne_datum"]},
-                            "datum": NULLABLE, "regel": NULLABLE},
-                            "required": ["beschreibung", "art", "datum", "regel"]}}
+    props["betraege"] = {
+        "type": "array",
+        "description": "wichtige Beträge, höchstens 8",
+        "items": {
+            "type": "object",
+            "properties": {"bezeichnung": {"type": "string"}, "betrag": {"type": "string"}},
+            "required": ["bezeichnung", "betrag"],
+        },
+    }
+    props["fristen"] = {
+        "type": "array",
+        "description": "echte Fristen oder Aufgaben für den Empfänger, höchstens 5",
+        "items": {
+            "type": "object",
+            "properties": {
+                "beschreibung": {"type": "string"},
+                "art": {"type": "string", "enum": ["festes_datum", "relativ", "ohne_datum"]},
+                "datum": NULLABLE,
+                "regel": NULLABLE,
+            },
+            "required": ["beschreibung", "art", "datum", "regel"],
+        },
+    }
     return {"type": "object", "properties": props, "required": list(props)}
 
 
@@ -145,6 +172,7 @@ FIELDS_USER = "Dokumenttyp: {doc_type}\n\nText:\n{text}"
 
 
 # --- Modell ------------------------------------------------------------------------------------------------------
+
 
 class JsonModel(Protocol):
     model_name: str
@@ -166,8 +194,10 @@ class LmStudioJsonModel:
             "max_tokens": max_tokens,
             "reasoning_effort": "none",
             "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}],
-            "response_format": {"type": "json_schema",
-                                "json_schema": {"name": "antwort", "strict": True, "schema": schema}},
+            "response_format": {
+                "type": "json_schema",
+                "json_schema": {"name": "antwort", "strict": True, "schema": schema},
+            },
         }
         try:
             response = httpx.post(self._url, json=body, timeout=self._timeout)
@@ -190,6 +220,7 @@ class LmStudioJsonModel:
 
 
 # --- Text --------------------------------------------------------------------------------------------------------
+
 
 @dataclass
 class PageText:
@@ -222,10 +253,42 @@ def prompt_text(pages: list[PageText], max_chars: int) -> tuple[str, bool]:
 # --- Umrechnen und Belegen ---------------------------------------------------------------------------------------
 
 MONTHS = {
-    "januar": 1, "jan": 1, "january": 1, "februar": 2, "feb": 2, "february": 2, "märz": 3, "maerz": 3, "mär": 3,
-    "mar": 3, "march": 3, "april": 4, "apr": 4, "mai": 5, "may": 5, "juni": 6, "jun": 6, "june": 6, "juli": 7,
-    "jul": 7, "july": 7, "august": 8, "aug": 8, "september": 9, "sep": 9, "sept": 9, "oktober": 10, "okt": 10,
-    "oct": 10, "october": 10, "november": 11, "nov": 11, "dezember": 12, "dez": 12, "dec": 12, "december": 12,
+    "januar": 1,
+    "jan": 1,
+    "january": 1,
+    "februar": 2,
+    "feb": 2,
+    "february": 2,
+    "märz": 3,
+    "maerz": 3,
+    "mär": 3,
+    "mar": 3,
+    "march": 3,
+    "april": 4,
+    "apr": 4,
+    "mai": 5,
+    "may": 5,
+    "juni": 6,
+    "jun": 6,
+    "june": 6,
+    "juli": 7,
+    "jul": 7,
+    "july": 7,
+    "august": 8,
+    "aug": 8,
+    "september": 9,
+    "sep": 9,
+    "sept": 9,
+    "oktober": 10,
+    "okt": 10,
+    "oct": 10,
+    "october": 10,
+    "november": 11,
+    "nov": 11,
+    "dezember": 12,
+    "dez": 12,
+    "dec": 12,
+    "december": 12,
 }
 _MONTH_RE = "|".join(sorted(MONTHS, key=len, reverse=True))
 DATE_PATTERNS = (
@@ -233,7 +296,9 @@ DATE_PATTERNS = (
     re.compile(r"(?<!\d)(\d{1,2})[./](\d{1,2})[./](\d{4}|\d{2})(?!\d)"),  # 08.02.2023, 8.2.23
     re.compile(rf"(?<!\d)(\d{{1,2}})\.?[\s-]*({_MONTH_RE})\.?[\s-]*(\d{{4}})(?!\d)", re.IGNORECASE),  # 8. Februar 2023
 )
-AMOUNT_RE = re.compile(r"(?<![\d.,])\d{1,3}(?:[.,\s]\d{3})*(?:[.,]\d{1,2})?(?![\d])|(?<![\d.,])\d+(?:[.,]\d{1,2})?(?!\d)")
+AMOUNT_RE = re.compile(
+    r"(?<![\d.,])\d{1,3}(?:[.,\s]\d{3})*(?:[.,]\d{1,2})?(?![\d])|(?<![\d.,])\d+(?:[.,]\d{1,2})?(?!\d)"
+)
 
 
 def _make_date(y: int, m: int, d: int) -> date | None:
@@ -284,7 +349,7 @@ def parse_amount(value: str | None) -> float | None:
         decimal = None if re.fullmatch(r"\d{1,3}(\.\d{3})+", raw) else "."
     else:
         decimal = None
-    thousands = {"," : ".", ".": ",", None: ".,"}[decimal]
+    thousands = {",": ".", ".": ",", None: ".,"}[decimal]
     for sep in thousands:
         raw = raw.replace(sep, "")
     if decimal:
@@ -310,13 +375,16 @@ def locate(kind: str, value: str, pages: list[PageText]) -> int | None:
         return next((p.page for p in pages if wanted and wanted in dates_in(p.text)), None)
     if kind == "amount":
         wanted = parse_amount(value)
-        return next((p.page for p in pages if wanted is not None
-                     and any(abs(a - wanted) < 0.005 for a in amounts_in(p.text))), None)
+        return next(
+            (p.page for p in pages if wanted is not None and any(abs(a - wanted) < 0.005 for a in amounts_in(p.text))),
+            None,
+        )
     needle = _norm(value)
     return next((p.page for p in pages if needle and needle in _norm(p.text)), None)
 
 
 # --- Ergebnis ----------------------------------------------------------------------------------------------------
+
 
 @dataclass
 class ExtractedField:
@@ -420,8 +488,9 @@ def extract(pages: list[PageText], model: JsonModel, max_chars: int = DEFAULT_MA
     if doc_type not in DOCUMENT_TYPES:
         raise ExtractionInvalidError(f"Unbekannter Dokumenttyp in der Antwort: {str(doc_type)[:50]}")
 
-    data = model.complete_json(FIELDS_SYSTEM, FIELDS_USER.format(doc_type=doc_type, text=text),
-                               fields_schema(doc_type), 1500)
+    data = model.complete_json(
+        FIELDS_SYSTEM, FIELDS_USER.format(doc_type=doc_type, text=text), fields_schema(doc_type), 1500
+    )
     fields = [build_field(spec, data.get(spec.key), pages) for spec in fields_for(doc_type)]
     doc_date = next((parse_date(f.wert) for f in fields if f.key == "dokumentdatum" and f.wert), None)
     deadlines = [build_deadline(d, pages, doc_date) for d in (data.get("fristen") or [])[:5] if isinstance(d, dict)]
@@ -429,17 +498,28 @@ def extract(pages: list[PageText], model: JsonModel, max_chars: int = DEFAULT_MA
     for item in (data.get("betraege") or [])[:8]:
         if isinstance(item, dict):
             value = parse_amount(item.get("betrag"))
-            amounts.append({"bezeichnung": str(item.get("bezeichnung") or ""), "betrag": value,
-                            "roh": item.get("betrag"),
-                            "quelle": _page_label(locate("amount", str(item.get("betrag")), pages))})
+            amounts.append(
+                {
+                    "bezeichnung": str(item.get("bezeichnung") or ""),
+                    "betrag": value,
+                    "roh": item.get("betrag"),
+                    "quelle": _page_label(locate("amount", str(item.get("betrag")), pages)),
+                }
+            )
     return ExtractionResult(
-        doc_type=doc_type, fields=fields, deadlines=deadlines, amounts=amounts, truncated=truncated,
-        seconds=round(time.perf_counter() - started, 1), model_name=used_model,
+        doc_type=doc_type,
+        fields=fields,
+        deadlines=deadlines,
+        amounts=amounts,
+        truncated=truncated,
+        seconds=round(time.perf_counter() - started, 1),
+        model_name=used_model,
         raw={"typ": answer, "felder": data},
     )
 
 
 # --- Dienst mit Datenbank ----------------------------------------------------------------------------------------
+
 
 class ExtractionService:
     """Holt den gelesenen Text eines Uploads aus den Chunks, ruft ``extract`` auf und speichert das Ergebnis."""
@@ -471,9 +551,7 @@ class ExtractionService:
                 if raise_errors:
                     raise error
                 return repo.get(upload_id)
-            pages = pages_from_chunks(
-                [(c.text, json.loads(c.headings_json), json.loads(c.pages_json)) for c in chunks]
-            )
+            pages = pages_from_chunks([(c.text, json.loads(c.headings_json), json.loads(c.pages_json)) for c in chunks])
             repo.set(upload_id, ExtractionStatus.RUNNING, error_text=None)
             started = time.perf_counter()
             # Modell für diese Auswertung festhalten: Ein Wechsel mitten drin gilt erst für die nächste
@@ -482,16 +560,25 @@ class ExtractionService:
             try:
                 result = extract(pages, model, self._max_chars)
             except AppError as error:
-                repo.set(upload_id, ExtractionStatus.FAILED, error_text=error.detail, model_name=model_name,
-                         seconds=round(time.perf_counter() - started, 1))
+                repo.set(
+                    upload_id,
+                    ExtractionStatus.FAILED,
+                    error_text=error.detail,
+                    model_name=model_name,
+                    seconds=round(time.perf_counter() - started, 1),
+                )
                 if raise_errors:
                     raise
                 return repo.get(upload_id)
             except Exception as error:
                 # Unerwartetes (kein AppError): nie auf „läuft“ stehen lassen, sonst fragt die Oberfläche endlos nach
-                repo.set(upload_id, ExtractionStatus.FAILED, model_name=model_name,
-                         error_text=f"Auswertung gescheitert: {str(error)[:300] or type(error).__name__}",
-                         seconds=round(time.perf_counter() - started, 1))
+                repo.set(
+                    upload_id,
+                    ExtractionStatus.FAILED,
+                    model_name=model_name,
+                    error_text=f"Auswertung gescheitert: {str(error)[:300] or type(error).__name__}",
+                    seconds=round(time.perf_counter() - started, 1),
+                )
                 raise
             # Während der Auswertung kann Paperless den Import abgelehnt haben; dann wurde alles schon entfernt
             from app.db.models import UploadStatus
@@ -506,7 +593,11 @@ class ExtractionService:
                     session.commit()
                 return None
             return repo.set(
-                upload_id, ExtractionStatus.DONE, doc_type=result.doc_type, model_name=result.model_name,
-                seconds=result.seconds, error_text=None,
+                upload_id,
+                ExtractionStatus.DONE,
+                doc_type=result.doc_type,
+                model_name=result.model_name,
+                seconds=result.seconds,
+                error_text=None,
                 result_json=json.dumps(result.to_json(), ensure_ascii=False),
             )

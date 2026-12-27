@@ -14,7 +14,12 @@ import { cn } from "../lib/cn";
 import { formatDateTime } from "../lib/format";
 
 export function DashboardPage() {
-  const today = new Intl.DateTimeFormat("de-DE", { weekday: "long", day: "numeric", month: "long", year: "numeric" }).format(new Date());
+  const today = new Intl.DateTimeFormat("de-DE", {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  }).format(new Date());
   return (
     <>
       <PageHeader
@@ -59,23 +64,45 @@ function StatsRow() {
   const stats = useStats();
   if (stats.isPending) return <LoadingState label="Kennzahlen werden geladen" className="py-6" />;
   if (stats.isError) {
-    return <ErrorState title="Die Kennzahlen konnten nicht geladen werden" error={stats.error} onRetry={() => void stats.refetch()} />;
+    return (
+      <ErrorState
+        title="Die Kennzahlen konnten nicht geladen werden"
+        error={stats.error}
+        onRetry={() => void stats.refetch()}
+      />
+    );
   }
   const data: Stats = stats.data;
   return (
     <section aria-label="Kennzahlen">
       <dl className="grid sm:grid-cols-3">
-        <Figure label="Überfällig" value={data.tasks_overdue} hint="offene Aufgaben mit abgelaufener Frist" tone="text-danger" />
-        <Figure label="Diese Woche fällig" value={data.tasks_due_this_week} hint="heute und in den nächsten sechs Tagen" tone="text-warn" />
+        <Figure
+          label="Überfällig"
+          value={data.tasks_overdue}
+          hint="offene Aufgaben mit abgelaufener Frist"
+          tone="text-danger"
+        />
+        <Figure
+          label="Diese Woche fällig"
+          value={data.tasks_due_this_week}
+          hint="heute und in den nächsten sechs Tagen"
+          tone="text-warn"
+        />
         <Figure label="Erledigt" value={data.tasks_done} hint="abgehakte Aufgaben insgesamt" />
       </dl>
       <p className="mt-5 border-t border-line pt-3 text-[0.867rem] text-muted">
         <span className="num text-ink">{data.documents_total ?? "–"}</span>{" "}
-        {data.documents_total === null ? "Dokumente (Paperless nicht erreichbar)" : data.documents_total === 1 ? "Dokument im Archiv" : "Dokumente im Archiv"}
+        {data.documents_total === null
+          ? "Dokumente (Paperless nicht erreichbar)"
+          : data.documents_total === 1
+            ? "Dokument im Archiv"
+            : "Dokumente im Archiv"}
         {" · "}
-        <span className="num text-ink">{data.uploads_last_7_days}</span> {data.uploads_last_7_days === 1 ? "Upload" : "Uploads"} in den letzten 7 Tagen
+        <span className="num text-ink">{data.uploads_last_7_days}</span>{" "}
+        {data.uploads_last_7_days === 1 ? "Upload" : "Uploads"} in den letzten 7 Tagen
         {" · "}
-        <span className="num text-ink">{data.tasks_open}</span> {data.tasks_open === 1 ? "offene Aufgabe" : "offene Aufgaben"}
+        <span className="num text-ink">{data.tasks_open}</span>{" "}
+        {data.tasks_open === 1 ? "offene Aufgabe" : "offene Aufgaben"}
       </p>
     </section>
   );
@@ -110,10 +137,15 @@ function TasksSection() {
       {tasks.isPending ? (
         <LoadingState label="Aufgaben werden geladen" className="py-6" />
       ) : tasks.isError ? (
-        <ErrorState title="Die Aufgaben konnten nicht geladen werden" error={tasks.error} onRetry={() => void tasks.refetch()} />
+        <ErrorState
+          title="Die Aufgaben konnten nicht geladen werden"
+          error={tasks.error}
+          onRetry={() => void tasks.refetch()}
+        />
       ) : tasks.data.length === 0 ? (
         <EmptyState title={showDone ? "Noch keine Aufgaben" : "Keine offenen Aufgaben"}>
-          Aufgaben legst du unten von Hand an. Fristen, die die KI erkennt, stehen auf der Prüfen-Seite, Aufgaben entstehen daraus noch nicht.
+          Aufgaben legst du unten von Hand an. Fristen, die die KI erkennt, stehen auf der Prüfen-Seite, Aufgaben
+          entstehen daraus noch nicht.
         </EmptyState>
       ) : (
         <TaskList tasks={tasks.data} intro={intro} />
@@ -132,7 +164,10 @@ function RecentUploads() {
     <section aria-label="Zuletzt hochgeladen">
       <SectionTitle
         aside={
-          <Link to="/dokumente" className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap text-[0.867rem] text-accent underline-offset-4 hover:underline">
+          <Link
+            to="/dokumente"
+            className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap text-[0.867rem] text-accent underline-offset-4 hover:underline"
+          >
             Alle Dokumente
             <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
           </Link>
@@ -143,9 +178,15 @@ function RecentUploads() {
       {uploads.isPending ? (
         <LoadingState label="Uploads werden geladen" className="py-6" />
       ) : uploads.isError ? (
-        <ErrorState title="Die Uploads konnten nicht geladen werden" error={uploads.error} onRetry={() => void uploads.refetch()} />
+        <ErrorState
+          title="Die Uploads konnten nicht geladen werden"
+          error={uploads.error}
+          onRetry={() => void uploads.refetch()}
+        />
       ) : uploads.data.length === 0 ? (
-        <EmptyState title="Noch nichts hochgeladen">Über PaperMind hochgeladene Dateien erscheinen hier mit ihrem Importstatus.</EmptyState>
+        <EmptyState title="Noch nichts hochgeladen">
+          Über PaperMind hochgeladene Dateien erscheinen hier mit ihrem Importstatus.
+        </EmptyState>
       ) : (
         <ul className="border-t border-line">
           {uploads.data.map((upload, index) => (
@@ -173,7 +214,9 @@ function RecentUploadRow({ upload, intro, index }: { upload: Upload; intro: bool
         <StatusBadge status={upload.status} />
       </p>
       <p className="num mt-0.5 text-[0.8rem] text-faint">{formatDateTime(upload.created_at)}</p>
-      {upload.status === "fehler" && upload.error_text && <p className="mt-1 text-[0.8rem] text-danger">{upload.error_text}</p>}
+      {upload.status === "fehler" && upload.error_text && (
+        <p className="mt-1 text-[0.8rem] text-danger">{upload.error_text}</p>
+      )}
     </li>
   );
 }

@@ -28,7 +28,10 @@ def test_values_match_compares_numbers_as_numbers():
 
 
 def test_classify_correct_answer():
-    assert p.classify_field("Gulf Coast Development Co", "Gulf Coast Development Co", "Gulf Coast Development Co", TEXT) == "richtig"
+    assert (
+        p.classify_field("Gulf Coast Development Co", "Gulf Coast Development Co", "Gulf Coast Development Co", TEXT)
+        == "richtig"
+    )
 
 
 def test_classify_invented_value_is_detected():

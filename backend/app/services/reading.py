@@ -60,7 +60,8 @@ def render_pages(content: bytes, filename: str, target: Path) -> int:
     if not images:
         raise ValueError("Die Datei enthält keine Seite.")
     pages = [
-        img if img.height == PAGE_HEIGHT
+        img
+        if img.height == PAGE_HEIGHT
         else img.resize((round(img.width * PAGE_HEIGHT / img.height), PAGE_HEIGHT), Image.LANCZOS)
         for img in images
     ]
@@ -86,7 +87,9 @@ class LmStudioReader:
         subprocess.run([LMS, "server", "start"], capture_output=True, timeout=60)
         result = subprocess.run(
             [LMS, "load", self.model, "--context-length", str(16384 * PARALLEL), "--parallel", str(PARALLEL), "-y"],
-            capture_output=True, text=True, timeout=600,
+            capture_output=True,
+            text=True,
+            timeout=600,
         )
         if result.returncode:
             raise RuntimeError(f"Lesemodell {self.model} ließ sich nicht laden: {result.stderr[-200:]}")
@@ -109,9 +112,16 @@ class LmStudioReader:
                 vlm_options=VlmConvertOptions.from_preset(
                     PRESET,
                     engine_options=ApiVlmEngineOptions(
-                        engine_type=VlmEngineType.API_LMSTUDIO, timeout=self._timeout, concurrency=PARALLEL,
-                        params={"model": self.model, "max_tokens": 8000, "temperature": 0.2, "top_p": 0.9,
-                                "reasoning_effort": "none"},
+                        engine_type=VlmEngineType.API_LMSTUDIO,
+                        timeout=self._timeout,
+                        concurrency=PARALLEL,
+                        params={
+                            "model": self.model,
+                            "max_tokens": 8000,
+                            "temperature": 0.2,
+                            "top_p": 0.9,
+                            "reasoning_effort": "none",
+                        },
                     ),
                 ),
             )

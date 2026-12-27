@@ -51,14 +51,19 @@ def unload_model() -> None:
 
 def extract(text: str, keys: list[str], question: str = "") -> tuple[dict, float]:
     """Gibt {feld: {wert, zitat}} und die Sekunden zurück."""
-    prompt = PROMPT.format(heute=date.today().isoformat(), text=text[:60000], frage=f"\nFrage: {question}\n" if question else "")
+    prompt = PROMPT.format(
+        heute=date.today().isoformat(), text=text[:60000], frage=f"\nFrage: {question}\n" if question else ""
+    )
     payload = {
         "model": MODEL,
         "temperature": 0,
         "reasoning_effort": "none",
         "max_tokens": 2000,
         "messages": [{"role": "user", "content": prompt}],
-        "response_format": {"type": "json_schema", "json_schema": {"name": "antwort", "strict": True, "schema": schema_for(keys)}},
+        "response_format": {
+            "type": "json_schema",
+            "json_schema": {"name": "antwort", "strict": True, "schema": schema_for(keys)},
+        },
     }
     t = time.time()
     r = httpx.post(URL, json=payload, timeout=600)

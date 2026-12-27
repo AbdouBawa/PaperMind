@@ -15,7 +15,6 @@ from app.services.model_idle import is_busy, switch_lock
 router = APIRouter(tags=["Modelle"])
 
 
-
 class ModelEntry(BaseModel):
     name: str
     loaded: bool

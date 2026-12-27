@@ -4,9 +4,22 @@ import { BUSY_MAX_AGE_MS, POLL_MAX_FAILURES, POLL_STALL_MS, isRecentlyBusy, keep
 
 function upload(changes: Partial<Upload> = {}): Upload {
   return {
-    id: 1, filename: "a.pdf", chosen_type: "Rechnung", status: "fertig", error_text: null, paperless_task_id: null,
-    paperless_doc_id: 5, created_at: "2026-12-14T10:00:00Z", read_status: "fertig", read_error: null, read_pages: 1,
-    read_seconds: 10, extract_status: "laeuft", extract_error: null, extract_seconds: null, ...changes,
+    id: 1,
+    filename: "a.pdf",
+    chosen_type: "Rechnung",
+    status: "fertig",
+    error_text: null,
+    paperless_task_id: null,
+    paperless_doc_id: 5,
+    created_at: "2026-12-14T10:00:00Z",
+    read_status: "fertig",
+    read_error: null,
+    read_pages: 1,
+    read_seconds: 10,
+    extract_status: "laeuft",
+    extract_error: null,
+    extract_seconds: null,
+    ...changes,
   };
 }
 

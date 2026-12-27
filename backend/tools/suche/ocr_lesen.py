@@ -77,7 +77,9 @@ def lesen(auftraege: list[tuple[str, Path, Path]]) -> None:
     subprocess.run([LMS, "unload", "--all"], capture_output=True)
     r = subprocess.run(
         [LMS, "load", LESER, "--context-length", str(16384 * PARALLEL), "--parallel", str(PARALLEL), "-y"],
-        capture_output=True, text=True, timeout=600,
+        capture_output=True,
+        text=True,
+        timeout=600,
     )
     if r.returncode:
         raise SystemExit(f"lms load: {r.stderr[-300:]}")
@@ -96,9 +98,16 @@ def lesen(auftraege: list[tuple[str, Path, Path]]) -> None:
                 vlm_options=VlmConvertOptions.from_preset(
                     PRESET,
                     engine_options=ApiVlmEngineOptions(
-                        engine_type=VlmEngineType.API_LMSTUDIO, timeout=900, concurrency=PARALLEL,
-                        params={"model": LESER, "max_tokens": 8000, "temperature": 0.2, "top_p": 0.9,
-                                "reasoning_effort": "none"},
+                        engine_type=VlmEngineType.API_LMSTUDIO,
+                        timeout=900,
+                        concurrency=PARALLEL,
+                        params={
+                            "model": LESER,
+                            "max_tokens": 8000,
+                            "temperature": 0.2,
+                            "top_p": 0.9,
+                            "reasoning_effort": "none",
+                        },
                     ),
                 ),
             )
@@ -111,14 +120,23 @@ def lesen(auftraege: list[tuple[str, Path, Path]]) -> None:
             doc = res.document
             doc.save_as_json(ziel / "dokument.json")
             info = {
-                "leser": LESER, "docling": getattr(docling, "__version__", "?"), "seiten": seitenzahl,
-                "sekunden": round(sek, 1), "je_seite": round(sek / seitenzahl, 1), "parallel": PARALLEL,
-                "status": str(res.status), "fehler": [str(e) for e in res.errors][:3],
-                "bloecke": dict(Counter(x.label.value for x in doc.texts)), "tabellen": len(doc.tables),
+                "leser": LESER,
+                "docling": getattr(docling, "__version__", "?"),
+                "seiten": seitenzahl,
+                "sekunden": round(sek, 1),
+                "je_seite": round(sek / seitenzahl, 1),
+                "parallel": PARALLEL,
+                "status": str(res.status),
+                "fehler": [str(e) for e in res.errors][:3],
+                "bloecke": dict(Counter(x.label.value for x in doc.texts)),
+                "tabellen": len(doc.tables),
                 "ohne_position": sum(1 for x in doc.texts if not x.prov),
             }
             (ziel / "lesen.json").write_text(json.dumps(info, indent=1, ensure_ascii=False))
-            print(f"LESEN {name}: {seitenzahl} Seiten in {sek:.0f} s ({sek / seitenzahl:.1f} s je Seite, "
-                  f"{PARALLEL} parallel), ohne Position {info['ohne_position']}", flush=True)
+            print(
+                f"LESEN {name}: {seitenzahl} Seiten in {sek:.0f} s ({sek / seitenzahl:.1f} s je Seite, "
+                f"{PARALLEL} parallel), ohne Position {info['ohne_position']}",
+                flush=True,
+            )
     finally:
         subprocess.run([LMS, "unload", "--all"], capture_output=True)

@@ -49,10 +49,16 @@ def pages_from_chunks(chunk_ids: list[int], page_of: dict[int, int]) -> list[int
 def lade_daten():
     import pyarrow.parquet as pq
 
-    corpus = pq.read_table(DATEN / "corpus" / "test-00000-of-00001.parquet", columns=["corpus_id", "markdown"]).to_pylist()
-    queries = pq.read_table(DATEN / "queries" / "test-00000-of-00001.parquet", columns=["query_id", "query", "language"]).to_pylist()
+    corpus = pq.read_table(
+        DATEN / "corpus" / "test-00000-of-00001.parquet", columns=["corpus_id", "markdown"]
+    ).to_pylist()
+    queries = pq.read_table(
+        DATEN / "queries" / "test-00000-of-00001.parquet", columns=["query_id", "query", "language"]
+    ).to_pylist()
     qrels: dict[int, dict[int, int]] = defaultdict(dict)
-    for row in pq.read_table(DATEN / "qrels" / "test-00000-of-00001.parquet", columns=["query_id", "corpus_id", "score"]).to_pylist():
+    for row in pq.read_table(
+        DATEN / "qrels" / "test-00000-of-00001.parquet", columns=["query_id", "corpus_id", "score"]
+    ).to_pylist():
         if row["score"] > 0:
             qrels[row["query_id"]][row["corpus_id"]] = int(row["score"])
     return corpus, queries, qrels
@@ -84,7 +90,9 @@ def main() -> None:
     t0 = time.perf_counter()
     corpus, queries, qrels = lade_daten()
     queries = [q for q in queries if q["query_id"] in qrels]
-    print(f"Daten: {len(corpus)} Seiten, {len(queries)} Fragen mit Lösung, {time.perf_counter() - t0:.1f} s", flush=True)
+    print(
+        f"Daten: {len(corpus)} Seiten, {len(queries)} Fragen mit Lösung, {time.perf_counter() - t0:.1f} s", flush=True
+    )
 
     db = DATEN / "index.db"
     neu = not db.exists()

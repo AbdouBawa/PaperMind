@@ -45,7 +45,9 @@ def chat_client(settings, paperless_mock, chat_model):
 def _index(client):
     service = client.app.state.search_service
     service.index_document(1, make_letter(heading="Bewilligung", paragraph="Die Heizkosten werden monatlich gezahlt."))
-    service.index_document(2, make_letter(heading="Rechtsbehelf", paragraph="Der Widerspruch ist innerhalb eines Monats einzulegen."))
+    service.index_document(
+        2, make_letter(heading="Rechtsbehelf", paragraph="Der Widerspruch ist innerhalb eines Monats einzulegen.")
+    )
 
 
 def test_antwort_mit_quellen(chat_client, chat_model):

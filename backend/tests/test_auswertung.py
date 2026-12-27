@@ -24,15 +24,26 @@ def test_kennzahlen_aus_raengen():
 
 
 def test_fragenkatalog_wird_geprueft():
-    gut = {"fragen": [
-        {"id": 1, "art": "alltag", "frage": "Wie lange?", "antwort": "3 Monate", "seite": 2, "beleg": "drei Monate"},
-        {"id": 2, "art": "ohne_antwort", "frage": "Gibt es Rabatt?", "antwort": "", "seite": None, "beleg": ""},
-    ]}
+    gut = {
+        "fragen": [
+            {
+                "id": 1,
+                "art": "alltag",
+                "frage": "Wie lange?",
+                "antwort": "3 Monate",
+                "seite": 2,
+                "beleg": "drei Monate",
+            },
+            {"id": 2, "art": "ohne_antwort", "frage": "Gibt es Rabatt?", "antwort": "", "seite": None, "beleg": ""},
+        ]
+    }
     assert kz.pruefe_fragen(gut, seitenzahl=3) == []
-    schlecht = {"fragen": [
-        {"id": 1, "art": "alltag", "frage": "Wie lange?", "antwort": "3", "seite": 9, "beleg": "x"},
-        {"id": 1, "art": "raten", "frage": "", "antwort": "", "seite": None, "beleg": ""},
-    ]}
+    schlecht = {
+        "fragen": [
+            {"id": 1, "art": "alltag", "frage": "Wie lange?", "antwort": "3", "seite": 9, "beleg": "x"},
+            {"id": 1, "art": "raten", "frage": "", "antwort": "", "seite": None, "beleg": ""},
+        ]
+    }
     fehler = kz.pruefe_fragen(schlecht, seitenzahl=3)
     assert any("Seite 9" in f for f in fehler)
     assert any("doppelt" in f for f in fehler)

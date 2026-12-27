@@ -87,9 +87,7 @@ def test_backend_startet_ohne_paperless_und_holt_abgleich_nach(settings, paperle
 
         # Paperless kommt zurück
         route.mock(
-            return_value=httpx.Response(
-                200, json=paginated([{"id": i, "name": n} for n, i in TYPE_IDS.items()])
-            )
+            return_value=httpx.Response(200, json=paginated([{"id": i, "name": n} for n, i in TYPE_IDS.items()]))
         )
         online = client.get("/api/document-types").json()
 

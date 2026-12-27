@@ -199,9 +199,7 @@ def test_status_bleibt_in_arbeit_solange_paperless_arbeitet(client, paperless_mo
 def test_status_wird_fertig_mit_dokument_id(client, paperless_mock):
     mock_post_document(paperless_mock)
     upload_id = post_upload(client).json()["id"]
-    route = mock_task(
-        paperless_mock, status="success", related_document_ids=[42], result_data={"document_id": 42}
-    )
+    route = mock_task(paperless_mock, status="success", related_document_ids=[42], result_data={"document_id": 42})
 
     body = client.get(f"/api/uploads/{upload_id}").json()
 

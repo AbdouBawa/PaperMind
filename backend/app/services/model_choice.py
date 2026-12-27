@@ -75,8 +75,12 @@ class LmStudioModels:
                     instance_id = instance["id"]
                 except (KeyError, TypeError) as error:
                     raise ModelManagerError("LM Studio hat eine unerwartete Modellliste geschickt.") from error
-                self._post("unload", {"instance_id": instance_id}, 30,
-                           f"{entry.get('key')} ließ sich nicht auswerfen. Bitte in LM Studio auswerfen.")
+                self._post(
+                    "unload",
+                    {"instance_id": instance_id},
+                    30,
+                    f"{entry.get('key')} ließ sich nicht auswerfen. Bitte in LM Studio auswerfen.",
+                )
 
     def activate(self, name: str) -> None:
         entries = self._entries()
@@ -87,8 +91,12 @@ class LmStudioModels:
             return
         # Zuerst das bisherige Chat-Modell auswerfen, zwei große Modelle passen nicht in den Speicher
         self._unload([e for e in entries if _is_chat_model(e, self._reader)])
-        self._post("load", {"model": name, "context_length": self._context}, self._load_timeout,
-                   f"{name} ließ sich nicht laden, es ist jetzt kein Chat-Modell geladen. Bitte erneut versuchen oder in LM Studio prüfen (Speicher frei?).")
+        self._post(
+            "load",
+            {"model": name, "context_length": self._context},
+            self._load_timeout,
+            f"{name} ließ sich nicht laden, es ist jetzt kein Chat-Modell geladen. Bitte erneut versuchen oder in LM Studio prüfen (Speicher frei?).",
+        )
 
     def eject(self) -> None:
         self._unload([e for e in self._entries() if _is_chat_model(e, self._reader) or e.get("key") == self._reader])

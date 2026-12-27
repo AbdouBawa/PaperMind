@@ -26,7 +26,6 @@ async def list_document_types(
     return DocumentTypeList(
         default_type=DEFAULT_DOCUMENT_TYPE,
         types=[
-            DocumentTypeOut(name=name, paperless_id=paperless_id)
-            for name, paperless_id in registry.known_ids().items()
+            DocumentTypeOut(name=name, paperless_id=paperless_id) for name, paperless_id in registry.known_ids().items()
         ],
     )

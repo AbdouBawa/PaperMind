@@ -79,11 +79,7 @@ export function UploadRow({ item, typeOptions, onTypeChange, onRemove, onRetry }
       </div>
 
       <div className="col-start-2 row-start-1 flex items-center justify-end sm:col-start-auto sm:row-start-auto">
-        <IconButton
-          label={`${file.name} entfernen`}
-          disabled={phase === "laedt"}
-          onClick={() => onRemove(item.key)}
-        >
+        <IconButton label={`${file.name} entfernen`} disabled={phase === "laedt"} onClick={() => onRemove(item.key)}>
           <X className="h-4 w-4" aria-hidden="true" />
         </IconButton>
       </div>
@@ -117,7 +113,10 @@ export function UploadRow({ item, typeOptions, onTypeChange, onRemove, onRetry }
             <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[0.867rem]">
               <StatusBadge status="fertig" />
               {item.documentId ? (
-                <Link to={`/dokumente/${item.documentId}`} className="text-accent underline underline-offset-4 hover:text-accent-strong">
+                <Link
+                  to={`/dokumente/${item.documentId}`}
+                  className="text-accent underline underline-offset-4 hover:text-accent-strong"
+                >
                   Dokument öffnen
                 </Link>
               ) : (
@@ -141,7 +140,11 @@ export function UploadRow({ item, typeOptions, onTypeChange, onRemove, onRetry }
           )}
 
           {phase === "fehler" && (
-            <div className={cn("flex flex-wrap items-center justify-between gap-3 rounded-lg border-l-2 border-danger bg-danger-soft px-3 py-2")}>
+            <div
+              className={cn(
+                "flex flex-wrap items-center justify-between gap-3 rounded-lg border-l-2 border-danger bg-danger-soft px-3 py-2",
+              )}
+            >
               <p className="min-w-0 text-[0.867rem]">
                 <StatusBadge status="fehler" className="mr-2" />
                 {item.error ?? "Unbekannter Fehler."}
@@ -208,7 +211,9 @@ function ReadLine({ status, error, seconds }: { status: ReadStatus; error?: stri
   return (
     <p className="mt-2 flex items-center gap-1.5 text-[0.867rem] text-warn">
       <LoaderCircle className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
-      {status === "wartet" ? "Wartet aufs Lesen für Suche und Chat" : "Wird gelesen für Suche und Chat (etwa 15 s je Seite)"}
+      {status === "wartet"
+        ? "Wartet aufs Lesen für Suche und Chat"
+        : "Wird gelesen für Suche und Chat (etwa 15 s je Seite)"}
     </p>
   );
 }

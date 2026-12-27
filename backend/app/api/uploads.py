@@ -123,7 +123,9 @@ async def get_upload(
     upload = uploads.get(upload_id)
     if upload is None:
         raise NotFoundError(f"Upload {upload_id} gibt es nicht.")
-    return upload_out(await refresh_upload(upload, paperless, uploads), states.get(upload_id), extractions.get(upload_id))
+    return upload_out(
+        await refresh_upload(upload, paperless, uploads), states.get(upload_id), extractions.get(upload_id)
+    )
 
 
 @router.post("/uploads/{upload_id}/read", response_model=UploadOut)
@@ -182,7 +184,11 @@ async def read_paperless_document(
     existing = uploads.find_by_paperless_id(document_id)
     if existing is not None:
         state = states.get(existing.id)
-        if state is not None and state.status in (ReadStatus.WAITING.value, ReadStatus.READING.value, ReadStatus.DONE.value):
+        if state is not None and state.status in (
+            ReadStatus.WAITING.value,
+            ReadStatus.READING.value,
+            ReadStatus.DONE.value,
+        ):
             return upload_out(existing, state, extractions.get(existing.id))
         upload = existing
     else:

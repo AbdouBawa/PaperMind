@@ -56,11 +56,21 @@
 }
 
 /* Kartenfarbe je Seite, der Reiter der Seite hat die hellere Reiterfarbe */
-.tone-mint { --pm-card: #c5d8bf; }
-.tone-sand { --pm-card: #d9c995; }
-.tone-himmel { --pm-card: #b1cce3; }
-.tone-rose { --pm-card: #dccac5; }
-.tone-flieder { --pm-card: #cdc2e6; }
+.tone-mint {
+  --pm-card: #c5d8bf;
+}
+.tone-sand {
+  --pm-card: #d9c995;
+}
+.tone-himmel {
+  --pm-card: #b1cce3;
+}
+.tone-rose {
+  --pm-card: #dccac5;
+}
+.tone-flieder {
+  --pm-card: #cdc2e6;
+}
 
 /* Die Standardpalette von Tailwind wird entfernt: Es gibt nur die eigenen Farben. */
 @theme {

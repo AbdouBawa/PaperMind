@@ -34,11 +34,7 @@ export const getUpload = (id: number) => api<Upload>(`/uploads/${id}`);
  * Lädt eine Datei hoch und meldet den Fortschritt (0 bis 1).
  * XMLHttpRequest statt fetch, weil fetch keinen Upload-Fortschritt liefert.
  */
-export function uploadFile(
-  file: File,
-  documentType: string,
-  onProgress: (fraction: number) => void,
-): Promise<Upload> {
+export function uploadFile(file: File, documentType: string, onProgress: (fraction: number) => void): Promise<Upload> {
   return new Promise((resolve, reject) => {
     const form = new FormData();
     form.append("file", file, file.name);
@@ -88,8 +84,7 @@ export interface TaskFilter {
 }
 
 export const getTasks = (filter: TaskFilter = {}) => api<Task[]>(`/tasks${toQuery(filter)}`);
-export const createTask = (input: TaskInput) =>
-  api<Task>("/tasks", { method: "POST", body: JSON.stringify(input) });
+export const createTask = (input: TaskInput) => api<Task>("/tasks", { method: "POST", body: JSON.stringify(input) });
 export const updateTask = (id: number, changes: TaskChanges) =>
   api<Task>(`/tasks/${id}`, { method: "PATCH", body: JSON.stringify(changes) });
 export const deleteTask = (id: number) => api<void>(`/tasks/${id}`, { method: "DELETE" });
@@ -102,5 +97,6 @@ export const askDocuments = (question: string) =>
   api<ChatAnswer>("/chat", { method: "POST", body: JSON.stringify({ question }) });
 
 export const getModels = () => api<ModelChoice>("/models");
-export const setModel = (model: string) => api<ModelChoice>("/models", { method: "PUT", body: JSON.stringify({ model }) });
+export const setModel = (model: string) =>
+  api<ModelChoice>("/models", { method: "PUT", body: JSON.stringify({ model }) });
 export const ejectModels = () => api<ModelChoice>("/models/eject", { method: "POST" });

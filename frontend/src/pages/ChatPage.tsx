@@ -31,7 +31,11 @@ export function ChatPage() {
         title="Chat"
         description="Fragen an die eigenen Dokumente stellen oder darin suchen. Alles läuft auf diesem Rechner."
       />
-      <div role="group" aria-label="Art der Anfrage" className="mb-6 inline-flex rounded-lg border border-line-strong p-1">
+      <div
+        role="group"
+        aria-label="Art der Anfrage"
+        className="mb-6 inline-flex rounded-lg border border-line-strong p-1"
+      >
         {(["fragen", "suchen"] as const).map((value) => (
           <button
             key={value}
@@ -126,7 +130,9 @@ function ModelPicker() {
           <span className="sm:hidden">Auswerfen</span>
         </Button>
       </div>
-      {change.isPending && <p className="mt-1.5 text-[0.867rem] text-muted">Lädt das Modell, das kann eine Minute dauern …</p>}
+      {change.isPending && (
+        <p className="mt-1.5 text-[0.867rem] text-muted">Lädt das Modell, das kann eine Minute dauern …</p>
+      )}
       {eject.isPending && <p className="mt-1.5 text-[0.867rem] text-muted">Wirft die Modelle aus …</p>}
       {error && (
         <p role="alert" className="mt-1.5 text-[0.867rem] text-danger">
@@ -150,7 +156,8 @@ function ModelPicker() {
         </p>
       )}
       <p className="mt-1.5 text-[0.867rem] text-muted">
-        Beim Beenden der App (npm stop) und nach längerem Leerlauf werden die Modelle automatisch ausgeworfen. Der Knopf macht es sofort. Die Wahl gilt bis zum Neustart des Backends.
+        Beim Beenden der App (npm stop) und nach längerem Leerlauf werden die Modelle automatisch ausgeworfen. Der Knopf
+        macht es sofort. Die Wahl gilt bis zum Neustart des Backends.
       </p>
     </div>
   );
@@ -192,7 +199,12 @@ function AskPanel() {
 
       {ask.isPending && <LoadingState label="Sucht passende Stellen und formuliert die Antwort" />}
       {ask.isError && (
-        <ErrorState className="mt-6" error={ask.error} title="Keine Antwort" onRetry={() => ask.mutate(ask.variables!)} />
+        <ErrorState
+          className="mt-6"
+          error={ask.error}
+          title="Keine Antwort"
+          onRetry={() => ask.mutate(ask.variables!)}
+        />
       )}
 
       {answers.length === 0 && !ask.isPending && !ask.isError && (
@@ -201,7 +213,12 @@ function AskPanel() {
           <ul className="flex flex-wrap gap-2">
             {EXAMPLE_QUESTIONS.map((example) => (
               <li key={example}>
-                <Button size="sm" variant="ghost" className="h-auto min-h-11 whitespace-normal py-2 text-left md:min-h-9" onClick={() => setQuestion(example)}>
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  className="h-auto min-h-11 whitespace-normal py-2 text-left md:min-h-9"
+                  onClick={() => setQuestion(example)}
+                >
                   {example}
                 </Button>
               </li>
@@ -285,7 +302,12 @@ function SearchPanel() {
 
       {search.isPending && <LoadingState label="Sucht" />}
       {search.isError && (
-        <ErrorState className="mt-6" error={search.error} title="Suche gescheitert" onRetry={() => search.mutate(search.variables!)} />
+        <ErrorState
+          className="mt-6"
+          error={search.error}
+          title="Suche gescheitert"
+          onRetry={() => search.mutate(search.variables!)}
+        />
       )}
       {search.isSuccess && search.data.hits.length === 0 && (
         <EmptyState className="mt-6" title="Nichts gefunden">

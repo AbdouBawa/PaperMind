@@ -62,13 +62,9 @@ class PaperlessClient:
         try:
             response = await self._http.request(method, path, **kwargs)
         except httpx.TimeoutException as error:
-            raise PaperlessUnreachableError(
-                "Paperless hat nicht rechtzeitig geantwortet."
-            ) from error
+            raise PaperlessUnreachableError("Paperless hat nicht rechtzeitig geantwortet.") from error
         except httpx.TransportError as error:
-            raise PaperlessUnreachableError(
-                "Paperless ist nicht erreichbar. Läuft der Dienst?"
-            ) from error
+            raise PaperlessUnreachableError("Paperless ist nicht erreichbar. Läuft der Dienst?") from error
         self._raise_for_status(response)
         return response
 
@@ -78,23 +74,17 @@ class PaperlessClient:
             return
         status = response.status_code
         if status in (401, 403):
-            raise PaperlessAuthError(
-                "Paperless lehnt die Anmeldung ab. Bitte den API-Token im Backend prüfen."
-            )
+            raise PaperlessAuthError("Paperless lehnt die Anmeldung ab. Bitte den API-Token im Backend prüfen.")
         if status == 404:
             raise NotFoundError("In Paperless nicht gefunden.")
-        raise PaperlessError(
-            f"Paperless meldet einen Fehler (HTTP {status}): {_short_error_text(response)}"
-        )
+        raise PaperlessError(f"Paperless meldet einen Fehler (HTTP {status}): {_short_error_text(response)}")
 
     async def _list_all(self, path: str) -> list[dict[str, Any]]:
         """Liest alle Seiten einer paginierten Liste."""
         items: list[dict[str, Any]] = []
         page = 1
         while True:
-            response = await self._request(
-                "GET", path, params={"page": page, "page_size": PAGE_SIZE}
-            )
+            response = await self._request("GET", path, params={"page": page, "page_size": PAGE_SIZE})
             data = response.json()
             items.extend(data.get("results", []))
             if not data.get("next"):
@@ -105,9 +95,7 @@ class PaperlessClient:
 
     async def ping(self) -> str | None:
         """Prüft Erreichbarkeit und Token. Gibt die Paperless-Version zurück, falls bekannt."""
-        response = await self._request(
-            "GET", "/api/document_types/", params={"page_size": 1}
-        )
+        response = await self._request("GET", "/api/document_types/", params={"page_size": 1})
         return response.headers.get("x-version")
 
     # ---------------------------------------------------------------- Stammdaten
@@ -116,9 +104,7 @@ class PaperlessClient:
         return await self._list_all("/api/document_types/")
 
     async def create_document_type(self, name: str) -> dict[str, Any]:
-        response = await self._request(
-            "POST", "/api/document_types/", json={"name": name}
-        )
+        response = await self._request("POST", "/api/document_types/", json={"name": name})
         return response.json()
 
     async def list_correspondents(self) -> list[dict[str, Any]]:
@@ -175,9 +161,7 @@ class PaperlessClient:
         return response.json()
 
     async def update_document(self, document_id: int, changes: dict[str, Any]) -> dict[str, Any]:
-        response = await self._request(
-            "PATCH", f"/api/documents/{document_id}/", json=changes
-        )
+        response = await self._request("PATCH", f"/api/documents/{document_id}/", json=changes)
         return response.json()
 
     @asynccontextmanager
@@ -192,19 +176,13 @@ class PaperlessClient:
         if kind not in ("preview", "thumb", "download"):
             raise ValueError(f"Unbekannte Dateiart: {kind}")
         params = {"original": "true"} if original and kind == "download" else None
-        request = self._http.build_request(
-            "GET", f"/api/documents/{document_id}/{kind}/", params=params
-        )
+        request = self._http.build_request("GET", f"/api/documents/{document_id}/{kind}/", params=params)
         try:
             response = await self._http.send(request, stream=True)
         except httpx.TimeoutException as error:
-            raise PaperlessUnreachableError(
-                "Paperless hat nicht rechtzeitig geantwortet."
-            ) from error
+            raise PaperlessUnreachableError("Paperless hat nicht rechtzeitig geantwortet.") from error
         except httpx.TransportError as error:
-            raise PaperlessUnreachableError(
-                "Paperless ist nicht erreichbar. Läuft der Dienst?"
-            ) from error
+            raise PaperlessUnreachableError("Paperless ist nicht erreichbar. Läuft der Dienst?") from error
         try:
             if not response.is_success:
                 await response.aread()

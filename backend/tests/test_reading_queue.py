@@ -31,7 +31,9 @@ class FakeReader:
             from docling_core.types.doc import DoclingDocument
 
             return DoclingDocument(name="leer"), 1
-        return make_letter(heading="Rechtsbehelf", paragraph="Der Widerspruch ist innerhalb eines Monats einzulegen."), 1
+        return make_letter(
+            heading="Rechtsbehelf", paragraph="Der Widerspruch ist innerhalb eines Monats einzulegen."
+        ), 1
 
 
 @pytest.fixture
@@ -211,8 +213,9 @@ def test_paperless_dokument_ohne_upload_wird_gelesen_ohne_auswertung(settings, p
     settings.inbox_dir = tmp_path / "eingang"
     settings.database_url = f"sqlite:///{tmp_path / 'test.db'}"
     paperless_mock.get("/api/document_types/").respond(200, json=existing_types_payload())
-    paperless_mock.get("/api/documents/3/").respond(200, json={"id": 3, "title": "Muster", "document_type": None,
-                                                                "original_file_name": "muster.pdf"})
+    paperless_mock.get("/api/documents/3/").respond(
+        200, json={"id": 3, "title": "Muster", "document_type": None, "original_file_name": "muster.pdf"}
+    )
     download = paperless_mock.get("/api/documents/3/download/").respond(200, content=b"%PDF-1.4 muster")
     json_model = FakeJsonModel()
     app = create_app(settings, embedder=FakeEmbedder(), reader=FakeReader(), extraction_model=json_model)

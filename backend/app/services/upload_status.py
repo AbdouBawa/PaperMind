@@ -19,9 +19,7 @@ logger = logging.getLogger(__name__)
 _FAILED_STATES = {"failure", "revoked"}
 
 
-async def refresh_upload(
-    upload: Upload, paperless: PaperlessClient, uploads: UploadRepository
-) -> Upload:
+async def refresh_upload(upload: Upload, paperless: PaperlessClient, uploads: UploadRepository) -> Upload:
     """Holt für einen laufenden Import den aktuellen Stand. Fertige Uploads bleiben unverändert.
 
     Ist Paperless gerade nicht erreichbar, bleibt der gespeicherte Stand stehen.
@@ -31,15 +29,9 @@ async def refresh_upload(
     return upload
 
 
-async def refresh_uploads(
-    items: list[Upload], paperless: PaperlessClient, uploads: UploadRepository
-) -> list[Upload]:
+async def refresh_uploads(items: list[Upload], paperless: PaperlessClient, uploads: UploadRepository) -> list[Upload]:
     """Gleicht mehrere Uploads ab. Die Abfragen an Paperless laufen gleichzeitig."""
-    open_items = [
-        item
-        for item in items
-        if item.status == UploadStatus.PROCESSING.value and item.paperless_task_id
-    ]
+    open_items = [item for item in items if item.status == UploadStatus.PROCESSING.value and item.paperless_task_id]
     tasks = await asyncio.gather(*(_fetch_task(item, paperless) for item in open_items))
     for item, task in zip(open_items, tasks):
         if task is not None and _apply(item, task):

@@ -16,15 +16,27 @@ import calendar
 import re
 from datetime import date, timedelta
 
-NUMBER_WORDS = {"ein": 1, "eine": 1, "einen": 1, "eines": 1, "einem": 1, "zwei": 2, "drei": 3, "vier": 4,
-                "sechs": 6, "zwölf": 12, "vierzehn": 14}
+NUMBER_WORDS = {
+    "ein": 1,
+    "eine": 1,
+    "einen": 1,
+    "eines": 1,
+    "einem": 1,
+    "zwei": 2,
+    "drei": 3,
+    "vier": 4,
+    "sechs": 6,
+    "zwölf": 12,
+    "vierzehn": 14,
+}
 RULE_RE = re.compile(r"(\d+|ein\w*|zwei|drei|vier|sechs|zwölf|vierzehn)\s+(monat|woche|tag)", re.IGNORECASE)
 NEW_NOTICE_RULE = date(2025, 1, 1)  # ab hier 4 statt 3 Tage bis zur Bekanntgabe
 # Regeln, die nicht „ab dem Schreiben vorwärts“ gemeint sind (z. B. „3 Monate vor Vertragsende“, „zum Quartalsende“):
 # Hier würde Vorwärtsrechnen ein falsches Datum ergeben, also lieber kein Datum. Nur „vor“ direkt hinter der Frist
 # zählt: „Klage vor dem Sozialgericht“ in einer normalen Regel bleibt berechenbar.
-NOT_FORWARD_RE = re.compile(r"(monat|woche|tag)\w*\s+(vor|vorher)\b|\bzum (ende|schluss|ablauf)\b|quartal",
-                            re.IGNORECASE)
+NOT_FORWARD_RE = re.compile(
+    r"(monat|woche|tag)\w*\s+(vor|vorher)\b|\bzum (ende|schluss|ablauf)\b|quartal", re.IGNORECASE
+)
 
 
 def add_months(day: date, months: int) -> date:

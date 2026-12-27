@@ -53,6 +53,7 @@ def doc_pages(doc) -> list[PageText]:
 
 # --- Musterbescheide (Bewertung aus benchmark_muster.py übernommen) ----------------------------------------------
 
+
 def norm(s) -> str:
     s = str(s).lower()
     for a, b in (("ä", "a"), ("ö", "o"), ("ü", "u"), ("ß", "ss")):
@@ -74,8 +75,9 @@ def as_old_format(result) -> dict:
     """Ergebnis in die Feldnamen von loesungen.json übersetzen."""
     data = {f.key: f.wert for f in result.fields}
     data["betraege"] = [a["betrag"] for a in result.amounts] + [data.get("gesamtbetrag")]
-    data["fristen"] = [{"datum": d.faellig_am, "regel": d.regel or "", "aufgabe": d.beschreibung}
-                       for d in result.deadlines]
+    data["fristen"] = [
+        {"datum": d.faellig_am, "regel": d.regel or "", "aufgabe": d.beschreibung} for d in result.deadlines
+    ]
     return data
 
 
@@ -103,7 +105,9 @@ def read_muster(name: str) -> list[PageText]:
     from app.services.reading import LmStudioReader
 
     started = time.perf_counter()
-    doc, pages = LmStudioReader(get_settings().reader_model).read((MUSTER_DIR / f"{name}.pdf").read_bytes(), f"{name}.pdf")
+    doc, pages = LmStudioReader(get_settings().reader_model).read(
+        (MUSTER_DIR / f"{name}.pdf").read_bytes(), f"{name}.pdf"
+    )
     cache.parent.mkdir(parents=True, exist_ok=True)
     doc.save_as_json(cache)
     print(f"   gelesen: {pages} Seiten in {time.perf_counter() - started:.0f} s", flush=True)
@@ -131,11 +135,18 @@ def run_muster(model, max_chars: int, out: Path) -> tuple[int, int, int, int]:
         n = len(checks) + 1
         ok_all, n_all, type_ok_all = ok_all + ok, n_all + n, type_ok_all + type_ok
         unsure = sum(1 for f in result.fields if 0 < f.konfidenz < 0.6)
-        print(f"{'✅' if ok == n else '⚠️'} {name}: {ok}/{n} in {result.seconds:.0f} s"
-              f"{' (gekürzt)' if result.truncated else ''}, {unsure} Felder unsicher", flush=True)
+        print(
+            f"{'✅' if ok == n else '⚠️'} {name}: {ok}/{n} in {result.seconds:.0f} s"
+            f"{' (gekürzt)' if result.truncated else ''}, {unsure} Felder unsicher",
+            flush=True,
+        )
         print(f"     {'✓' if type_ok else '✗'} typ = {result.doc_type}" + ("" if type_ok else f" (soll {gold['typ']})"))
         for rule, passed in checks:
-            shown = "" if passed else f"  → ist: {json.dumps(data if rule['feld'] == '*' else data.get(rule['feld']), ensure_ascii=False)[:110]}"
+            shown = (
+                ""
+                if passed
+                else f"  → ist: {json.dumps(data if rule['feld'] == '*' else data.get(rule['feld']), ensure_ascii=False)[:110]}"
+            )
             print(f"     {'✓' if passed else '✗'} {rule['feld']} ({rule.get('info') or rule['soll']}){shown}")
         (out / f"muster_{name}.json").write_text(json.dumps(result.to_json(), ensure_ascii=False, indent=2), "utf-8")
     print(f"Musterbescheide: {ok_all}/{n_all} Prüfungen, Typ {type_ok_all}/{docs}\n", flush=True)
@@ -143,6 +154,7 @@ def run_muster(model, max_chars: int, out: Path) -> tuple[int, int, int, int]:
 
 
 # --- FATURA ------------------------------------------------------------------------------------------------------
+
 
 def run_fatura(model, max_chars: int, out: Path) -> None:
     from docling_core.types.doc import DoclingDocument
@@ -191,8 +203,11 @@ def run_fatura(model, max_chars: int, out: Path) -> None:
         print(f"   {name}: {result.doc_type}, {result.seconds:.0f} s  {' '.join(marks)}", flush=True)
         (out / f"fatura_{name}.json").write_text(json.dumps(result.to_json(), ensure_ascii=False, indent=2), "utf-8")
     print("FATURA: " + ", ".join(f"{k} {ok}/{n}" for k, (ok, n) in totals.items()))
-    print(f"   falsche Werte: {unsure_wrong} als unsicher markiert, {sure_wrong} als sicher markiert; "
-          f"richtige als unsicher markiert: {unsure_right}\n", flush=True)
+    print(
+        f"   falsche Werte: {unsure_wrong} als unsicher markiert, {sure_wrong} als sicher markiert; "
+        f"richtige als unsicher markiert: {unsure_right}\n",
+        flush=True,
+    )
 
 
 def main() -> None:

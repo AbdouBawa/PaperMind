@@ -5,7 +5,16 @@ import { DatePicker } from "./DatePicker";
 
 function setup(props: { value?: string; min?: string; max?: string } = {}) {
   const onChange = vi.fn();
-  render(<DatePicker id="d" label="Datum von" value={props.value ?? "2026-03-14"} min={props.min} max={props.max} onChange={onChange} />);
+  render(
+    <DatePicker
+      id="d"
+      label="Datum von"
+      value={props.value ?? "2026-03-14"}
+      min={props.min}
+      max={props.max}
+      onChange={onChange}
+    />,
+  );
   return { onChange, user: userEvent.setup() };
 }
 

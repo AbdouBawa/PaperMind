@@ -14,7 +14,9 @@ from difflib import SequenceMatcher
 def normalize(text: str) -> str:
     """Kleinbuchstaben, ohne Akzente, Leerraum zusammengefasst, Satzzeichen an den Rändern weg."""
     text = unicodedata.normalize("NFKD", str(text))
-    text = text.translate(str.maketrans({"\u2019": "'", "\u2018": "'", "\u201c": '"', "\u201d": '"', "\u2013": "-", "\u2014": "-"}))
+    text = text.translate(
+        str.maketrans({"\u2019": "'", "\u2018": "'", "\u201c": '"', "\u201d": '"', "\u2013": "-", "\u2014": "-"})
+    )
     text = "".join(c for c in text if not unicodedata.combining(c)).casefold()
     return re.sub(r"\s+", " ", text).strip(" \t\n.,;:")
 
@@ -40,7 +42,9 @@ def amount_variants(amount: float) -> list[str]:
     cents = f"{amount:.2f}"
     whole = f"{amount:.0f}" if float(amount).is_integer() else cents
     grouped = f"{amount:,.2f}"
-    return list({cents, whole, grouped, cents.replace(".", ","), grouped.replace(",", "X").replace(".", ",").replace("X", ".")})
+    return list(
+        {cents, whole, grouped, cents.replace(".", ","), grouped.replace(",", "X").replace(".", ",").replace("X", ".")}
+    )
 
 
 def amount_in_text(amount: float, text: str) -> bool:
