@@ -18,6 +18,8 @@ export interface Task {
   needs_review: boolean;
   /** Grund dafür, bei berechneten Fristen der Rechenweg */
   explanation: string | null;
+  /** Wo das Papier dazu liegt, z. B. „Kiste 2, Blatt 14“ */
+  place: string | null;
   created_at: string;
 }
 

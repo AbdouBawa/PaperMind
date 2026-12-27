@@ -74,6 +74,18 @@ Stelle, an der etwas beginnt oder beginnen könnte. `split` und `merge` antworte
 Bei abgelegten Dokumenten entstehen neue in Paperless, das alte bekommt `[ersetzt]` vor den Titel und wird nicht gelöscht.
 Die Musterbescheide lassen sich nicht teilen oder verbinden (403).
 
+## Kisten und Ablageort (F02)
+
+| Methode | Pfad | Beschreibung |
+|---|---|---|
+| GET | `/boxes` | Kisten: `[{number, active, last_sheet}]` |
+| POST | `/boxes` | Legt die nächste Kiste an. Sie ist dann aktiv und beginnt bei Blatt 1 |
+| PATCH | `/boxes/{number}` | `{active}`: diese Kiste weiterführen oder anhalten. Höchstens eine ist aktiv |
+| GET | `/uploads/{id}/place` | `{text, box, first_sheet, last_sheet}`, alles `null`: kein Ablageort |
+| PUT | `/uploads/{id}/place` | `{box, first_sheet, last_sheet?}` setzt den Ablageort von Hand, `{box: null}` entfernt ihn |
+
+Aufgaben (`/tasks`) und Quellen im Chat tragen den Text als `place`, z. B. „Kiste 2, Blatt 47–49“.
+
 ## Dokumente
 
 | Methode | Pfad | Beschreibung |

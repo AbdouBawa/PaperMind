@@ -24,19 +24,11 @@ Wird vom Skill `m3-weiterbauen` gelesen und nach jedem Schritt aktualisiert. Abl
 | 3 | F07 Aufgaben aus Fristen | fertig | `e82a6c8` |
 | 4 | W02 Kalender | fertig | `0619e54` |
 | 5 | F01 Scan-Ordner | fertig | `851b122`, Nachbesserung mit Nr. 6 |
-| 6 | F04 Stapel trennen | fertig | „Funktion: Stapel trennen“ |
-| 7 | F02 Kisten | offen | |
-| 8 | F10 Chat mit Werkzeugen | offen | |
+| 6 | F04 Stapel trennen | fertig | `b4974d5`, Nachbesserung mit Nr. 7 |
+| 7 | F02 Kisten | fertig | Commit „Funktion: Kisten“ |
+| 8 | F10 Chat mit Werkzeugen | fertig | `69943ca`, Nachbesserung mit Nr. 7 |
 | 9 | F12 Dokumente finden | fertig | `45beebd` |
 | 10 | N04 Anmeldung | fertig | `8533358` |
-
-## Plan der laufenden Funktion
-
-Nr. 2 F06: Auswertung → `records` speichert je Angabe Wert, Vorschlag, Herkunft (KI/Mensch), offen, „in Paperless“
-(`angaben`). Jede Änderung steht in `aenderungsverlauf` mit dem Stand davor (Zurücknehmen). Nach Paperless geht nur, was in
-`paperless_warteliste` steht: Ein Hintergrundlauf holt den aktuellen Wert und trägt ihn ein, Paperless aus → bleibt liegen.
-Vor dem ersten Eintragen merkt er sich den Wert aus Paperless. KI-Werte kommen nur mit Schalter (Standard aus) in die Liste.
-Schreibsperre für die Musterbescheide sitzt im Client. Fehlerfälle: Import läuft noch, abgelehnt, Dokument gelöscht.
 
 ## Laufender Betrieb (für das Ende)
 
@@ -58,6 +50,14 @@ Neue Themen stehen in `.oxlintrc.json` und `pyproject.toml` (nur ergänzt): Back
 - F07: Übersicht und Detailseite → Aufgaben: „Bitte prüfen“ mit Rechenweg, „Stimmt so“, Stift öffnet den Dialog.
 - W02: Kalender als Monat, Woche, Liste, Eintrag anklicken, „Neuer Termin“, „Exportieren“. Datei einmal in Apple Kalender
   einlesen.
+- F12: Dokumente filtern (Person, Absender, Typ, Zeitraum) und gruppieren, 1280 und 375 px. Auch das Tempo mit echtem
+  Paperless und vielen Dokumenten.
+- N04: Anmeldung und Abmelden, einmal vom Handy im Heimnetz.
+- F01: Übersicht, während ein Scan ankommt: „In Arbeit“, „Neu angekommen“, „Erneut versuchen“. Einmal mit echtem Scanner.
+- F04: Prüfen mit einem wartenden Stapel (Trennung anklicken, auch mit Tab und Leertaste, auch bei 375 px) und
+  Detailseite → „Teilen oder verbinden“.
+- F10: Chat mit Quellen, „Hak … ab“ mit „Bestätigen“, Detailseite → „Im Chat befragen“.
+- F02: Einstellungen → Kisten, Detailseite → Ablageort mit Stift, Ablageort an den Aufgaben.
 
 ## Vom Nutzer einzutragen oder einzuschalten
 
@@ -65,6 +65,12 @@ Neue Themen stehen in `.oxlintrc.json` und `pyproject.toml` (nur ergänzt): Back
   `backend/data/papermind-sicherung-<Zeit>.db` an. Mit einer Kopie der Datenbank geprüft (gleiche Zeilenzahlen).
 - F06: `PAPERLESS_AUTO_WRITE=true` in `backend/.env` trägt sichere KI-Angaben ohne Klick in Paperless ein. Standard aus.
   Vorher den Messwert unten ansehen.
+- F01: Ordner anlegen, `SCAN_FOLDER=/Users/…/Scans` in `backend/.env` eintragen, Freigabe für den Scanner einrichten
+  (README, „Scan-Ordner einrichten“). Scannt er beidseitig: `SCAN_DUPLEX=true`.
+- F02: in den Einstellungen die erste Kiste anlegen, bevor der erste Stapel gescannt wird.
+- N04: `npm run passwort`, danach `npm run restart -- heimnetz` für den Zugriff vom Handy.
+- In Paperless liegen neun Testdokumente dieser Sitzung mit `[PaperMind-Test]` im Titel, zwei davon mit `[ersetzt]`. Löschen
+  macht der Nutzer.
 
 ## Offene Fragen
 
@@ -77,4 +83,5 @@ Neue Themen stehen in `.oxlintrc.json` und `pyproject.toml` (nur ergänzt): Back
 - F06: 1 von 51 „sicheren“ Angaben falsch, Typ bei 16 von 17 richtig (`docs/messungen.md`, Abschnitt 8).
 - W02: 9 von 9 Terminen erkannt, keine erfundenen, Fristen unverändert 9 von 9 (Abschnitt 9).
 - F04: 22 von 24 Stellen richtig, 0 falsch, 0 fehlend, 2 unsicher, mit echtem Lesen (Abschnitt 11).
+- F10: 20 von 24 Fragen richtig, nach Korrekturen auch die vier falschen, aber kein zweiter voller Lauf (Abschnitt 10).
 - F01: mit echtem Paperless zwei Dokumente auf drei Seiten nach 62 und 70 s.

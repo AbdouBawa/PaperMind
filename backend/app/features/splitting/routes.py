@@ -74,13 +74,18 @@ async def _ensure_file(upload_id: int, stacks: StackService, paperless: Paperles
     stacks.store(upload_id, document.get("original_file_name") or f"{document_id}.pdf", content)
 
 
+async def _title(document_id: int, paperless: PaperlessClient) -> str:
+    """Titel ohne die Marke, die ein abgebrochener früherer Versuch hinterlassen haben kann."""
+    return str((await paperless.get_document(document_id))["title"]).removeprefix(REPLACED_MARK)
+
+
 @asynccontextmanager
 async def _marked_as_replaced(
     upload_ids: list[int], stacks: StackService, paperless: PaperlessClient
 ) -> AsyncIterator[None]:
     """Kennzeichnet die alten Dokumente in Paperless im Titel. Scheitert das Ersetzen, kommt der alte Titel zurück."""
     document_ids = [stacks.check_replaceable(upload_id) for upload_id in upload_ids]
-    titles = {document_id: (await paperless.get_document(document_id))["title"] for document_id in document_ids}
+    titles = {document_id: await _title(document_id, paperless) for document_id in document_ids}
     changed: list[int] = []
     try:
         for document_id, title in titles.items():

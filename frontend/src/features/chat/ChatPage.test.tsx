@@ -77,6 +77,17 @@ it("zeigt Antwort, Quelle mit Seite und schickt bei der Rückfrage den Verlauf m
   });
 });
 
+it("zeigt einen verworfenen Vorschlag nach einem Blick in „Suchen“ nicht noch einmal", async () => {
+  answerWith({ type: "proposal", task }, done);
+  const { user, ask } = open();
+  await ask("Hak die Miete ab");
+  await user.click(await screen.findByRole("button", { name: "Verwerfen" }));
+  await user.click(screen.getByRole("tab", { name: "Suchen" }));
+  await user.click(screen.getByRole("tab", { name: "Fragen" }));
+  expect(screen.getByText("Hak die Miete ab")).toBeInTheDocument();
+  expect(screen.queryByRole("region", { name: "Vorschlag" })).not.toBeInTheDocument();
+});
+
 it("hakt erst nach „Bestätigen“ ab und frischt dann die Aufgaben auf", async () => {
   vi.mocked(completeTask).mockResolvedValue({});
   answerWith({ type: "proposal", task }, { type: "text", text: "Bitte bestätigen." }, done);

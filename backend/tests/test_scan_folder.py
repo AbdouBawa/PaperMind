@@ -1,14 +1,13 @@
 """Scan-Ordner (F01): annehmen, warten, aussortieren, Neustart, Duplikate und Ausfälle."""
 
 import io
-from datetime import timedelta
 
 import httpx
 import pytest
 from fastapi.testclient import TestClient
 
 from app.config import Settings
-from app.db.models import ExtractionStatus, ReadStatus, UploadStatus, utc_now
+from app.db.models import ExtractionStatus, ReadStatus, UploadStatus
 from app.db.repositories.extractions import ExtractionRepository
 from app.db.repositories.read_states import ReadStateRepository
 from app.db.repositories.records import RecordRepository
@@ -21,6 +20,7 @@ from app.features.reading.reading_queue import ReadingQueue
 from app.features.records.service import Finding, RecordService
 from app.features.scan_folder import watcher
 from app.features.scan_folder.watcher import folder_problem
+from app.features.uploads import handover
 from app.features.uploads.file_validation import validate_file
 from app.main import create_app
 from tests.conftest import existing_types_payload, paginated
@@ -333,13 +333,11 @@ def test_stoerung_in_paperless_laesst_uploads_warten(client, paperless_mock, sta
         assert UploadRepository(session).get(body["id"]).status == "wird_verarbeitet"
 
 
-def test_dauerhafter_fehler_500_gibt_nach_einer_stunde_auf(client, paperless_mock):
+def test_dauerhafter_fehler_500_gibt_nach_einer_stunde_auf(client, paperless_mock, monkeypatch):
     paperless_mock.post("/api/documents/post_document/").respond(500)
     paperless_mock.get("/api/tasks/").respond(200, json=paginated([]))
     upload_id = post_upload(client).json()["id"]
-    with client.app.state.session_factory() as session:
-        UploadRepository(session).get(upload_id).handover_since = utc_now() - timedelta(hours=2)
-        session.commit()
+    monkeypatch.setattr(handover, "SERVER_ERROR_PATIENCE", 0.0)
     with pytest.raises(PaperlessServerError):
         client.portal.call(client.app.state.handover.flush)
     with client.app.state.session_factory() as session:

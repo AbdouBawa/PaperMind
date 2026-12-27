@@ -9,6 +9,7 @@ import { EmptyState, ErrorState, LoadingState } from "@/components/ui/states";
 import { ReviewQueue } from "@/features/review/components/ReviewQueue";
 import { WaitingStacks } from "@/features/splitting/components/WaitingStacks";
 import { isRecentlyBusy } from "@/features/uploads/polling";
+import { useStacks } from "@/features/splitting/queries";
 import { useUploads } from "@/features/uploads/queries";
 import { useReview } from "./queries";
 
@@ -17,6 +18,7 @@ export function ReviewPage() {
   // Was noch gelesen oder ausgewertet wird, steht nicht in /api/review. Die Uploads fragen nach, solange etwas läuft.
   const uploads = useUploads(20);
   // Zeitpunkt der letzten Abfrage statt der Uhr: Beim Zeichnen darf sich der Wert nicht von selbst ändern
+  const stacks = useStacks().data?.length ?? 0;
   const busy = uploads.data?.filter((upload) => isRecentlyBusy(upload, uploads.dataUpdatedAt)).length ?? 0;
   const busyNote =
     busy > 0 ? (
@@ -42,19 +44,25 @@ export function ReviewPage() {
   if (review.data.length === 0) {
     return (
       <>
-        <PageHeader title="Zu prüfen (0)" description="Hier steht nur, was die KI nicht sicher erkannt hat." />
+        <PageHeader
+          title={`Zu prüfen (${stacks})`}
+          description="Hier steht nur, was die KI nicht sicher erkannt hat."
+        />
         {busyNote}
         <WaitingStacks />
-        <EmptyState title="Nichts zu prüfen">
-          Sichere Angaben stehen schon am Dokument. Fehlt nach dem Hochladen etwas oder ist es unsicher, erscheint das
-          Dokument hier.
-        </EmptyState>
+        {stacks === 0 && (
+          <EmptyState title="Nichts zu prüfen">
+            Sichere Angaben stehen schon am Dokument. Fehlt nach dem Hochladen etwas oder ist es unsicher, erscheint das
+            Dokument hier.
+          </EmptyState>
+        )}
       </>
     );
   }
   return (
     <ReviewQueue
       queue={review.data}
+      stacks={stacks}
       note={
         <>
           {busyNote}

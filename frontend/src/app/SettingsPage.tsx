@@ -1,9 +1,10 @@
 import { PageHeader, SectionTitle } from "@/components/ui/basics";
 import { LogoutSection } from "@/features/auth/components/LogoutSection";
+import { BoxList } from "@/features/boxes/components/BoxList";
 import { ModelPicker } from "@/features/chat/components/ModelPicker";
 import { PersonList } from "@/features/persons/components/PersonList";
 
-/** Einstellungen. Kisten und Scan-Ordner kommen mit ihren Funktionen dazu (docs/features/). */
+/** Einstellungen. Den Scan-Ordner trägt man in backend/.env ein (README). */
 export function SettingsPage() {
   return (
     <>
@@ -12,6 +13,10 @@ export function SettingsPage() {
         <section aria-label="Personen">
           <SectionTitle>Personen</SectionTitle>
           <PersonList />
+        </section>
+        <section aria-label="Kisten">
+          <SectionTitle>Kisten</SectionTitle>
+          <BoxList />
         </section>
         <section aria-label="Sprachmodell">
           <SectionTitle>Sprachmodell</SectionTitle>

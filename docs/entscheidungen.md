@@ -121,3 +121,8 @@ Kurze Begründungen für Stellen, an denen es mehrere Wege gab.
     derselben Antwort keinen mehr. Preis: „Hak die Miete ab, und wie hoch war sie?“ braucht manchmal zwei Nachrichten.
     Aufgaben zeigt die Oberfläche aus dem Werkzeug-Ergebnis, nicht aus dem Modelltext. Die erste Runde erzwingt ein
     Werkzeug, weil Gemma sonst Rückfragen erfunden beantwortete. `POST /chat` bleibt für einfache Fragen bestehen.
+39. **Der Ablageort steht je Seite, nicht als Bereich (F02, 2026-12-27).** Jede Seite merkt sich bei der Annahme Kiste und Blatt
+    (`uploads.ablageort`, `app/places.py`), angezeigt wird der Bereich. Beim Teilen und Verbinden nehmen die Seiten ihre
+    Nummer mit, darum verschiebt sich nie ein anderes Dokument. Gezählt wird in Scanreihenfolge bei der Annahme, zusammen
+    mit dem Upload festgeschrieben. Beidseitig ist eine Einstellung (`SCAN_DUPLEX`), weil man es der Datei nicht ansieht.
+    Kisten haben nur eine Nummer, keinen Namen: Die Nummer steht auch auf der echten Kiste.

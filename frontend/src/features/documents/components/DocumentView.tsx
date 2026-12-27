@@ -7,6 +7,7 @@ import { ErrorState } from "@/components/ui/states";
 import { documentDownloadUrl, documentFileUrl } from "@/features/documents/api";
 import { useDocumentTypes, useUpdateDocument } from "@/features/documents/queries";
 import type { DocumentItem } from "@/features/documents/types";
+import { DocumentPlace } from "@/features/boxes/components/DocumentPlace";
 import { RecordPanel } from "@/features/records/components/RecordPanel";
 import { DocumentPages } from "@/features/splitting/components/DocumentPages";
 import { formatDate, formatDateTime } from "@/lib/format";
@@ -64,6 +65,11 @@ export function DocumentView({ document }: { document: DocumentItem }) {
             />
           )}
           <dl className="mt-6 border-t border-line">
+            {document.upload_id !== null && (
+              <MetaRow label="Ablageort">
+                <DocumentPlace uploadId={document.upload_id} />
+              </MetaRow>
+            )}
             <MetaRow label="Hinzugefügt">
               <span className="num">{formatDateTime(document.added)}</span>
             </MetaRow>

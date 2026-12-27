@@ -11,7 +11,7 @@ const EXAMPLE_QUESTIONS = [
   "Welche Kündigungsfrist gilt?",
 ];
 
-export function AskPanel({ answers, ask, busy }: Conversation) {
+export function AskPanel({ answers, ask, decide, busy }: Conversation) {
   const [question, setQuestion] = useState("");
 
   function submit(event: FormEvent) {
@@ -59,7 +59,13 @@ export function AskPanel({ answers, ask, busy }: Conversation) {
 
       <ol className="mt-6 space-y-8">
         {answers.toReversed().map((answer) => (
-          <AnswerItem key={answer.id} answer={answer} busy={busy} onRetry={() => void ask(answer.question)} />
+          <AnswerItem
+            key={answer.id}
+            answer={answer}
+            busy={busy}
+            onRetry={() => void ask(answer.question, answer.uploadId)}
+            onDecide={(taskId, decision) => decide(answer.id, taskId, decision)}
+          />
         ))}
       </ol>
     </section>

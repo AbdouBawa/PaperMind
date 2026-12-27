@@ -108,6 +108,7 @@ Instanz steht in [docs/tests.md](docs/tests.md).
 | `MAX_UPLOAD_MB` | Höchstgröße je Datei | `50` |
 | `UPLOAD_TITLE_PREFIX` | Präfix für Titel neuer Uploads, z. B. `"[PaperMind-Test] "` | leer |
 | `SCAN_FOLDER` | Ordner, aus dem PaperMind neue Scans von selbst annimmt (vollständiger Pfad, siehe „Scan-Ordner einrichten“). Leer = aus | leer |
+| `SCAN_DUPLEX` | `true`, wenn der Scanner Vorder- und Rückseite liefert: Zwei Seiten zählen dann als ein Blatt in der Kiste. Der Scanner darf leere Seiten nicht weglassen | `false` |
 | `DATABASE_URL` | Eigene Datenbank | SQLite in `backend/data/` |
 | `PAPERLESS_AUTO_WRITE` | Sichere Angaben der KI ohne Klick in Paperless eintragen. Vorher [die Fehlerquote](docs/messungen.md) lesen | `false` |
 | `RERANKER_MODEL` | Reranker für die Suche, leer = aus (siehe `docs/messungen.md`) | `BAAI/bge-reranker-v2-m3` |
@@ -170,6 +171,8 @@ Paperless-Token und reicht auch Vorschau und Download durch. Mehr dazu:
 - **Stapel trennen:** Aus einem gescannten Stapel werden einzelne Dokumente. Ist PaperMind unsicher, liegen die Seiten
   unter „Prüfen“, ein Klick zwischen zwei Seiten setzt oder entfernt eine Trennung. Auch Abgelegtes lässt sich teilen
   oder verbinden, das alte Dokument heißt in Paperless dann `[ersetzt] …`.
+- **Kisten:** In den Einstellungen eine Kiste anlegen, danach zählt PaperMind die Blätter mit. „Kiste 2, Blatt 47–49“ steht am
+  Dokument, an der Aufgabe und in den Quellen des Chats und lässt sich von Hand ändern oder entfernen.
 - **Dokumente:** Liste mit Thumbnail, Suche in Titel und Text, Filter nach Person, Absender (auch
   „ohne Angabe“), Typ und Zeitraum, Sortierung, Gruppen nach Typ, Person oder Monat, Blättern. Am Handy liegen die Filter
   hinter einem Knopf.
@@ -212,7 +215,7 @@ Paperless-Token und reicht auch Vorschau und Download durch. Mehr dazu:
 
 ## Bekannte Einschränkungen
 
-- **Chat:** Der Verlauf ist nach dem Neuladen weg. Der Ablageort fehlt bis F02. Befragen lassen sich nur Dokumente, die
+- **Chat:** Der Verlauf ist nach dem Neuladen weg. Befragen lassen sich nur Dokumente, die
   PaperMind selbst gelesen hat. Abhaken erkennt der Chat an festen Wörtern wie „abhaken“, „erledigt“, „bezahlt“.
 - **Modellwahl nur bis zum Neustart.** Das in den Einstellungen gewählte Modell wird nicht gespeichert. Auswerfen (Knopf, `npm stop`, Leerlauf) entlädt auch das Lese-Modell; LM Studio lädt es beim nächsten Upload von selbst wieder (nur wenn dort „Just-in-Time-Laden“ an ist). Sind `CHAT_MODEL` und `EXTRACTION_MODEL` verschieden eingestellt, zeigt die Auswahl bis zur ersten Wahl nur das Chat-Modell.
 - **Auswertung nur für neue Uploads.** Dokumente, die nur in Paperless liegen (z. B. die Musterbescheide), haben keine
@@ -234,7 +237,8 @@ Paperless-Token und reicht auch Vorschau und Download durch. Mehr dazu:
   Brief zweimal gescannt ergibt zwei Dokumente.
 - **Stapel:** Seiten ohne Briefkopf (Kassenbon, Kalender) sind fast immer unsicher und gehen an den Menschen. Nach dem Teilen
   oder Verbinden eines abgelegten Dokuments liest die KI neu aus, von Hand geänderte Angaben bleiben am alten.
-- **Typ der KI:** Der Typfilter der Dokumentliste kennt ihn erst, wenn er in Paperless steht (bestätigt oder `PAPERLESS_AUTO_WRITE`).
+- **Blattzählung:** Sie stimmt nur, wenn das Papier in Scanreihenfolge in der Kiste liegt. Papier zu Dateien, die PaperMind als
+  „schon vorhanden“ oder unlesbar aussortiert, gehört nicht hinein, sonst verschiebt sich alles danach.
 - **Chat bei Tabellen schwach:** Steht die Antwort in einer Tabelle (z. B. Vertragskonditionen) und lenken andere Stellen
   ab, antwortet der Chat oft „nichts gefunden“ (Stichprobe in `docs/messungen.md`, Abschnitt 7).
 - **Kopien im Eingang bleiben liegen:** `backend/data/eingang/` behält jede hochgeladene Datei (nicht eingecheckt,

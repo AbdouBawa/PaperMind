@@ -183,7 +183,8 @@ def build_user_prompt(question: str, hits: list[SearchHit]) -> str:
 
 
 def cited_numbers(answer: str, count: int) -> list[int]:
-    found = {int(n) for n in re.findall(r"\[(\d+)\]", answer)}
+    """Auch „[1, 2]“: So fasst das Modell mehrere Quellen manchmal zusammen."""
+    found = {int(n) for group in re.findall(r"\[(\d+(?:\s*,\s*\d+)*)\]", answer) for n in group.split(",")}
     return sorted(n for n in found if 1 <= n <= count)
 
 

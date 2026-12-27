@@ -17,6 +17,7 @@ from app.db.session import create_db_engine, create_session_factory, init_db
 from app.errors import PaperlessError
 from app.features.auth import routes as auth
 from app.features.auth.service import AuthService
+from app.features.boxes import routes as boxes
 from app.features.calendar import routes as calendar
 from app.features.chat import routes as chat
 from app.features.chat.conversation import ConversationService
@@ -77,6 +78,7 @@ FEATURES = (
     models,
     extraction,
     persons,
+    boxes,
     records,
     stats,
 )
@@ -99,8 +101,14 @@ def _start_background(app: FastAPI, settings: Settings) -> list[asyncio.Task[Non
         settings.upload_title_prefix,
     )
     state.scan_folder = ScanFolder(
-        settings.scan_folder, state.session_factory, state.intake, state.handover, settings.max_upload_bytes
+        settings.scan_folder,
+        state.session_factory,
+        state.intake,
+        state.handover,
+        settings.max_upload_bytes,
+        duplex=settings.scan_duplex,
     )
+    state.stacks.finish_replacing()
     if not settings.paperless_sync:
         return []
     return [asyncio.create_task(part.run()) for part in (state.paperless_sync, state.handover, state.scan_folder)]

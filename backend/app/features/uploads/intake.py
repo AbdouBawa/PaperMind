@@ -11,6 +11,7 @@ from dataclasses import dataclass
 from sqlalchemy.orm import Session, sessionmaker
 
 from app.db.models import ExtractionStatus, ReadState, ReadStatus, Upload, UploadStatus
+from app.db.repositories.boxes import BoxRepository
 from app.db.repositories.extractions import ExtractionRepository
 from app.db.repositories.read_states import ReadStateRepository
 from app.db.repositories.uploads import UploadRepository
@@ -44,6 +45,7 @@ class Intake:
         chosen_type: str | None = None,
         chosen_title: str | None = None,
         scan_file: str | None = None,
+        duplex: bool = False,
     ) -> Accepted:
         checksum = hashlib.sha256(file.content).hexdigest()
         with self._lock, self._session_factory() as session:
@@ -58,7 +60,9 @@ class Intake:
                 chosen_title=chosen_title,
                 scan_file=scan_file,
             )
-            if self._reading is not None and page_count(file.content, file.filename) > 1:
+            pages = page_count(file.content, file.filename)
+            upload.place = BoxRepository(session).take_sheets(pages, duplex=duplex)
+            if self._reading is not None and pages > 1:
                 # Erst muss feststehen, wie viele Dokumente darin sind (F04)
                 upload.status = UploadStatus.SORTING.value
             # Festgeschrieben wird zuletzt: Gibt es den Eintrag, dann liegt auch die Datei im Eingang

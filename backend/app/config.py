@@ -37,6 +37,8 @@ class Settings(BaseSettings):
     # Scan-Ordner: Neue PDFs und Bilder darin nimmt PaperMind von selbst an (F01). Leer = aus.
     # Nicht der consume-Ordner von Paperless, sonst greifen beide nach derselben Datei.
     scan_folder: str = ""
+    # Der Scanner liefert Vorder- und Rückseite: Zwei Seiten zählen dann als ein Blatt in der Kiste (F02)
+    scan_duplex: bool = False
 
     # Sichere Angaben der KI ohne Klick in Paperless eintragen (F06). Aus, bis der Nutzer die Fehlerquote kennt
     # (docs/messungen.md) und selbst einschaltet. Was ein Mensch bestätigt, wird immer eingetragen.

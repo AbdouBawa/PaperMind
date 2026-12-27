@@ -11,6 +11,9 @@ from app.db.repositories.events import EventRepository
 from app.db.repositories.records import RecordRepository
 from app.db.repositories.tasks import TaskRepository
 
+# Abgelehnt oder durch neue Dokumente ersetzt (F04): Die eigenen Angaben dazu gelten nicht mehr
+NOT_VALID = (UploadStatus.FAILED.value, UploadStatus.REPLACED.value)
+
 
 class UploadRepository:
     def __init__(self, session: Session) -> None:
@@ -55,6 +58,10 @@ class UploadRepository:
     def with_status(self, status: UploadStatus) -> list[Upload]:
         return list(self._session.scalars(select(Upload).where(Upload.status == status.value).order_by(Upload.id)))
 
+    def parts_of(self, stack_id: int) -> list[Upload]:
+        """Dokumente, in die ein Stapel geteilt wurde."""
+        return list(self._session.scalars(select(Upload).where(Upload.stack_id == stack_id)))
+
     def still_in_scan_folder(self) -> list[Upload]:
         """Angenommen, aber die Datei ist noch nicht verschoben (z. B. weil das Backend dazwischen endete)."""
         return list(self._session.scalars(select(Upload).where(Upload.scan_file.is_not(None))))
@@ -66,17 +73,17 @@ class UploadRepository:
         return self._session.get(Upload, upload_id)
 
     def find_by_paperless_id(self, document_id: int) -> Upload | None:
-        """Neuester Upload zu einem Paperless-Dokument, abgelehnte Importe ausgenommen."""
+        """Neuester Upload zu einem Paperless-Dokument, Abgelehntes und Ersetztes ausgenommen."""
         return self._session.scalar(
             select(Upload)
-            .where(Upload.paperless_doc_id == document_id, Upload.status != UploadStatus.FAILED.value)
+            .where(Upload.paperless_doc_id == document_id, Upload.status.not_in(NOT_VALID))
             .order_by(Upload.id.desc())
             .limit(1)
         )
 
     def by_paperless_ids(self, document_ids: list[int] | None) -> dict[int, Upload]:
         """Wie ``find_by_paperless_id`` für mehrere Dokumente (``None``: alle), der neueste Upload zählt."""
-        query = select(Upload).where(Upload.paperless_doc_id.is_not(None), Upload.status != UploadStatus.FAILED.value)
+        query = select(Upload).where(Upload.paperless_doc_id.is_not(None), Upload.status.not_in(NOT_VALID))
         if document_ids is not None:
             query = query.where(Upload.paperless_doc_id.in_(document_ids))
         rows = self._session.scalars(query.order_by(Upload.id))

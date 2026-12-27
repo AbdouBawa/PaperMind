@@ -112,6 +112,7 @@ function TaskMeta({ task, today, showDocumentLink }: { task: Task; today?: Date;
           Dokument öffnen
         </Link>
       )}
+      {task.place && <span className="text-muted">{task.place}</span>}
     </p>
   );
 }

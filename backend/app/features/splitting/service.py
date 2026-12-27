@@ -18,6 +18,7 @@ from typing import TYPE_CHECKING
 from sqlalchemy import select
 from sqlalchemy.orm import Session, sessionmaker
 
+from app import places
 from app.db.models import ExtractionStatus, ReadState, ReadStatus, Stack, Upload, UploadStatus
 from app.db.repositories.extractions import ExtractionRepository
 from app.db.repositories.read_states import ReadStateRepository
@@ -36,6 +37,8 @@ if TYPE_CHECKING:
 logger = logging.getLogger(__name__)
 
 PAGE_HEIGHT = 1000
+# Diese Uploads sind selbst kein Dokument (mehr)
+NO_DOCUMENT = {UploadStatus.TO_SPLIT.value, UploadStatus.SPLIT.value, UploadStatus.REPLACED.value}
 NOT_READ = "Die Seiten ließen sich nicht lesen."
 
 
@@ -87,7 +90,8 @@ class StackService:
         with self._session_factory() as session:
             upload = session.get(Upload, upload_id)
             if upload is None or upload.status != UploadStatus.SORTING.value:
-                return True
+                # Nach einem Abbruch kann der Stapel schon geteilt sein, als Ganzes darf er dann nicht in die Suche
+                return upload is None or upload.status not in NO_DOCUMENT
             stack = session.get(Stack, upload_id) or Stack(upload_id=upload_id)
             stack.pages, stack.doc_json = pages, doc.model_dump_json(exclude_none=True)
             session.add(stack)
@@ -166,6 +170,8 @@ class StackService:
             if filed and not starts:
                 raise ValidationError("Bitte mindestens eine Trennung setzen.")
             created = self._divide(session, upload, starts)
+            if not created and filed:
+                raise ValidationError("Dort folgen nur leere Seiten, es bliebe bei einem Dokument.")
             if not created:
                 # Ein einziges Dokument: Die Datei selbst geht weiter
                 upload.status = UploadStatus.UPLOADED.value
@@ -189,6 +195,7 @@ class StackService:
             pdf = build_pdf([(*file, list(range(1, n + 1))) for file, n in zip(files, counts, strict=True)])
             docs = [doc for upload in both if (doc := self._saved_doc(session, upload)) is not None]
             merged = Upload(filename=f"{PurePath(both[0].filename).stem}.pdf", chosen_type=both[0].chosen_type)
+            merged.place = places.join([upload.place for upload in both])
             session.add(merged)
             session.flush()
             complete = len(docs) == len(both) and [len(doc.pages) for doc in docs] == counts
@@ -224,6 +231,8 @@ class StackService:
         created = []
         for number, (pages, file) in enumerate(zip(groups, files, strict=True), start=1):
             child = Upload(filename=f"{stem}-{number}.pdf", stack_id=upload.id, stack_pages=json.dumps(pages))
+            # Die Seiten nehmen ihre Blätter mit, andere Dokumente verschieben sich nicht
+            child.place = places.pick(upload.place, pages)
             session.add(child)
             session.flush()
             self._inbox.store(child.id, child.filename, file)
@@ -244,8 +253,20 @@ class StackService:
             upload.status = UploadStatus.REPLACED.value
         session.commit()
         for upload in uploads:
-            UploadRepository(session).discard_derived(upload.id, "")
-            ReadStateRepository(session).set(upload.id, ReadStatus.DONE, chunks=0, error_text=None)
+            StackService._discard(session, upload.id)
+
+    @staticmethod
+    def _discard(session: Session, upload_id: int) -> None:
+        UploadRepository(session).discard_derived(upload_id, "")
+        ReadStateRepository(session).set(upload_id, ReadStatus.DONE, chunks=0, error_text=None)
+
+    def finish_replacing(self) -> None:
+        """Räumt beim Start nach, falls das Backend zwischen „ersetzt“ und dem Aufräumen endete."""
+        with self._session_factory() as session:
+            for upload in UploadRepository(session).with_status(UploadStatus.REPLACED):
+                state = session.get(ReadState, upload.id)
+                if state is None or state.status != ReadStatus.DONE.value or state.chunks != 0:
+                    self._discard(session, upload.id)
 
     @staticmethod
     def _read_later(session: Session, upload_id: int) -> None:

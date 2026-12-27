@@ -1,5 +1,6 @@
 """Datenzugriff für Aufgaben."""
 
+from collections.abc import Iterable
 from datetime import date
 from typing import Any
 
@@ -7,6 +8,7 @@ from sqlalchemy import ColumnElement, delete, func, select, update
 from sqlalchemy.orm import Session
 
 from app.db.models import Task, TaskSource, TaskStatus, Upload, utc_now
+from app.places import place_text
 
 # „Diese Woche“ heißt überall: heute und die sechs folgenden Tage
 WEEK_DAYS = 7
@@ -50,6 +52,22 @@ class TaskRepository:
             query = query.where(Task.upload_id == upload_id)
         query = query.order_by(Task.due_date.is_(None), Task.due_date, Task.id)
         return list(self._session.scalars(query))
+
+    def places(self, tasks: Iterable[Task]) -> dict[int, str]:
+        """Ablageort des Papiers je Aufgabe, über den Upload oder das verknüpfte Dokument."""
+        stored = self._session.execute(
+            select(Upload.id, Upload.paperless_doc_id, Upload.place)
+            .where(Upload.place.is_not(None))
+            .order_by(Upload.id)
+        ).all()
+        by_upload = {upload_id: place for upload_id, _, place in stored}
+        by_document = {document_id: place for _, document_id, place in stored if document_id is not None}
+        found = {}
+        for task in tasks:
+            place = by_upload.get(task.upload_id or 0) or by_document.get(task.paperless_doc_id or 0)
+            if text := place_text(place):
+                found[task.id] = text
+        return found
 
     def save(self, task: Task) -> Task:
         self._session.add(task)

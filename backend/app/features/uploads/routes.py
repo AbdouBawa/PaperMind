@@ -2,6 +2,7 @@
 
 import asyncio
 import logging
+from functools import partial
 from typing import Annotated, cast
 
 from fastapi import APIRouter, Depends, File, Form, Query, Request, Response, UploadFile
@@ -82,10 +83,11 @@ async def create_upload(
     content = await file.read(settings.max_upload_bytes + 1)
     checked = validate_file(file.filename, content, settings.max_upload_bytes)
 
-    chosen = {"chosen_type": document_type or None, "chosen_title": (title or "").strip()[:128] or None}
-    accepted = await asyncio.to_thread(intake.accept, checked, **chosen)
+    own_title = (title or "").strip()[:128] or None
+    accept = partial(intake.accept, checked, chosen_type=document_type or None, chosen_title=own_title)
+    accepted = await asyncio.to_thread(accept)
     if accepted.duplicate and await handover.forget_deleted(accepted.upload_id):
-        accepted = await asyncio.to_thread(intake.accept, checked, **chosen)
+        accepted = await asyncio.to_thread(accept)
     if accepted.duplicate:
         response.status_code = 200
         return _current(session, accepted.upload_id).model_copy(update={"duplicate": True})

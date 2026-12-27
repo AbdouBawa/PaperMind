@@ -91,6 +91,7 @@ def test_modell_nicht_erreichbar_gibt_503(chat_client, chat_model):
 
 def test_quellennummern_nur_im_bereich():
     assert cited_numbers("A [1], B [3] und [9].", 5) == [1, 3]
+    assert cited_numbers("Bis zum 20. [1, 2]. Siehe [4,9].", 5) == [1, 2, 4]
     assert cited_numbers(NO_ANSWER, 5) == []
 
 

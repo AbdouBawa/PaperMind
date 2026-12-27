@@ -17,6 +17,8 @@ export interface Answer {
   cited: number[];
   taskLists: ChatTaskList[];
   proposals: ChatTask[];
+  /** Entschiedene Vorschläge (Aufgaben-ID). Hier, damit sie nach einem Wechsel zu „Suchen“ entschieden bleiben */
+  decided: Record<number, "confirmed" | "rejected">;
   state: "running" | "done" | "failed";
   error: string | null;
 }
@@ -31,6 +33,7 @@ const newAnswer = (id: number, question: string, uploadId: number | null): Answe
   cited: [],
   taskLists: [],
   proposals: [],
+  decided: {},
   state: "running",
   error: null,
 });
@@ -73,7 +76,16 @@ export function useConversation(uploadId: number | null) {
   const running = useRef<AbortController | null>(null);
   useEffect(() => () => running.current?.abort(), []);
 
-  async function ask(question: string) {
+  function decide(answerId: number, taskId: number, decision: "confirmed" | "rejected") {
+    setAnswers((all) =>
+      all.map((answer) =>
+        answer.id === answerId ? { ...answer, decided: { ...answer.decided, [taskId]: decision } } : answer,
+      ),
+    );
+  }
+
+  /** ``scope``: Ein neuer Versuch fragt dasselbe Dokument wie beim ersten Mal. */
+  async function ask(question: string, scope = uploadId) {
     const controller = new AbortController();
     running.current = controller;
     const id = Date.now();
@@ -81,11 +93,11 @@ export function useConversation(uploadId: number | null) {
       if (controller.signal.aborted) return;
       setAnswers((all) => all.map((answer) => (answer.id === id ? change(answer) : answer)));
     };
-    const history = historyOf(answers, uploadId);
-    setAnswers((all) => [...all, newAnswer(id, question, uploadId)]);
+    const history = historyOf(answers, scope);
+    setAnswers((all) => [...all, newAnswer(id, question, scope)]);
     try {
       let finished = false;
-      for await (const event of streamAnswer({ question, history, upload_id: uploadId }, controller.signal)) {
+      for await (const event of streamAnswer({ question, history, upload_id: scope }, controller.signal)) {
         finished = event.type === "done" || event.type === "error";
         update((answer) => applyEvent(answer, event));
       }
@@ -95,7 +107,7 @@ export function useConversation(uploadId: number | null) {
     }
   }
 
-  return { answers, ask, busy: answers.some((answer) => answer.state === "running") };
+  return { answers, ask, decide, busy: answers.some((answer) => answer.state === "running") };
 }
 
 export type Conversation = ReturnType<typeof useConversation>;

@@ -10,8 +10,8 @@ import type { ReviewItem } from "@/features/review/types";
 import { OriginalPreview } from "./OriginalPreview";
 import { ReviewDeadlines } from "./ReviewDeadlines";
 
-/** Blättert durch die offenen Dokumente. Ein fertig geprüftes fällt weg, dann steht das nächste da. */
-export function ReviewQueue({ queue, note }: { queue: ReviewItem[]; note: ReactNode }) {
+/** Blättert durch die offenen Dokumente. Ein fertig geprüftes fällt weg, dann steht das nächste da. Wartende Stapel zählen mit. */
+export function ReviewQueue({ queue, stacks, note }: { queue: ReviewItem[]; stacks: number; note: ReactNode }) {
   // Dokument und Platz merken: Neue Auswertungen kommen vorne dazu, Fertiges fällt weg
   const [place, setPlace] = useState({ id: queue[0].upload_id, index: 0 });
   const found = queue.findIndex((item) => item.upload_id === place.id);
@@ -26,7 +26,7 @@ export function ReviewQueue({ queue, note }: { queue: ReviewItem[]; note: ReactN
   return (
     <>
       <PageHeader
-        title={`Zu prüfen (${queue.length})`}
+        title={`Zu prüfen (${queue.length + stacks})`}
         description="Hier steht nur, was die KI nicht sicher erkannt hat. Entscheidungen gelten sofort."
         actions={<QueueButtons index={index} count={queue.length} onStep={go} />}
       />

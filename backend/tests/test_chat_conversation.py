@@ -192,6 +192,9 @@ def test_chat_code_ruft_nichts_schreibendes_auf():
         ("Was muss ich diese Woche erledigen?", None, False),
         ("Ist die Rechnung schon bezahlt?", None, False),
         ("Wie hoch ist die Miete?", "Hak die Miete ab", False),
+        ("Wohnungsmiete ist bezahlt", None, True),
+        ("Und wann läuft mein Vertrag aus?", "Hak die Miete ab", False),
+        ("Zeig mir die Stromrechnung", "Hak die Miete ab", False),
     ],
 )
 def test_nur_der_mensch_verlangt_das_abhaken(question, previous, expected):

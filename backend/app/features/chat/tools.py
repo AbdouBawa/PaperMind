@@ -1,9 +1,10 @@
 """Werkzeuge, die das Sprachmodell im Chat benutzen darf (F10).
 
 Alle Werkzeuge lesen nur, die Sitzung bricht jede Änderung ab (``read_only_session``). „Aufgabe abschließen“ macht nur
-einen Vorschlag: Abgehakt wird erst, wenn der Mensch in der Oberfläche bestätigt. Auch der Vorschlag kann nicht aus
-einem Dokument kommen: Der Mensch muss das Abhaken selbst verlangt haben, und sobald in dieser Antwort Text aus
-einem Dokument gelesen wurde, gibt es keinen Vorschlag mehr.
+einen Vorschlag: Abgehakt wird erst, wenn der Mensch in der Oberfläche bestätigt. Der Mensch muss das
+Abhaken selbst verlangt haben, und sobald in dieser Antwort ein Dokument durchsucht oder nachgeschlagen wurde, gibt es
+keinen Vorschlag mehr. Titel von Aufgaben und Dokumenten sieht das Modell trotzdem: Sie könnten beeinflussen, *welche*
+Aufgabe es vorschlägt, nicht aber, dass etwas ohne Bestätigung geschieht.
 """
 
 import json
@@ -46,7 +47,15 @@ _COMPLETION = re.compile(
     re.IGNORECASE | re.DOTALL,
 )
 _QUESTION = re.compile(
-    r"^\W*(was|welche\w*|wann|wie\w*|wer|wem|wo\w*|warum|bis wann|ist|sind|war|hat|habe ich|haben wir|muss|gibt)\b",
+    r"^\W*(was|welche[rsnm]?|wann|wie|wie ?viele?|wer|wem|wo|woher|wohin|warum|bis wann|ist|sind|war|hat|habe ich|"
+    r"haben wir|muss|gibt)\b",
+    re.IGNORECASE,
+)
+
+
+MAX_REPLY_WORDS = 8
+_NEW_REQUEST = re.compile(
+    r"\?|^\W*(und|aber|dann)?\s*(was|welche[rsnm]?|wann|wie|wer|wo|zeig\w*|such\w*|find\w*|nenn\w*|lies|sag\w*)\b",
     re.IGNORECASE,
 )
 
@@ -55,7 +64,11 @@ def wants_completion(question: str, previous: str | None = None) -> bool:
     """``previous``: vorige Nachricht des Menschen, z. B. „Hak eine Aufgabe ab“ und dann „Die mit der Miete“."""
     if _QUESTION.match(question):
         return False
-    return bool(_COMPLETION.search(question)) or (previous is not None and wants_completion(previous))
+    if _COMPLETION.search(question):
+        return True
+    # Eine Rückantwort ist kurz („Die mit der Miete“) und sagt nicht selbst, was sie wissen will
+    answers_back = len(question.split()) <= MAX_REPLY_WORDS and not _NEW_REQUEST.search(question)
+    return previous is not None and answers_back and wants_completion(previous)
 
 
 def _tool(name: str, description: str, properties: dict[str, Any], required: list[str]) -> dict[str, Any]:
@@ -351,6 +364,8 @@ def _section(source: Source) -> dict[str, Any]:
         "nummer": source.n,
         "dokument_id": source.document.upload_id,
         "dokument": source.document.title,
+        # Wo das Papier liegt (F02)
+        "ablageort": source.document.place or "nicht eingetragen",
         "seiten": source.pages,
         "ueberschrift": " › ".join(source.headings),
         "text": source.text[:MAX_CHARS],

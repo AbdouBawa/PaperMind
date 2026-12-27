@@ -25,6 +25,7 @@ const task: Task = {
   upload_id: 1,
   needs_review: false,
   explanation: null,
+  place: null,
   created_at: "2026-12-01T08:00:00Z",
 };
 const event: CalendarEvent = {

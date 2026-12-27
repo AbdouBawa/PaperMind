@@ -25,6 +25,7 @@ Browser (React)  ──/api──▶  PaperMind-Backend (FastAPI)  ──REST + 
 | `main.py` | Baut die App (`create_app`), Start/Stopp: Datenbank, Paperless-Client, Typen-Abgleich |
 | `config.py` | Einstellungen aus `backend/.env`, Token als `SecretStr` |
 | `errors.py` | Eigene Fehlerklassen und einheitliches Fehlerformat `{detail, code}` |
+| `places.py` | Ablageort: Kiste und Blatt je Seite, zählen, aufteilen, anzeigen (F02) |
 | `inbox.py` | Eingang: Kopien aller angenommenen Dateien |
 | `document_types.py` | Die zwölf festen Dokumenttypen |
 | `web/` | Gemeinsames der Endpunkte: Zugriffsschutz (`access.py`), Abhängigkeiten (`deps.py`), Fehler als JSON (`error_handlers.py`), gebaute Oberfläche ausliefern (`ui.py`) |
@@ -51,7 +52,7 @@ Browser (React)  ──/api──▶  PaperMind-Backend (FastAPI)  ──REST + 
 | `llm` | `model_choice.py` (Modellwahl, Laden, Auswerfen), `model_idle.py` (Auswerfen im Leerlauf) |
 | `documents` | `catalog.py` (geltende Angaben, filtern, sortieren, gruppieren), `lookups.py` (kurzer Zwischenspeicher für Absendernamen) |
 | `auth` | `service.py` (Anmelden, Sitzungen, Sperre), `passwords.py` (scrypt), `command.py` (`npm run passwort`) |
-| `document_types`, `tasks`, `stats`, `health` | nur Endpunkte und Formate |
+| `boxes`, `document_types`, `tasks`, `stats`, `health` | nur Endpunkte und Formate |
 
 Wer wen benutzen darf, prüft `import-linter` (Verträge in `backend/pyproject.toml`): `main` → `features` → `web` →
 `paperless` und `db`. Zwischen den Themen: `scan_folder` → `uploads` → `reading` → `splitting` → `extraction` und `chat` → `search` → die übrigen.
@@ -153,10 +154,10 @@ Einen Weg zurück gibt es nicht, dafür ist die Sicherung da. Sicherungen lösch
 | `hooks/` | `useDebouncedValue.ts` |
 | `lib/` | `apiClient.ts` (einzige Stelle mit `fetch`), Formate, `cn.ts`, gemeinsamer Schlüssel der Kennzahlen |
 
-Themen: `auth`, `dashboard`, `scans`, `uploads`, `splitting`, `documents`, `review`, `tasks`, `chat`, `persons`, `records`, `calendar`. Importiert wird über `@/` (= `src/`), im selben
+Themen: `auth`, `dashboard`, `scans`, `uploads`, `splitting`, `documents`, `review`, `tasks`, `chat`, `persons`, `records`, `calendar`, `boxes`. Importiert wird über `@/` (= `src/`), im selben
 Ordner über `./`. Erlaubt ist `app` → `features` → `components`, `hooks` → `lib`. Zwischen den Themen:
 `dashboard` → `uploads`, `tasks`, `scans`; `review` → `uploads`, `documents`, `tasks`, `records`, `persons`, `splitting`;
-`uploads` → `documents`; `documents` → `tasks`, `records`, `persons`, `splitting`; `records` → `persons`;
+`uploads` → `documents`; `documents` → `tasks`, `records`, `persons`, `boxes`, `splitting`; `records` → `persons`;
 `calendar` → `tasks`.
 oxlint sperrt alles andere (`frontend/.oxlintrc.json`).
 

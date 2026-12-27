@@ -9,10 +9,11 @@ interface AnswerItemProps {
   answer: Answer;
   busy: boolean;
   onRetry: () => void;
+  onDecide: (taskId: number, decision: "confirmed" | "rejected") => void;
 }
 
 /** Eine Frage mit Antwort. Aufgaben und Quellen kommen aus den Werkzeugen, nicht aus dem Text des Modells. */
-export function AnswerItem({ answer, busy, onRetry }: AnswerItemProps) {
+export function AnswerItem({ answer, busy, onRetry, onDecide }: AnswerItemProps) {
   const running = answer.state === "running";
   // Das Modell setzt manchmal trotz Anweisung Fettschrift
   const text = answer.text.replaceAll("**", "");
@@ -33,7 +34,12 @@ export function AnswerItem({ answer, busy, onRetry }: AnswerItemProps) {
         />
       )}
       {answer.proposals.map((task) => (
-        <Proposal key={task.id} task={task} />
+        <Proposal
+          key={task.id}
+          task={task}
+          decision={answer.decided[task.id]}
+          onDecide={(decision) => onDecide(task.id, decision)}
+        />
       ))}
       {answer.taskLists.map((list) => (
         <AnswerTasks key={list.title} list={list} />

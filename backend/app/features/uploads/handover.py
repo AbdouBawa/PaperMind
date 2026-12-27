@@ -37,7 +37,7 @@ FOLLOW_SECONDS = 10.0
 # Trifft jede Datei: Paperless ist aus oder nimmt den Token nicht. Dann wartet alles
 BLOCKED = (PaperlessUnreachableError, PaperlessAuthError)
 # Lehnt Paperless eine Datei so lange mit einem Fehler 5xx ab, liegt es wohl an ihr
-SERVER_ERROR_PATIENCE = timedelta(hours=1)
+SERVER_ERROR_PATIENCE = 3600.0
 FILE_MISSING_TEXT = "Die Datei liegt nicht mehr im Eingang. Bitte neu hochladen."
 DELETED_TEXT = "Das Dokument wurde in Paperless gelöscht."
 
@@ -67,6 +67,8 @@ class PaperlessHandover:
         self._title_prefix = title_prefix
         # Upload-Seite und Hintergrundlauf dürfen dieselbe Datei nicht zugleich übergeben
         self._active: set[int] = set()
+        # Seit wann Paperless eine Datei mit Fehler 5xx beantwortet
+        self._trouble: dict[int, float] = {}
 
     async def run(self) -> None:
         """Läuft, bis die Aufgabe beim Beenden abgebrochen wird."""
@@ -74,7 +76,12 @@ class PaperlessHandover:
         while True:
             pause = POLL_SECONDS
             try:
-                await self.flush()
+                try:
+                    await self.flush()
+                except PaperlessServerError as error:
+                    # Trifft vielleicht nur eine Datei, die Importe der anderen laufen weiter
+                    logger.warning("Übergabe später erneut: %s", error.detail)
+                    pause = UNREACHABLE_PAUSE
                 if time.monotonic() >= follow_at:
                     await self.follow_imports()
                     follow_at = time.monotonic() + FOLLOW_SECONDS
@@ -141,8 +148,7 @@ class PaperlessHandover:
             # Riss der letzte Versuch mitten in der Übergabe ab, kann Paperless die Datei trotzdem schon haben
             task_id = await self._earlier_task(upload, uploads) or await self._post(upload, uploads, file)
         except (*BLOCKED, PaperlessServerError) as error:
-            since = upload.handover_since or utc_now()
-            if isinstance(error, PaperlessServerError) and utc_now() - since > SERVER_ERROR_PATIENCE:
+            if self._gives_up(upload.id, error):
                 self._fail(upload, uploads, error.detail)
             else:
                 upload.error_text = error.detail
@@ -151,10 +157,21 @@ class PaperlessHandover:
         except PaperlessError as error:
             self._fail(upload, uploads, error.detail)
             raise
+        self._trouble.pop(upload.id, None)
         upload.paperless_task_id = task_id
         upload.status = UploadStatus.PROCESSING.value
         upload.error_text = None
         uploads.save(upload)
+
+    def _gives_up(self, upload_id: int, error: PaperlessError) -> bool:
+        if not isinstance(error, PaperlessServerError):
+            self._trouble.pop(upload_id, None)
+            return False
+        since = self._trouble.setdefault(upload_id, time.monotonic())
+        if time.monotonic() - since < SERVER_ERROR_PATIENCE:
+            return False
+        self._trouble.pop(upload_id)
+        return True
 
     async def _post(self, upload: Upload, uploads: UploadRepository, file: Path) -> str:
         type_id = await self._types.id_for(upload.chosen_type) if upload.chosen_type else None
@@ -199,7 +216,15 @@ class PaperlessHandover:
         with self._session_factory() as session:
             uploads = UploadRepository(session)
             upload = uploads.get(upload_id)
-            if upload is None or upload.paperless_doc_id is None:
+            if upload is None:
+                return False
+            if upload.status == UploadStatus.SPLIT.value:
+                parts = [part.id for part in uploads.parts_of(upload_id) if part.status != UploadStatus.FAILED.value]
+                if not all([await self.forget_deleted(part) for part in parts]):
+                    return False
+                self._fail(upload, uploads, DELETED_TEXT)
+                return True
+            if upload.paperless_doc_id is None:
                 return False
             try:
                 await self._paperless.get_document(upload.paperless_doc_id)

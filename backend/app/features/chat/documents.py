@@ -11,6 +11,16 @@ from app.db.repositories.persons import PersonRepository
 from app.db.repositories.records import RecordRepository
 from app.db.repositories.uploads import UploadRepository
 from app.features.persons.names import fold
+from app.places import place_text
+
+# Gescheitert, noch nicht getrennt, geteilt oder ersetzt: Danach zu fragen führte ins Leere
+NOT_A_DOCUMENT = {
+    UploadStatus.FAILED.value,
+    UploadStatus.SORTING.value,
+    UploadStatus.TO_SPLIT.value,
+    UploadStatus.SPLIT.value,
+    UploadStatus.REPLACED.value,
+}
 
 
 @dataclass(frozen=True)
@@ -44,14 +54,15 @@ class DocumentFinder:
 
     def info(self, upload_id: int) -> DocumentInfo | None:
         upload = self._uploads.get(upload_id)
-        if upload is None or upload.status == UploadStatus.FAILED.value:
+        if upload is None or upload.status in NOT_A_DOCUMENT:
             return None
         title = self._records.values([upload_id], "titel").get(upload_id) or upload.chosen_title or upload.filename
         return DocumentInfo(upload_id, title, upload.filename, upload.paperless_doc_id, self.place(upload_id))
 
     def place(self, upload_id: int) -> str | None:
-        """Ablageort eines Dokuments. Kommt mit F02: Das hier ist die einzige Stelle, die ihn füllen muss."""
-        return None
+        """Wo das Papier liegt, z. B. „Kiste 2, Blatt 14“ (F02)."""
+        upload = self._uploads.get(upload_id)
+        return place_text(upload.place) if upload is not None else None
 
     def details(self, upload_id: int) -> dict[str, str]:
         """Angaben als „Beschriftung: Wert“. Unbestätigtes ist als unsicher gekennzeichnet."""

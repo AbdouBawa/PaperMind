@@ -19,6 +19,7 @@ function makeTask(changes: Partial<Task> = {}): Task {
     upload_id: null,
     needs_review: false,
     explanation: null,
+    place: null,
     created_at: "2026-11-10T08:00:00Z",
     ...changes,
   };

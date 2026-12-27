@@ -111,12 +111,15 @@ class ScanFolder:
         intake: Intake,
         handover: PaperlessHandover,
         max_bytes: int,
+        *,
+        duplex: bool = False,
     ) -> None:
         self._folder = Path(folder).expanduser() if folder else None
         self._session_factory = session_factory
         self._intake = intake
         self._handover = handover
         self._max_bytes = max_bytes
+        self._duplex = duplex
         self._seen: dict[str, _Seen] = {}
         self._reported: str | None = None
 
@@ -211,9 +214,9 @@ class ScanFolder:
     # ------------------------------------------------------------------ Annehmen
 
     async def _take(self, folder: Path, path: Path, file: ValidatedFile) -> None:
-        accepted = await asyncio.to_thread(self._intake.accept, file, scan_file=path.name)
+        accepted = await asyncio.to_thread(self._intake.accept, file, scan_file=path.name, duplex=self._duplex)
         if accepted.duplicate and await self._handover.forget_deleted(accepted.upload_id):
-            accepted = await asyncio.to_thread(self._intake.accept, file, scan_file=path.name)
+            accepted = await asyncio.to_thread(self._intake.accept, file, scan_file=path.name, duplex=self._duplex)
         if accepted.duplicate:
             await asyncio.to_thread(
                 self._set_aside,

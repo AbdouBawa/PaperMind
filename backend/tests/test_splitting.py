@@ -7,7 +7,8 @@ import pytest
 from docling_core.types.doc import DocItemLabel, DoclingDocument, Size
 from fastapi.testclient import TestClient
 
-from app.db.models import ReadState, Stack, Upload
+from app.db.models import DocumentChunk, ReadState, Stack, Upload
+from app.db.repositories.uploads import UploadRepository
 from app.features.extraction.model import ExtractionInvalidError, ExtractionOfflineError
 from app.features.search.chunking import page_texts
 from app.features.splitting.detect import PageNumber, find_starts, page_number
@@ -345,6 +346,10 @@ def test_abgelegtes_dokument_nachtraeglich_teilen(filed, paperless_mock):
     assert titles(patched)[-1] == "[ersetzt] Brief 50"
     uploads = by_id(client)
     assert uploads[upload_id]["status"] == "ersetzt" and uploads[upload_id]["read_error"] is None
+    # Das alte Dokument lässt sich nicht mehr im Chat befragen, seine Angaben gelten nicht mehr
+    assert client.get(f"/api/chat/documents/{upload_id}").status_code == 404
+    with client.app.state.session_factory() as session:
+        assert UploadRepository(session).find_by_paperless_id(50) is None
     assert [uploads[i]["read_status"] for i in created] == ["fertig", "fertig"]
     # Das alte Dokument steht nicht mehr in der Suche
     hits = client.app.state.search_service.search("Rechnung", limit=5)
@@ -402,3 +407,56 @@ def test_neustart_nach_dem_teilen_liest_die_teile_nach(make_client, paperless_mo
         waiting = [state.upload_id for state in session.query(ReadState).filter_by(status="wartet")]
         assert waiting == [upload_id + 1, upload_id + 2]
         assert session.get(Stack, upload_id).doc_json
+
+
+def test_abbruch_vor_dem_lesestand_bringt_den_stapel_nicht_in_die_suche(make_client, paperless_mock):
+    texts = [LETTER, OTHER]
+    client = make_client(texts, "ja")
+    upload_id = send(client, texts)["id"]
+    client.app.state.reading_queue.process(upload_id)
+    with client.app.state.session_factory() as session:
+        state = session.get(ReadState, upload_id)
+        state.status, state.pages = "liest", None
+        session.commit()
+    client.app.state.reading_queue.process(upload_id)
+    with client.app.state.session_factory() as session:
+        assert session.query(DocumentChunk).filter_by(upload_id=upload_id).count() == 0
+
+
+def test_abbruch_beim_ersetzen_wird_beim_start_aufgeraeumt(filed, paperless_mock):
+    client, upload_id = filed
+    with client.app.state.session_factory() as session:
+        session.get(Upload, upload_id).status = "ersetzt"
+        session.commit()
+        assert session.query(DocumentChunk).filter_by(upload_id=upload_id).count() > 0
+    client.app.state.stacks.finish_replacing()
+    with client.app.state.session_factory() as session:
+        assert session.query(DocumentChunk).filter_by(upload_id=upload_id).count() == 0
+
+
+def test_trennung_vor_leerer_seite_schickt_abgelegtes_nicht_erneut(filed, paperless_mock):
+    client, upload_id = filed
+    patched = mock_document(paperless_mock, 50)
+    with client.app.state.session_factory() as session:
+        stack = session.get(Stack, upload_id) or Stack(upload_id=upload_id, pages=2)
+        stack.blank_json = "[2]"
+        session.add(stack)
+        session.commit()
+    assert client.post(f"/api/stacks/{upload_id}/split", json={"starts": [2]}).status_code == 422
+    assert by_id(client)[upload_id]["status"] == "fertig" and titles(patched)[-1] == "Brief 50"
+
+
+def test_stapel_darf_neu_kommen_wenn_alle_teile_in_paperless_geloescht_sind(make_client, paperless_mock):
+    texts = [LETTER, OTHER]
+    client = make_client(texts, "ja")
+    upload_id = send(client, texts)["id"]
+    work(client)
+    for number, child_id in enumerate((upload_id + 1, upload_id + 2), start=60):
+        file_away(client, child_id, number)
+    mock_document(paperless_mock, 60)
+    paperless_mock.get("/api/documents/61/").respond(404)
+    handover = client.app.state.handover
+    assert client.portal.call(handover.forget_deleted, upload_id) is False
+    paperless_mock.get("/api/documents/60/").respond(404)
+    assert client.portal.call(handover.forget_deleted, upload_id) is True
+    assert by_id(client)[upload_id]["status"] == "fehler"

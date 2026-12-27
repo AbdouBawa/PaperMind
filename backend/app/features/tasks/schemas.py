@@ -53,4 +53,6 @@ class TaskOut(BaseModel):
     needs_review: bool
     # Warum geprüft werden soll, bei berechneten Fristen der Rechenweg
     explanation: str | None
+    # Wo das Papier dazu liegt, z. B. „Kiste 2, Blatt 14“
+    place: str | None = None
     created_at: datetime

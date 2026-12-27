@@ -96,6 +96,19 @@ class Upload(Base):
     # Aus welchem Upload dieses Dokument geschnitten ist und welche Seiten es dort hatte (JSON-Liste)
     stack_id: Mapped[int | None] = mapped_column("stapel_id", Integer, index=True)
     stack_pages: Mapped[str | None] = mapped_column("stapel_seiten", Text)
+    # Kiste und Blatt je Seite (``app/places.py``). ``None``: kein Ablageort
+    place: Mapped[str | None] = mapped_column("ablageort", Text)
+
+
+class Box(Base):
+    """Eine nummerierte Kiste für das Papier (F02). Höchstens eine ist aktiv, sie bekommt die neuen Blätter."""
+
+    __tablename__ = "kisten"
+
+    number: Mapped[int] = mapped_column("nummer", Integer, primary_key=True)
+    active: Mapped[bool] = mapped_column("aktiv", Boolean)
+    last_sheet: Mapped[int] = mapped_column("letztes_blatt", Integer, default=0)
+    created_at: Mapped[datetime] = mapped_column("erstellt_am", UtcDateTime, default=utc_now)
 
 
 class Stack(Base):
