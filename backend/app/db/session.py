@@ -8,12 +8,12 @@ dann nicht mehr.
 from pathlib import Path
 from typing import Any
 
-from sqlalchemy import Engine, create_engine, text
+from sqlalchemy import Engine, create_engine
 from sqlalchemy.engine import make_url
 from sqlalchemy.orm import Session, sessionmaker
 from sqlalchemy.pool import StaticPool
 
-from app.db.models import Base
+from app.db.migrate import migrate
 
 
 def create_db_engine(database_url: str) -> Engine:
@@ -32,17 +32,8 @@ def create_db_engine(database_url: str) -> Engine:
 
 
 def init_db(engine: Engine) -> None:
-    """Legt fehlende Tabellen an. Vorhandene Daten bleiben unberührt."""
-    Base.metadata.create_all(engine)
-    if engine.dialect.name == "sqlite":
-        # Stichwortindex für die Suche. ``rowid`` ist die ID aus ``chunks``. Umlaute werden gefaltet.
-        with engine.begin() as connection:
-            connection.execute(
-                text(
-                    "CREATE VIRTUAL TABLE IF NOT EXISTS chunk_fts USING fts5("
-                    "embed_text, tokenize='unicode61 remove_diacritics 2')"
-                )
-            )
+    """Bringt den Aufbau auf den aktuellen Stand. Vorhandene Daten bleiben erhalten."""
+    migrate(engine)
 
 
 def create_session_factory(engine: Engine) -> sessionmaker[Session]:

@@ -74,3 +74,6 @@ Kurze Begründungen für Stellen, an denen es mehrere Wege gab.
     Einstellungen). Die Bausteine liegen als eigener Quelltext in `components/ui/` und nutzen unsere Farbnamen, weil
     `shadcn init` Farben und Schrift überschrieben hätte. Einstellungen und Kalender liegen vorerst in `src/app/`. Der
     Kalender bekommt mit W02 einen eigenen Themenordner samt Regel in `.oxlintrc.json`.
+29. **Alembic mit Sicherung (2026-12-27).** Löst 10 ab. Die Migrationen laufen beim Start des Backends, nicht als eigener
+    Befehl, damit niemand sie vergisst. Vor jeder Änderung an einer vorhandenen SQLite-Datei entsteht eine Kopie über die
+    SQLite-Sicherung. Migrationen sind von Hand geschrieben, ein Test vergleicht sie mit den Modellen.

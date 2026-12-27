@@ -117,7 +117,7 @@ class DocumentChunk(Base):
 
     ``upload_id`` verweist auf den Eingang (``uploads.id``), denn der Eingang liegt vor Paperless.
     Überschriften, Seiten und Rahmen stehen als JSON-Text da. Der Vektor ist ein normierter float32-Block.
-    Zu jedem Chunk gehört eine Zeile in der FTS5-Tabelle ``chunk_fts`` (nur SQLite, siehe ``session.py``).
+    Zu jedem Chunk gehört eine Zeile in der FTS5-Tabelle ``chunk_fts`` (nur SQLite, siehe ``migrations/``).
     """
 
     __tablename__ = "chunks"
@@ -146,8 +146,7 @@ class ReadStatus(StrEnum):
 class ReadState(Base):
     """Stand des Lesens (OCR) und Indexierens eines Uploads (M2).
 
-    Eigene Tabelle statt neuer Spalten in ``uploads``: ``create_all`` legt sie in einer vorhandenen Datenbank an,
-    ohne Migration. Fehlt eine Zeile, wurde der Upload nie zum Lesen eingereiht (z. B. aus Meilenstein 1).
+    Fehlt eine Zeile, wurde der Upload nie zum Lesen eingereiht (z. B. aus Meilenstein 1).
     """
 
     __tablename__ = "lesestand"
@@ -170,7 +169,7 @@ class ExtractionStatus(StrEnum):
 class Extraction(Base):
     """Ergebnis der KI-Extraktion (Typ und Felder) eines Uploads (M2).
 
-    Eigene Tabelle wie ``lesestand`` (``create_all`` reicht). ``uploads.gewaehlter_typ`` bleibt unverändert, er ist
+    ``uploads.gewaehlter_typ`` bleibt unverändert, er ist
     die Musterlösung. Nach Paperless wird nichts geschrieben. ``ergebnis`` ist JSON (``ExtractionResult.to_json``).
     """
 

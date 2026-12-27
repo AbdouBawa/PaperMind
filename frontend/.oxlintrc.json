@@ -171,6 +171,119 @@
         ]
       }
     },
+    // Themen aus Meilenstein 3 (docs/features/). Personen, Kisten, Trennen, Scans und Anmeldung kennen nur sich selbst.
+    {
+      "files": ["src/features/persons/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": ["@/features/**", "!@/features/persons/**", "@/app/**", "../**"],
+                "message": "persons nutzt kein anderes Thema."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["src/features/boxes/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": ["@/features/**", "!@/features/boxes/**", "@/app/**", "../**"],
+                "message": "boxes nutzt kein anderes Thema."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["src/features/splitting/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": ["@/features/**", "!@/features/splitting/**", "@/app/**", "../**"],
+                "message": "splitting nutzt kein anderes Thema."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["src/features/scans/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": ["@/features/**", "!@/features/scans/**", "@/app/**", "../**"],
+                "message": "scans nutzt kein anderes Thema."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["src/features/auth/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": ["@/features/**", "!@/features/auth/**", "@/app/**", "../**"],
+                "message": "auth nutzt kein anderes Thema."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["src/features/calendar/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": ["@/features/**", "!@/features/calendar/**", "!@/features/tasks/**", "@/app/**", "../**"],
+                "message": "calendar nutzt nur tasks."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["src/features/records/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": ["@/features/**", "!@/features/records/**", "!@/features/persons/**", "@/app/**", "../**"],
+                "message": "records nutzt nur persons."
+              }
+            ]
+          }
+        ]
+      }
+    },
     {
       "files": ["src/features/documents/**"],
       "rules": {
@@ -179,8 +292,18 @@
           {
             "patterns": [
               {
-                "group": ["@/features/**", "!@/features/documents/**", "!@/features/tasks/**", "@/app/**", "../**"],
-                "message": "documents nutzt nur tasks."
+                "group": [
+                  "@/features/**",
+                  "!@/features/documents/**",
+                  "!@/features/tasks/**",
+                  "!@/features/records/**",
+                  "!@/features/persons/**",
+                  "!@/features/boxes/**",
+                  "!@/features/splitting/**",
+                  "@/app/**",
+                  "../**"
+                ],
+                "message": "documents nutzt nur tasks, records, persons, boxes und splitting."
               }
             ]
           }
@@ -217,10 +340,13 @@
                   "!@/features/uploads/**",
                   "!@/features/documents/**",
                   "!@/features/tasks/**",
+                  "!@/features/records/**",
+                  "!@/features/persons/**",
+                  "!@/features/splitting/**",
                   "@/app/**",
                   "../**"
                 ],
-                "message": "review nutzt nur uploads, documents und tasks."
+                "message": "review nutzt nur uploads, documents, tasks, records, persons und splitting."
               }
             ]
           }
@@ -240,10 +366,11 @@
                   "!@/features/dashboard/**",
                   "!@/features/uploads/**",
                   "!@/features/tasks/**",
+                  "!@/features/scans/**",
                   "@/app/**",
                   "../**"
                 ],
-                "message": "dashboard nutzt nur uploads und tasks."
+                "message": "dashboard nutzt nur uploads, tasks und scans."
               }
             ]
           }

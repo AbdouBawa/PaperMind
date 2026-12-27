@@ -192,8 +192,9 @@ Paperless-Token und reicht auch Vorschau und Download durch. Mehr dazu:
   (`127.0.0.1`). Nicht ins Netz stellen.
 - **Nur Python 3.12 getestet.** Der Code nutzt `X | None` und `StrEnum` und läuft deshalb
   nicht mit Python 3.9. Python 3.11 sollte gehen, ist aber nicht geprüft.
-- **Keine Datenbank-Migrationen.** Tabellen entstehen mit `create_all`. Bei einer
-  Schemaänderung muss die SQLite-Datei gelöscht oder von Hand angepasst werden.
+- **Datenbank-Migrationen nur vorwärts.** Beim Start passt das Backend den Aufbau selbst an und legt vorher eine Kopie
+  `backend/data/papermind-sicherung-<Zeit>.db` an. Zurück geht es nur über diese Kopie. Sie werden nie gelöscht und
+  enthalten Texte der Dokumente. Mit PostgreSQL sichert die App nicht.
 - Die Typliste ist fest im Code (`backend/app/document_types.py`). Typen, die es nur in
   Paperless gibt (z. B. „Bescheid“), werden angezeigt, stehen aber nicht im Filter.
 - Der Zeitraumfilter bezieht sich auf das Dokumentdatum aus Paperless, nicht auf den Upload.

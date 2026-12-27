@@ -86,11 +86,15 @@ type = "layers"
 containers = ["app.features"]
 exhaustive = true
 layers = [
+  "scan_folder",
   "uploads",
   "reading",
+  "splitting",
   "extraction | chat",
   "search",
-  "documents | document_types | tasks | llm | health | stats",
+  "records | calendar",
+  "persons | boxes",
+  "documents | document_types | tasks | llm | health | stats | auth",
 ]
 
 [[tool.importlinter.contracts]]

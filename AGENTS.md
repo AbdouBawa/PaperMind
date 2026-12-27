@@ -38,8 +38,9 @@ Architektur: `docs/architektur.md`, API: `docs/api.md`.
   Testuploads tragen automatisch den Titelpräfix `[PaperMind-Test]` (`UPLOAD_TITLE_PREFIX`).
 - Paperless-API nicht raten: Schema unter http://localhost:8000/api/schema/. Der Client nutzt fest API-Version 10.
   Paperless-AI läuft parallel und ändert Titel und Tags neuer Dokumente kurz nach dem Import.
-- Es gibt keine Datenbank-Migrationen. Bei einer Schemaänderung die Datei `backend/data/papermind.db`
-  nur nach Rückfrage löschen.
+- Schemaänderung: `backend/app/db/models.py` ändern **und** eine Migration in `backend/app/db/migrations/versions/`
+  anlegen (`test_migrationen.py` vergleicht beides). Das Backend sichert die Datenbank vorher selbst nach
+  `backend/data/papermind-sicherung-<Zeit>.db`. Datenbank und Sicherungen nur nach Rückfrage löschen.
 - Tailwind 4: Konfiguration steht in `frontend/src/index.css`, es gibt keine `tailwind.config.js`.
 - Code englisch, Kommentare, UI-Texte, Fehlermeldungen und Commit-Messages deutsch
   („Backend: …“, „Frontend: …“).

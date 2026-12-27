@@ -32,6 +32,7 @@ Browser (React)  ──/api──▶  PaperMind-Backend (FastAPI)  ──REST + 
 | `db/models.py` | Tabellen `uploads`, `tasks`, `aenderungsverlauf`, `chunks` (dazu `chunk_fts`, FTS5, nur SQLite) |
 | `db/repositories/` | Datenzugriff, eine Datei je Tabelle. Die Endpunkte enthalten kein SQL |
 | `db/session.py` | Engine und Sitzungen, SQLite-Sonderfälle an einer Stelle |
+| `db/migrate.py`, `db/migrations/` | Migrationen beim Start, mit Sicherung davor |
 | `features/<thema>/` | Je Thema ein Ordner: `routes.py` (Endpunkte), `schemas.py` (Formate der API), daneben die Logik |
 
 | Thema (`features/`) | Inhalt neben Endpunkten und Formaten |
@@ -84,9 +85,14 @@ bekannt ist.
 ### Datenbank
 
 SQLite-Datei `backend/data/papermind.db`. Spalten heißen wie im Konzept (deutsch), die
-Python-Attribute englisch. Tabellen werden beim Start mit `create_all` angelegt.
-Für PostgreSQL genügt eine andere `DATABASE_URL` (plus Treiber). Migrationen (Alembic)
-gibt es noch nicht, siehe „Bekannte Einschränkungen“ im README.
+Python-Attribute englisch. Für PostgreSQL genügt eine andere `DATABASE_URL` (plus Treiber).
+
+**Migrationen (Alembic):** Beim Start bringt `db/migrate.py` den Aufbau auf den aktuellen Stand. Steht etwas an und
+sind schon Daten da, kopiert es die Datei vorher nach `papermind-sicherung-<Zeit>.db` daneben. Der erste Schritt
+(`v0001_meilenstein2.py`) lässt vorhandene Tabellen stehen, so kommt auch eine Datenbank von vor den Migrationen mit.
+Neuer Schritt: Datei `v000N_<thema>.py` in `db/migrations/versions/` mit `revision` und `down_revision` anlegen, von
+Hand geschrieben. `tests/test_migrationen.py` meldet, wenn Modelle und Migrationen nicht zusammenpassen.
+Einen Weg zurück gibt es nicht, dafür ist die Sicherung da. Sicherungen löscht die App nie.
 
 ## Frontend (`frontend/src`)
 
@@ -123,7 +129,7 @@ keine CORS-Freigaben.
 - `POST /uploads` gibt die Datei wie bisher an Paperless und legt sie danach in den Eingang
   (`INBOX_DIR/<upload_id>/<dateiname>`). `ReadingQueue` (`features/reading/reading_queue.py`, ein Hintergrund-Thread) liest sie mit
   `LmStudioReader` (`features/reading/reader.py`, Docling-VLM mit LightOnOCR-3 0.8B, Seiten auf 1600 px, 4 parallel) und ruft
-  `SearchService.index_document` auf. Der Stand steht in der Tabelle `lesestand` (eigene Tabelle, damit `create_all` reicht).
+  `SearchService.index_document` auf. Der Stand steht in der Tabelle `lesestand`.
   Beim Start werden Einträge mit `wartet`/`liest` neu eingereiht.
 - `POST /chat` (`features/chat/service.py`): Suche (Top 5, mit Reranker) → nummerierte Abschnitte im Prompt → LM Studio
   (OpenAI-kompatibel, `CHAT_MODEL`, `reasoning_effort: none`) → Antwort mit `[n]`.
@@ -155,7 +161,7 @@ keine CORS-Freigaben.
   dem Dokumentdatum (Bekanntgabe +3 Tage, ab 2025 +4, Wochenende → Montag). **Feiertage fehlen.** Regeln mit anderem
   Bezug („vor Vertragsende“, „zum Quartalsende“) bleiben ohne Datum, statt falsch vorwärts gerechnet zu werden. Berechnete Fristen sind
   höchstens 0,7, `berechnung` erklärt den Weg.
-- Ergebnis in der eigenen Tabelle `extraktion` (`create_all` reicht). `uploads.gewaehlter_typ` bleibt unverändert,
+- Ergebnis in der eigenen Tabelle `extraktion`. `uploads.gewaehlter_typ` bleibt unverändert,
   **nach Paperless wird nichts geschrieben**. Scheitert die Auswertung, bleibt der Upload durchsuchbar; jede Ausnahme setzt
   den Stand auf `fehler`, nie bleibt er auf `laeuft` hängen (auch nicht nach einem Neustart).
 - Oberfläche: Die Upload-Zeile zeigt „Wird ausgewertet“ und „Ausgewertet“, die Prüfen-Seite holt `GET /api/review` und lädt

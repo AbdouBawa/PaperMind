@@ -18,7 +18,7 @@ Wird vom Skill `m3-weiterbauen` gelesen und nach jedem Schritt aktualisiert. Abl
 
 | Nr. | Was | Stand | Commit |
 |---|---|---|---|
-| 0 | Alembic | offen | |
+| 0 | Alembic | fertig | (dieser Commit) |
 | 1 | F14 Personen | offen | |
 | 2 | F06 Angaben speichern | offen | |
 | 3 | F07 Aufgaben aus Fristen | offen | |
@@ -32,7 +32,17 @@ Wird vom Skill `m3-weiterbauen` gelesen und nach jedem Schritt aktualisiert. Abl
 
 ## Plan der laufenden Funktion
 
-(leer)
+Nr. 0: `db/migrate.py` beim Start, erste Migration mit `if_not_exists`, Sicherung davor, Test Modelle gegen Migrationen.
+
+## Laufender Betrieb (für das Ende)
+
+Von dieser Automatik gestartet, am Ende beenden: OrbStack (`open -a OrbStack`), Container `paperless-paperless-1` und
+`paperless-redis-1`, LM-Studio-Server und Modelle. Mit OrbStack kam `supabase_analytics_lernplattform` von selbst hoch
+(gehört zur Lernplattform, nicht anfassen). Durchspielen immer mit `DATABASE_URL`, `INBOX_DIR` und
+`UPLOAD_TITLE_PREFIX="[PaperMind-Test] "` auf Port 8002. Neuer Code lief nie gegen die echte Datenbank.
+
+Neue Themen stehen in `.oxlintrc.json` und `pyproject.toml` (nur ergänzt): Backend `scan_folder`, `splitting`, `records`,
+`calendar`, `persons`, `boxes`, `auth`. Oberfläche `persons`, `boxes`, `splitting`, `scans`, `auth`, `calendar`, `records`.
 
 ## Vom Nutzer anzusehen
 
@@ -41,7 +51,8 @@ Wird vom Skill `m3-weiterbauen` gelesen und nach jedem Schritt aktualisiert. Abl
 
 ## Vom Nutzer einzutragen oder einzuschalten
 
-(leer)
+- Beim ersten Start mit dem neuen Stand ändert das Backend den Aufbau der echten Datenbank und legt vorher eine Kopie
+  `backend/data/papermind-sicherung-<Zeit>.db` an. Mit einer Kopie der Datenbank geprüft (gleiche Zeilenzahlen).
 
 ## Offene Fragen
 
