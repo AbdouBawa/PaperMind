@@ -55,6 +55,15 @@ class UploadRepository:
             .limit(1)
         )
 
+    def earlier_place(self, upload: Upload) -> str | None:
+        """Ablageort, den dieselbe Datei bei einem früheren, gescheiterten Versuch bekam."""
+        return self._session.scalar(
+            select(Upload.place)
+            .where(Upload.checksum == upload.checksum, Upload.id != upload.id, Upload.place.is_not(None))
+            .order_by(Upload.id.desc())
+            .limit(1)
+        )
+
     def with_status(self, status: UploadStatus) -> list[Upload]:
         return list(self._session.scalars(select(Upload).where(Upload.status == status.value).order_by(Upload.id)))
 
@@ -80,6 +89,10 @@ class UploadRepository:
             .order_by(Upload.id.desc())
             .limit(1)
         )
+
+    def is_replaced(self, document_id: int) -> bool:
+        query = select(Upload.id).where(Upload.paperless_doc_id == document_id)
+        return self._session.scalar(query.where(Upload.status == UploadStatus.REPLACED.value).limit(1)) is not None
 
     def by_paperless_ids(self, document_ids: list[int] | None) -> dict[int, Upload]:
         """Wie ``find_by_paperless_id`` für mehrere Dokumente (``None``: alle), der neueste Upload zählt."""

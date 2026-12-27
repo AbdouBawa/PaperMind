@@ -38,6 +38,8 @@ ergab Blatt 1 und Blatt 2, nach einem Neustart zählte der nächste Stapel ab Bl
   Der Scanner darf leere Seiten deshalb nicht selbst weglassen, sonst stimmt die Zählung nicht.
 - „Beidseitig“ heißt `SCAN_DUPLEX` in `backend/.env`. Hochgeladenes zählt immer ein Blatt je Seite.
 - Was PaperMind nicht annimmt (schon vorhanden, unlesbar), bekommt kein Blatt. Dieses Papier gehört nicht in die Kiste.
+- Kommt eine gescheiterte Datei noch einmal, behält sie ihr Blatt. Wer das zuletzt gezählte Blatt von Hand ändert oder
+  entfernt, setzt damit auch die Zählung zurück.
 
 ## Nicht Teil davon
 

@@ -350,6 +350,7 @@ def test_abgelegtes_dokument_nachtraeglich_teilen(filed, paperless_mock):
     assert client.get(f"/api/chat/documents/{upload_id}").status_code == 404
     with client.app.state.session_factory() as session:
         assert UploadRepository(session).find_by_paperless_id(50) is None
+    assert client.post("/api/documents/50/read").status_code == 422
     assert [uploads[i]["read_status"] for i in created] == ["fertig", "fertig"]
     # Das alte Dokument steht nicht mehr in der Suche
     hits = client.app.state.search_service.search("Rechnung", limit=5)

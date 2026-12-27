@@ -25,7 +25,7 @@ Wird vom Skill `m3-weiterbauen` gelesen und nach jedem Schritt aktualisiert. Abl
 | 4 | W02 Kalender | fertig | `0619e54` |
 | 5 | F01 Scan-Ordner | fertig | `851b122`, Nachbesserung mit Nr. 6 |
 | 6 | F04 Stapel trennen | fertig | `b4974d5`, Nachbesserung mit Nr. 7 |
-| 7 | F02 Kisten | fertig | Commit „Funktion: Kisten“ |
+| 7 | F02 Kisten | fertig | `82722d1` |
 | 8 | F10 Chat mit Werkzeugen | fertig | `69943ca`, Nachbesserung mit Nr. 7 |
 | 9 | F12 Dokumente finden | fertig | `45beebd` |
 | 10 | N04 Anmeldung | fertig | `8533358` |
@@ -69,7 +69,8 @@ Neue Themen stehen in `.oxlintrc.json` und `pyproject.toml` (nur ergänzt): Back
   (README, „Scan-Ordner einrichten“). Scannt er beidseitig: `SCAN_DUPLEX=true`.
 - F02: in den Einstellungen die erste Kiste anlegen, bevor der erste Stapel gescannt wird.
 - N04: `npm run passwort`, danach `npm run restart -- heimnetz` für den Zugriff vom Handy.
-- In Paperless liegen neun Testdokumente dieser Sitzung mit `[PaperMind-Test]` im Titel, zwei davon mit `[ersetzt]`. Löschen
+- In Paperless liegen zwölf Testdokumente dieser Sitzung (IDs 13 bis 24) mit `[PaperMind-Test]` im Titel, zwei davon mit
+  `[ersetzt]`. Löschen
   macht der Nutzer.
 
 ## Offene Fragen
@@ -77,6 +78,12 @@ Neue Themen stehen in `.oxlintrc.json` und `pyproject.toml` (nur ergänzt): Back
 - Darf innerhalb eines Themas eine Regel verbieten, dass Aufrufe und Logik die Oberfläche importieren?
   (`docs/entscheidungen.md`, Eintrag 27)
 - Abgabetermin von Meilenstein 3 ist nicht bekannt. Bis er feststeht, gilt die Reihenfolge oben.
+
+- Ein Scan, dessen Kopieren länger als 30 s stockt, könnte zu früh nach `fehler` wandern. Bricht Paperless bei einem
+  einzelnen Dokument immer die Verbindung ab, wird endlos wiederholt. Beides ist vermutet, nicht nachgestellt.
+- Chat: Der Titel einer Aufgabe stammt aus dem Dokument und könnte beeinflussen, *welche* Aufgabe zum Abhaken
+  vorgeschlagen wird. Bestätigen muss immer der Mensch.
+- Automatik, die selbst Fehler sucht und behebt (Schritt 6 des alten Plans): nur ein Vorschlag, nicht gebaut.
 
 ## Messwerte
 

@@ -5,17 +5,24 @@ Dokumente verbunden werden: Die Seiten nehmen ihre Blattnummer mit, kein anderes
 """
 
 import json
+from collections.abc import Sequence
 from itertools import groupby
 
 Place = tuple[int, int]
+# ``None`` für Seiten ohne Ablageort: Sonst rutschten beim Teilen die Blätter der übrigen
+Pages = list[Place | None]
 
 
-def load_places(stored: str | None) -> list[Place]:
-    return [(box, sheet) for box, sheet in json.loads(stored)] if stored else []
+def load_places(stored: str | None) -> Pages:
+    return [(entry[0], entry[1]) if entry else None for entry in json.loads(stored)] if stored else []
 
 
-def dump_places(places: list[Place]) -> str | None:
-    return json.dumps(places) if places else None
+def known(stored: str | None) -> list[Place]:
+    return sorted({place for place in load_places(stored) if place is not None})
+
+
+def dump_places(places: Sequence[Place | None]) -> str | None:
+    return json.dumps(places) if any(places) else None
 
 
 def count_sheets(pages: int, *, duplex: bool) -> int:
@@ -40,14 +47,18 @@ def pick(stored: str | None, pages: list[int]) -> str | None:
     return dump_places([places[min(page, len(places)) - 1] for page in pages]) if places else None
 
 
-def join(stored: list[str | None]) -> str | None:
-    return dump_places([place for part in stored for place in load_places(part)])
+def join(parts: list[tuple[str | None, int]]) -> str | None:
+    """Ablageort eines verbundenen Dokuments, ``parts``: je Teil Ablageort und Seitenzahl."""
+    joined: Pages = []
+    for stored, pages in parts:
+        joined += (load_places(stored) + [None] * pages)[:pages]
+    return dump_places(joined)
 
 
 def place_text(stored: str | None) -> str | None:
     """„Kiste 2, Blatt 47–49“. ``None``: kein Ablageort."""
     parts = []
-    for box, places in groupby(sorted(set(load_places(stored))), key=lambda place: place[0]):
+    for box, places in groupby(known(stored), key=lambda place: place[0]):
         parts.append(f"Kiste {box}, Blatt {_ranges([sheet for _, sheet in places])}")
     return "; ".join(parts) or None
 

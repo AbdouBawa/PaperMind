@@ -19,7 +19,7 @@ class BoxUpdate(BaseModel):
 
 
 class PlaceOut(BaseModel):
-    """``text`` leer: kein Ablageort. ``box`` und Blätter sind für das Formular, bei mehreren Kisten die erste."""
+    """``text`` leer: kein Ablageort. ``box`` und Blätter sind fürs Formular, nur gesetzt, wenn es ein Bereich ist."""
 
     text: str | None
     box: int | None

@@ -47,8 +47,8 @@ _COMPLETION = re.compile(
     re.IGNORECASE | re.DOTALL,
 )
 _QUESTION = re.compile(
-    r"^\W*(was|welche[rsnm]?|wann|wie|wie ?viele?|wer|wem|wo|woher|wohin|warum|bis wann|ist|sind|war|hat|habe ich|"
-    r"haben wir|muss|gibt)\b",
+    r"^\W*(was|welche[rsnm]?|wann|wie|wie ?viele?|wer|wem|wo|woher|wohin|wofür|"
+    r"womit|wovon|wozu|wieso|weshalb|warum|bis wann|ist|sind|war|hat|habe ich|haben wir|muss|gibt)\b",
     re.IGNORECASE,
 )
 

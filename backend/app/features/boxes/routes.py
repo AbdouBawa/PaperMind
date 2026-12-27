@@ -11,7 +11,7 @@ from app.db.repositories.read_states import ReadStateRepository
 from app.db.repositories.uploads import UploadRepository
 from app.errors import NotFoundError, ValidationError
 from app.features.boxes.schemas import BoxOut, BoxUpdate, PlaceIn, PlaceOut
-from app.places import dump_places, load_places, place_text, spread
+from app.places import dump_places, known, load_places, place_text, spread
 from app.web.deps import get_session
 
 router = APIRouter(tags=["Kisten"])
@@ -49,29 +49,28 @@ def get_place(upload_id: int, session: Db) -> PlaceOut:
 def set_place(upload_id: int, body: PlaceIn, session: Db) -> PlaceOut:
     """Setzt oder entfernt den Ablageort von Hand. Andere Dokumente bleiben, wo sie sind."""
     upload = _upload(session, upload_id)
-    if body.box is None or body.first_sheet is None:
-        upload.place = None
-    else:
-        box = _box(BoxRepository(session), body.box)
+    boxes = BoxRepository(session)
+    place = None
+    if body.box is not None and body.first_sheet is not None:
+        _box(boxes, body.box)
         last = body.last_sheet or body.first_sheet
         state = ReadStateRepository(session).get(upload_id)
         pages = len(load_places(upload.place)) or (state.pages if state is not None else None)
         if pages is not None and last - body.first_sheet + 1 > pages:
             raise ValidationError(f"Das Dokument hat {pages} Seite(n), so viele Blätter kann es nicht haben.")
-        upload.place = dump_places(spread(body.box, body.first_sheet, last, pages or 1))
-        # Sonst vergäbe die Zählung dieses Blatt später noch einmal
-        box.last_sheet = max(box.last_sheet, last)
+        place = dump_places(spread(body.box, body.first_sheet, last, pages or 1))
+    boxes.recount(upload, place)
     session.commit()
     return _place_out(upload)
 
 
 def _place_out(upload: Upload) -> PlaceOut:
-    places = load_places(upload.place)
-    if not places:
-        return PlaceOut(text=None, box=None, first_sheet=None, last_sheet=None)
-    box = places[0][0]
-    sheets = [sheet for number, sheet in places if number == box]
-    return PlaceOut(text=place_text(upload.place), box=box, first_sheet=min(sheets), last_sheet=max(sheets))
+    places = known(upload.place)
+    boxes, sheets = {box for box, _ in places}, [sheet for _, sheet in places]
+    if len(boxes) != 1 or sheets[-1] - sheets[0] + 1 != len(sheets):
+        # Keiner oder zusammengesetzt („Blatt 1, 3“): Als ein Bereich im Formular ginge etwas verloren
+        return PlaceOut(text=place_text(upload.place), box=None, first_sheet=None, last_sheet=None)
+    return PlaceOut(text=place_text(upload.place), box=places[0][0], first_sheet=sheets[0], last_sheet=sheets[-1])
 
 
 def _box(boxes: BoxRepository, number: int) -> Box:

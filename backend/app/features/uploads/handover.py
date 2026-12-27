@@ -216,7 +216,8 @@ class PaperlessHandover:
         with self._session_factory() as session:
             uploads = UploadRepository(session)
             upload = uploads.get(upload_id)
-            if upload is None:
+            # Ersetztes gibt es in neuen Dokumenten weiter, auch wenn das alte gelöscht ist
+            if upload is None or upload.status == UploadStatus.REPLACED.value:
                 return False
             if upload.status == UploadStatus.SPLIT.value:
                 parts = [part.id for part in uploads.parts_of(upload_id) if part.status != UploadStatus.FAILED.value]

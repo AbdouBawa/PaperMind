@@ -3,8 +3,8 @@
 from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session
 
-from app.db.models import Box
-from app.places import dump_places, next_places
+from app.db.models import Box, Upload
+from app.places import dump_places, known, next_places
 
 
 class BoxRepository:
@@ -30,6 +30,24 @@ class BoxRepository:
         """Höchstens eine Kiste ist aktiv. ``None``: keine, dann bekommt Neues keinen Ablageort."""
         self._session.execute(update(Box).values(active=Box.number == number))
         self._session.commit()
+
+    def recount(self, upload: Upload, place: str | None) -> None:
+        """Ändert einen Ablageort von Hand und zieht die Zählung nach, ohne Festschreiben.
+
+        Lag das Dokument auf dem letzten Blatt, geht die Zählung zurück. So lässt sich auch ein Tippfehler berichtigen.
+        """
+        before, after = known(upload.place), known(place)
+        upload.place = place
+        self._session.flush()
+        for box in self.list_all():
+            old = max((sheet for number, sheet in before if number == box.number), default=0)
+            new = max((sheet for number, sheet in after if number == box.number), default=0)
+            if old and old == box.last_sheet:
+                stored = self._session.scalars(select(Upload.place).where(Upload.place.is_not(None)))
+                sheets = [sheet for text in stored for number, sheet in known(text) if number == box.number]
+                box.last_sheet = max(sheets, default=0)
+            # Sonst vergäbe die Zählung dieses Blatt später noch einmal
+            box.last_sheet = max(box.last_sheet, new)
 
     def take_sheets(self, pages: int, *, duplex: bool) -> str | None:
         """Vergibt die nächsten Blätter der aktiven Kiste, ohne Festschreiben: Das macht die Annahme mit dem Upload."""

@@ -195,7 +195,7 @@ class StackService:
             pdf = build_pdf([(*file, list(range(1, n + 1))) for file, n in zip(files, counts, strict=True)])
             docs = [doc for upload in both if (doc := self._saved_doc(session, upload)) is not None]
             merged = Upload(filename=f"{PurePath(both[0].filename).stem}.pdf", chosen_type=both[0].chosen_type)
-            merged.place = places.join([upload.place for upload in both])
+            merged.place = places.join([(upload.place, count) for upload, count in zip(both, counts, strict=True)])
             session.add(merged)
             session.flush()
             complete = len(docs) == len(both) and [len(doc.pages) for doc in docs] == counts

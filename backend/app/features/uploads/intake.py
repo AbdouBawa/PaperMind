@@ -61,7 +61,8 @@ class Intake:
                 scan_file=scan_file,
             )
             pages = page_count(file.content, file.filename)
-            upload.place = BoxRepository(session).take_sheets(pages, duplex=duplex)
+            # Dasselbe Papier noch einmal, nachdem der erste Versuch gescheitert ist: Es liegt schon in der Kiste
+            upload.place = uploads.earlier_place(upload) or BoxRepository(session).take_sheets(pages, duplex=duplex)
             if self._reading is not None and pages > 1:
                 # Erst muss feststehen, wie viele Dokumente darin sind (F04)
                 upload.status = UploadStatus.SORTING.value

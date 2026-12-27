@@ -7,7 +7,7 @@ from app.db.models import Stack, Upload
 from app.features.chat.documents import DocumentFinder
 from app.features.uploads.file_validation import validate_file
 from app.main import create_app
-from app.places import dump_places, load_places, next_places, pick, place_text, spread
+from app.places import dump_places, join, load_places, next_places, pick, place_text, spread
 from tests.test_search_service import FakeEmbedder
 from tests.test_splitting import (
     LETTER,
@@ -175,3 +175,61 @@ def test_duplikat_und_gescheitertes_verbrauchen_kein_blatt(make_client, paperles
     assert client.app.state.intake.accept(file).duplicate
     assert client.get("/api/boxes").json()[0]["last_sheet"] == 1
     assert by_id(client)[first.upload_id]["id"] == first.upload_id
+
+
+def test_verbinden_mit_einem_dokument_ohne_ort_verschiebt_nichts():
+    joined = join([(None, 2), (dump_places([(1, 5), (1, 6)]), 2)])
+    assert place_text(joined) == "Kiste 1, Blatt 5–6"
+    assert pick(joined, [1, 2]) is None
+    assert place_text(pick(joined, [3, 4])) == "Kiste 1, Blatt 5–6"
+
+
+def test_tippfehler_von_hand_verstellt_die_zaehlung_nicht(make_client, paperless_mock):
+    client = make_client([LETTER], "ja")
+    client.post("/api/boxes")
+    accept(client, [LETTER], "a.pdf")
+    second = accept(client, [OTHER], "b.pdf")
+    url = f"/api/uploads/{second}/place"
+    client.put(url, json={"box": 1, "first_sheet": 140})
+    assert client.get("/api/boxes").json()[0]["last_sheet"] == 140
+    client.put(url, json={"box": 1, "first_sheet": 2})
+    assert client.get("/api/boxes").json()[0]["last_sheet"] == 2
+    # Kein Papier dazu: Das nächste Dokument bekommt dieses Blatt
+    client.put(url, json={"box": None})
+    assert place(client, accept(client, [OTHER, LETTER], "c.pdf")) == "Kiste 1, Blatt 2–3"
+
+
+def test_zusammengesetzter_ort_steht_nicht_als_bereich_im_formular(filed):
+    client, upload_id = filed
+    with client.app.state.session_factory() as session:
+        session.get(Upload, upload_id).place = dump_places([(1, 1), (1, 3)])
+        session.commit()
+    body = client.get(f"/api/uploads/{upload_id}/place").json()
+    assert body == {"text": "Kiste 1, Blatt 1, 3", "box": None, "first_sheet": None, "last_sheet": None}
+
+
+def test_dieselbe_datei_nach_einem_fehler_behaelt_ihr_blatt(make_client, paperless_mock):
+    client = make_client([LETTER], "ja")
+    client.post("/api/boxes")
+    file = validate_file("a.pdf", pdf_of(LETTER), 10**7)
+    first = client.app.state.intake.accept(file).upload_id
+    with client.app.state.session_factory() as session:
+        session.get(Upload, first).status = "fehler"
+        session.commit()
+    second = client.app.state.intake.accept(file).upload_id
+    assert second != first and place(client, second) == "Kiste 1, Blatt 1"
+    assert client.get("/api/boxes").json()[0]["last_sheet"] == 1
+
+
+def test_stapel_kommt_nicht_neu_wenn_seine_teile_verbunden_wurden(make_client, paperless_mock):
+    client = make_client([LETTER, OTHER], "ja")
+    upload_id = send(client, [LETTER, OTHER])["id"]
+    work(client)
+    for number, child_id in enumerate((upload_id + 1, upload_id + 2), start=60):
+        file_away(client, child_id, number)
+        mock_document(paperless_mock, number)
+    client.post(f"/api/stacks/{upload_id + 1}/merge", json={"with_upload_id": upload_id + 2})
+    for number in (60, 61):
+        paperless_mock.get(f"/api/documents/{number}/").respond(404)
+    assert client.portal.call(client.app.state.handover.forget_deleted, upload_id) is False
+    assert by_id(client)[upload_id]["status"] == "getrennt"

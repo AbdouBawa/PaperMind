@@ -220,6 +220,9 @@ async def read_paperless_document(
         ):
             return upload_out(existing, state, extractions.get(existing.id))
         upload = existing
+    elif uploads.is_replaced(document_id):
+        # Sonst stünde derselbe Text doppelt in der Suche, hier und in den neuen Dokumenten
+        raise ValidationError("Dieses Dokument wurde geteilt oder verbunden, es gelten die neuen Dokumente.")
     else:
         raw = await paperless.get_document(document_id)  # 404, wenn es das Dokument nicht gibt
         type_name = await registry.name_for(raw.get("document_type"))
