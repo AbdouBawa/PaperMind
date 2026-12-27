@@ -1,10 +1,12 @@
 /** Serverdaten über TanStack Query: Schlüssel, Abrufe und Änderungen. */
 
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ejectModels, getModels, setModel } from "./api";
+import { skipToken, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { statsKey } from "@/lib/queryKeys";
+import { completeTask, ejectModels, getChatDocument, getModels, setModel } from "./api";
 
 const queryKeys = {
   models: ["models"] as const,
+  document: (uploadId: number | null) => ["chat-document", uploadId] as const,
 };
 
 /** Geladene Sprachmodelle in LM Studio und das gewählte (für Chat und Auswertung). */
@@ -23,5 +25,26 @@ export function useSetModel() {
   return useMutation({
     mutationFn: setModel,
     onSuccess: (choice) => client.setQueryData(queryKeys.models, choice),
+  });
+}
+
+/** Das Dokument, auf das der Chat beschränkt ist. */
+export const useChatDocument = (uploadId: number | null) =>
+  useQuery({
+    queryKey: queryKeys.document(uploadId),
+    queryFn: uploadId === null ? skipToken : () => getChatDocument(uploadId),
+    retry: false,
+  });
+
+export function useCompleteTask() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: completeTask,
+    onSuccess: () => {
+      // Dieselben Listen wie nach dem Abhaken in der Übersicht
+      void client.invalidateQueries({ queryKey: ["tasks"] });
+      void client.invalidateQueries({ queryKey: statsKey });
+      void client.invalidateQueries({ queryKey: ["review"] });
+    },
   });
 }

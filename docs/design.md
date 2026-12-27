@@ -86,7 +86,8 @@ Ein helles Schema ist als zweiter Variablensatz vorbereitet (`data-theme="light"
   Ansicht bleibt beim geöffneten Dokument.
 - Upload-Zeile: dritte Statuszeile „Wird ausgewertet (Typ, Beträge, Fristen) … / Ausgewertet · auf der Prüfen-Seite ansehen /
   Nicht ausgewertet“. Nach 15 Minuten ohne Änderung hört die Seite auf nachzufragen und sagt das.
-- Detailansicht: „Im Chat befragen“ führt zur Chat-Seite (fragt alle Dokumente, nicht nur dieses).
+- Detailansicht: „Im Chat befragen“ führt zur Chat-Seite, beschränkt auf dieses Dokument. Dort steht es oben im Rahmen, mit
+  „Alle Dokumente fragen“ zum Aufheben (F10).
 - Nur teilweise im Browser angesehen (Screenshots des Nutzers bei Desktop-Breite). 375 px nicht geprüft.
 
 ## Seitenaufbau und Bausteine (U01, 2026-12-27)

@@ -4,15 +4,19 @@ Ablauf (RAG): Frage → ``SearchService.search`` (gemischte Suche mit Reranker, 
 im Prompt → Antwort mit Quellen wie ``[2]``. Das Modell läuft in LM Studio (OpenAI-kompatible Schnittstelle).
 ``ChatModel`` ist die Schnittstelle. Tests setzen ein unechtes Modell ein.
 
+Das ist der einfache Weg (``POST /chat``). Die Oberfläche nutzt das Gespräch mit Werkzeugen (``conversation.py``).
+
 Einschränkungen: kein Verlauf (jede Frage für sich), keine Garantie gegen erfundene Antworten.
 Ob eine Antwort fehlt, entscheidet das Modell selbst nach der Anweisung im Prompt.
 """
 
 from __future__ import annotations
 
+import json
 import re
-from dataclasses import dataclass
-from typing import Protocol
+from collections.abc import Iterator
+from dataclasses import dataclass, field
+from typing import Any, Protocol
 
 import httpx
 
@@ -37,11 +41,36 @@ class ChatUnavailableError(AppError):
     code = "chat_unavailable"
 
 
+@dataclass
+class ToolCall:
+    """Das Modell will ein Werkzeug benutzen. ``arguments`` ist JSON-Text und kann ungültig sein."""
+
+    id: str = ""
+    name: str = ""
+    arguments: str = ""
+
+
+@dataclass
+class ModelTurn:
+    """Was das Modell in einer Runde insgesamt geschickt hat."""
+
+    text: str = ""
+    calls: list[ToolCall] = field(default_factory=list)
+
+
 class ChatModel(Protocol):
     model_name: str
 
     def complete(self, system: str, user: str) -> str:
         """Antworttext des Modells."""
+
+    def stream(
+        self, messages: list[dict[str, Any]], tools: list[dict[str, Any]], turn: ModelTurn, *, must_call: bool = False
+    ) -> Iterator[str]:
+        """Liefert den Text stückweise und sammelt Text und Werkzeugaufrufe in ``turn``.
+
+        ``must_call``: Das Modell muss ein Werkzeug benutzen und darf nicht aus dem Gedächtnis antworten.
+        """
 
 
 class LmStudioChatModel:
@@ -70,6 +99,68 @@ class LmStudioChatModel:
             raise ChatUnavailableError("Das Sprachmodell hat eine unerwartete Antwort geschickt.") from error
         # Falls ein Modell doch einen Denkteil mitschickt
         return re.sub(r"<think>.*?</think>", "", text, flags=re.DOTALL).strip()
+
+    def stream(
+        self, messages: list[dict[str, Any]], tools: list[dict[str, Any]], turn: ModelTurn, *, must_call: bool = False
+    ) -> Iterator[str]:
+        body: dict[str, Any] = {
+            "model": self.model_name,
+            "temperature": 0.2,
+            "max_tokens": 800,
+            "reasoning_effort": "none",
+            "stream": True,
+            "messages": messages,
+        }
+        # Kein ``tool_choice: none``: Gemma schreibt den Werkzeugaufruf dann als Text in die Antwort (ausprobiert)
+        if tools:
+            body["tools"] = tools
+            body["tool_choice"] = "required" if must_call else "auto"
+        try:
+            with httpx.stream("POST", self._url, json=body, timeout=self._timeout) as response:
+                response.raise_for_status()
+                finished = False
+                for line in response.iter_lines():
+                    if not line.startswith("data:"):
+                        continue
+                    data = line.removeprefix("data:").strip()
+                    if data == "[DONE]":
+                        finished = True
+                        break
+                    text = _read_chunk(json.loads(data), turn)
+                    if text:
+                        yield text
+        except httpx.HTTPError as error:
+            raise ChatUnavailableError(
+                f"Das Sprachmodell antwortet nicht. Läuft LM Studio mit {self.model_name}? ({type(error).__name__}) "
+                "Die Suche und die Aufgaben gehen auch ohne."
+            ) from error
+        except (KeyError, IndexError, TypeError, AttributeError, ValueError) as error:
+            raise ChatUnavailableError("Das Sprachmodell hat eine unerwartete Antwort geschickt.") from error
+        if not finished:
+            raise ChatUnavailableError(
+                "Das Sprachmodell hat mitten in der Antwort aufgehört. Bitte noch einmal fragen."
+            )
+
+
+def _read_chunk(chunk: dict[str, Any], turn: ModelTurn) -> str:
+    """Ein Stück aus dem Datenstrom. Fehler schickt LM Studio mit Status 200 als eigenes Ereignis."""
+    if "error" in chunk:
+        error = chunk["error"]
+        reason = error.get("message") if isinstance(error, dict) else error
+        raise ChatUnavailableError(f"Das Sprachmodell meldet einen Fehler: {reason}")
+    if not chunk["choices"]:
+        return ""
+    delta = chunk["choices"][0].get("delta") or {}
+    for part in delta.get("tool_calls") or []:
+        while len(turn.calls) <= part["index"]:
+            turn.calls.append(ToolCall())
+        call, function = turn.calls[part["index"]], part.get("function") or {}
+        call.id = part.get("id") or call.id
+        call.name += function.get("name") or ""
+        call.arguments += function.get("arguments") or ""
+    text = str(delta.get("content") or "")
+    turn.text += text
+    return text
 
 
 @dataclass

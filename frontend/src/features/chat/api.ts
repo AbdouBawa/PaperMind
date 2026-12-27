@@ -1,12 +1,19 @@
 /** Aufrufe ans Backend. */
 
-import { api, toQuery } from "@/lib/apiClient";
-import type { ChatAnswer, ModelChoice, SearchResult } from "./types";
+import { api, apiLines, toQuery } from "@/lib/apiClient";
+import type { ChatDocument, ChatEvent, ChatRequest, ModelChoice, SearchResult } from "./types";
 
 export const searchDocuments = (q: string, limit = 10) => api<SearchResult>(`/search${toQuery({ q, limit })}`);
 
-export const askDocuments = (question: string) =>
-  api<ChatAnswer>("/chat", { method: "POST", body: JSON.stringify({ question }) });
+/** Antwort als Folge von Ereignissen, das letzte ist `done` oder `error`. */
+export const streamAnswer = (request: ChatRequest, signal: AbortSignal) =>
+  apiLines<ChatEvent>("/chat/stream", { method: "POST", body: JSON.stringify(request), signal });
+
+export const getChatDocument = (uploadId: number) => api<ChatDocument>(`/chat/documents/${uploadId}`);
+
+/** Hakt eine Aufgabe ab, nachdem der Mensch den Vorschlag bestätigt hat. Der Chat selbst kann das nicht. */
+export const completeTask = (id: number) =>
+  api<unknown>(`/tasks/${id}`, { method: "PATCH", body: JSON.stringify({ status: "erledigt" }) });
 
 export const getModels = () => api<ModelChoice>("/models");
 

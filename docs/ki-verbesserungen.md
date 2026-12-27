@@ -11,3 +11,5 @@ und ändern sie nicht von selbst. Der Nutzer entscheidet, danach wird vorher und
 | 2026-12-14 | HyDE in der üblichen Form ist nicht gemessen | [messungen.md](messungen.md), Abschnitt 7a | auf ViDoRe messen, 30 bis 45 min | offen |
 | 2026-12-27 | Daten ohne Jahr („bis 15.01.“) werden Aufgaben ohne Fälligkeit | Durchsicht F07, nachgestellt | Jahr aus dem Datum des Schreibens ergänzen (nächster solcher Tag), als berechnet markieren | offen |
 | 2026-12-27 | Seiten ohne Briefkopf (Kassenbon, Abfuhrkalender) sind beim Trennen immer unsicher | [messungen.md](messungen.md), Abschnitt 11 | Korrekturen des Menschen speichern und der KI als Beispiele mitgeben, vorher und nachher messen | offen |
+| 2026-12-27 | Erste Chat-Frage nach dem Start braucht 13 bis 20 s bis zum ersten Wort | [messungen.md](messungen.md), Abschnitt 10 | Suchmodell, Reranker und Sprachmodell beim Öffnen der Chat-Seite vorwärmen | offen |
+| 2026-12-27 | Gemma setzt Such-Filter, die niemand verlangt hat (Typ „Vertrag“ bei „Stromvertrag“) | [messungen.md](messungen.md), Abschnitt 10 | Filter nur übernehmen, wenn der Wert in der Frage vorkommt, vorher und nachher messen | offen |

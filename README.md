@@ -187,9 +187,11 @@ Paperless-Token und reicht auch Vorschau und Download durch. Mehr dazu:
   „Durchsuchbar“. Gemessen: eine Rechnungsseite (Bild) 24 bis 28 s, sonst etwa 13 s je Seite bei 4 Seiten parallel.
 - **Suche (M2):** gemischte Suche (BGE-M3-Vektoren und Stichwörter) mit Reranker bge-reranker-v2-m3, Treffer mit
   Dokument und Seite. Etwa 1,5 s je Suche.
-- **Chat (M2):** Die Frage geht an die Suche, die 5 besten Abschnitte gehen an ein lokales Sprachmodell
-  (Gemma 4 26B-A4B in LM Studio), die Antwort nennt ihre Quellen als `[n]`. Gemessen 2,6 bis 3,5 s, die erste Frage nach
-  dem Start bis 35 s (Modelle laden). Steht die Antwort nicht in den Abschnitten, sagt das Modell „nichts gefunden“.
+- **Chat (F10):** beantwortet Fragen zu Dokumenten und Aufgaben mit Gemma 4 26B-A4B in LM Studio. Das Modell wählt
+  Werkzeuge (suchen, Aufgaben auflisten, nachschlagen), die Antwort erscheint fortlaufend und nennt Quellen als `[n]`.
+  Aufgaben kommen als Liste direkt aus der Datenbank. Abhaken schlägt der Chat nur vor, erst „Bestätigen“ ändert etwas.
+  „Im Chat befragen“ am Dokument beschränkt ihn auf dieses Dokument. Gemessen 20 von 24 Fragen richtig, danach die vier
+  falschen behoben; erstes Wort im Median nach 4,7 s, bei der ersten Frage nach dem Start 13 bis 20 s.
 - **KI-Auswertung (M2):** Nach dem Lesen erkennt Gemma den Typ (feste Liste mit 12 Typen) und die Felder. Datum und Betrag
   rechnet der Code um, jeder Wert wird im gelesenen Text gesucht (belegt = „sicher“). Relative Fristen („innerhalb eines
   Monats nach Bekanntgabe“) rechnet der Code aus. Ungültige Antworten werden als Fehler gemeldet, nicht still repariert.
@@ -205,12 +207,13 @@ Paperless-Token und reicht auch Vorschau und Download durch. Mehr dazu:
 
 ## Was nur Attrappe ist
 
-- **„Im Chat befragen“** auf der Detailseite öffnet nur die Chat-Seite; der Chat fragt alle Dokumente, nicht nur dieses.
 - **„Sicher“ und „unsicher“** folgen einer festen Regel (im Text belegt oder nicht), keiner echten Wahrscheinlichkeit.
 - **Helles Farbschema:** Variablen sind vorbereitet, es gibt keinen Umschalter.
 
 ## Bekannte Einschränkungen
 
+- **Chat:** Der Verlauf ist nach dem Neuladen weg. Der Ablageort fehlt bis F02. Befragen lassen sich nur Dokumente, die
+  PaperMind selbst gelesen hat. Abhaken erkennt der Chat an festen Wörtern wie „abhaken“, „erledigt“, „bezahlt“.
 - **Modellwahl nur bis zum Neustart.** Das in den Einstellungen gewählte Modell wird nicht gespeichert. Auswerfen (Knopf, `npm stop`, Leerlauf) entlädt auch das Lese-Modell; LM Studio lädt es beim nächsten Upload von selbst wieder (nur wenn dort „Just-in-Time-Laden“ an ist). Sind `CHAT_MODEL` und `EXTRACTION_MODEL` verschieden eingestellt, zeigt die Auswahl bis zur ersten Wahl nur das Chat-Modell.
 - **Auswertung nur für neue Uploads.** Dokumente, die nur in Paperless liegen (z. B. die Musterbescheide), haben keine
   Auswertung. Typ, Absender und Datum stammen dort aus Paperless, eine Person haben sie nicht.

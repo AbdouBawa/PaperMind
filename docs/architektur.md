@@ -187,6 +187,11 @@ keine CORS-Freigaben.
   bleiben Lesen und Auswerten auf `wartet` und kommen alle 30 s erneut dran.
 - `POST /chat` (`features/chat/service.py`): Suche (Top 5, mit Reranker) → nummerierte Abschnitte im Prompt → LM Studio
   (OpenAI-kompatibel, `CHAT_MODEL`, `reasoning_effort: none`) → Antwort mit `[n]`.
+- `POST /chat/stream` (`features/chat/conversation.py`, F10) nutzt die Oberfläche: Das Modell wählt Werkzeuge
+  (`tools.py`: suchen, Aufgaben auflisten, nachschlagen, Abhaken vorschlagen), höchstens 4 Runden, die erste immer mit
+  Werkzeug. Alle laufen über `read_only_session`, die jede Änderung abbricht. Einen Vorschlag zum Abhaken gibt es nur,
+  wenn der Mensch es verlangt und in dieser Antwort noch kein Dokument gelesen wurde. „Diese Woche“ rechnet der Code
+  (`WEEK_DAYS`, wie die Übersicht). Den Ablageort liefert später allein `DocumentFinder.place` (`documents.py`).
 - Tests setzen unechte Modelle ein (`create_app(..., reader=, chat_model=, extraction_model=)`), Lesen nach dem Upload und
   Reranker sind dort aus.
 - Beenden: `ReadingQueue.stop()` beendet den Thread nach dem laufenden Auftrag und wartet höchstens 10 s. Wartende Aufträge

@@ -8,6 +8,9 @@ from sqlalchemy.orm import Session
 
 from app.db.models import Task, TaskSource, TaskStatus, Upload, utc_now
 
+# „Diese Woche“ heißt überall: heute und die sechs folgenden Tage
+WEEK_DAYS = 7
+
 
 class TaskRepository:
     def __init__(self, session: Session) -> None:

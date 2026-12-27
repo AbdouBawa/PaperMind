@@ -23,7 +23,7 @@ jede Funktion neue Felder anlegt und die vorhandenen Daten bleiben sollen. Das p
 | 6 | [F01 Scan-Ordner](F01-scan-ordner.md) | F01, W03 | **Muss** | fertig (2026-12-27), ohne echten Scanner geprüft |
 | 7 | [F04 Stapel trennen](F04-stapel-trennen.md) | F04, F05 | **Muss** | fertig (2026-12-27) |
 | 8 | [F02 Kiste und Blatt](F02-kisten.md) | F02, F11 | **Muss** | fehlt |
-| 9 | [F10 Chat mit Werkzeugen](F10-chat.md) | F10, F11, N02 | **Muss** | Fragen mit Quellen fertig (schwach bei Tabellen), Ablageort und Aufgaben fehlen |
+| 9 | [F10 Chat mit Werkzeugen](F10-chat.md) | F10, F11, N02 | **Muss** | fertig, Ablageort kommt mit F02, erste Frage nach dem Start zu langsam |
 | 10 | [F12 Dokumente finden](F12-dokumente-finden.md) | F12, W01 | Soll | gebaut, im Browser und mit echtem Paperless noch nicht angesehen |
 | 11 | [N04 Anmeldung](N04-anmeldung.md) | N04, N07 | Konzept | gebaut, Prüfung am Handy offen |
 

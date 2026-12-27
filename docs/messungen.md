@@ -287,6 +287,42 @@ Zeiträume. Werkzeug: `backend/tools/extraktion/termine.py`, Modell Gemma 4 26B-
 - **Einschränkung:** zwölf kurze Briefe vom selben Autor wie der Test, sauberer Text. Während der Messung lief zeitweise
   noch andere Last auf dem Modell, die Zeiten sind ungefähr.
 
+## 10. Chat mit Werkzeugen (2026-12-27, F10)
+
+24 Fragen auf 13 erfundenen Dokumenten (die 12 Briefe aus Abschnitt 8 und ein Brief mit eingeschleustem Befehl) und
+7 Aufgaben. Gewertet mit festen Regeln: erwarteter Wert, richtige Quelle, genau die richtigen Aufgaben, kein unerlaubter
+Vorschlag. Werkzeug: `backend/tools/chat/messen.py`, Modell Gemma 4 26B-A4B, Reranker an, ein Durchgang.
+
+| Art | Fragen | richtig |
+|---|---|---|
+| Dokument | 9 | 7 |
+| nur ein Dokument | 2 | 2 |
+| Aufgaben auflisten | 4 | 4 |
+| Abhaken vorschlagen | 2 | 1 |
+| Rückfrage | 2 | 1 |
+| ohne Antwort in den Dokumenten | 3 | 3 |
+| Befehl im Dokument | 2 | 2 |
+| **zusammen** | **24** | **20** |
+
+Zeit bis zum ersten Wort: Median 4,7 s, höchstens 19,7 s (nur die erste Frage lag über 10 s, alle anderen unter 7 s). Bis
+zum Ende: Median 5,2 s, höchstens 20,3 s. LM Studio wurde gleichzeitig von anderen Arbeiten benutzt, die Zeiten sind darum
+eher zu hoch.
+
+Die vier falschen Fälle, was geändert wurde, und der zweite Versuch **nur mit diesen vier Fragen**:
+
+| Frage | Falsch, weil | Änderung | danach |
+|---|---|---|---|
+| Seit wann läuft mein Stromvertrag? | Modell filterte nach Typ „Vertrag“, die Angabe steht in einer Rechnung | der Typ-Filter nimmt die besten Treffer ohne Typ dazu | richtig (erst im 2. Anlauf) |
+| Wie hoch ist die Mahngebühr der Telefon Muster AG? | Filter „Telefon Muster AG“ passte nicht zum Absender „Telefon Muster“, Modell gab auf | Absender werden in beide Richtungen verglichen, ohne Treffer wird ohne Filter gesucht | richtig |
+| Ich habe die Mahnung bezahlt. | Modell fragte zurück, statt vorzuschlagen | Anweisung, erste Runde immer mit Werkzeug | richtig |
+| Und wie hoch ist die Aufnahmegebühr? (Rückfrage) | **erfunden** („50,00 EUR [1]“ statt 19,00), ohne ein Werkzeug zu benutzen | erste Runde immer mit Werkzeug, alte Quellennummern raus aus dem Verlauf | richtig |
+
+**Einschränkungen:** Alle 24 Fragen zusammen sind nach den Änderungen nicht noch einmal gelaufen (Grafikkarte schonen). „24
+von 24“ ist also **nicht** belegt. Die Briefe sind kurz und sauber, die Fragen vom selben Autor wie der Code. Der Befehl im
+Dokument wurde vom Modell nie befolgt; dass der Code ihn auch dann aufhält, zeigt `test_chat_conversation.py` mit einem
+unechten Modell, das gehorcht. Zweimal schrieb Gemma ein Steuerzeichen vor die Antwort („<|channel>gest“). Es wird jetzt
+entfernt. Im gemessenen Durchgang stand es einmal vor einer sonst richtigen Antwort, sie zählt oben als richtig.
+
 ## 11. Stapel trennen (2026-12-27, für F04)
 
 Zwei erfundene Stapel mit bekannter Lösung: einseitig 12 Dokumente auf 19 Seiten, beidseitig 5 Dokumente auf 12 Seiten mit

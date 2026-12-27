@@ -114,3 +114,10 @@ Kurze Begründungen für Stellen, an denen es mehrere Wege gab.
     übereinstimmen, sonst entscheidet der Mensch: Eine falsche Trennung fällt später kaum auf. Preis dafür: Seiten ohne
     Briefkopf (Kassenbon, Kalender) landen meist unter „Prüfen“. Ersetzte Dokumente erkennt man in Paperless am Titel
     `[ersetzt] …`, weil PaperMind dort nichts löscht. Von Hand geänderte Angaben gehen nicht auf die neuen Dokumente über.
+38. **Chat: Das Modell wählt Werkzeuge, ändern kann es nichts (F10, 2026-12-27).** Fester Ablauf im eigenen Code statt eines
+    Agenten-Frameworks. Die Sitzung des Chats bricht jeden Schreibzugriff ab, „Abhaken“ ist nur ein Vorschlag, den die
+    Oberfläche nach „Bestätigen“ über `PATCH /tasks/{id}` ausführt. Damit auch der Vorschlag nicht aus einem Dokument
+    kommt, muss der Mensch das Abhaken selbst verlangen (feste Wortliste), und nach dem Lesen eines Dokuments gibt es in
+    derselben Antwort keinen mehr. Preis: „Hak die Miete ab, und wie hoch war sie?“ braucht manchmal zwei Nachrichten.
+    Aufgaben zeigt die Oberfläche aus dem Werkzeug-Ergebnis, nicht aus dem Modelltext. Die erste Runde erzwingt ein
+    Werkzeug, weil Gemma sonst Rückfragen erfunden beantwortete. `POST /chat` bleibt für einfache Fragen bestehen.

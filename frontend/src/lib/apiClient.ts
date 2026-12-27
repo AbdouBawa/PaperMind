@@ -42,18 +42,48 @@ export function errorFromBody(body: unknown, status: number): ApiError {
   return new ApiError(`Unerwarteter Fehler (HTTP ${status}).`, status, "unknown");
 }
 
-export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
+async function request(path: string, init: RequestInit): Promise<Response> {
   const headers = new Headers(init.headers);
   headers.set("Accept", "application/json");
   if (typeof init.body === "string") headers.set("Content-Type", "application/json");
-
-  let response: Response;
   try {
-    response = await fetch(`/api${path}`, { ...init, headers });
+    return await fetch(`/api${path}`, { ...init, headers });
   } catch {
     throw new ApiError(BACKEND_DOWN_MESSAGE, 0, "backend_unreachable");
   }
+}
 
+async function* textChunks(body: ReadableStream<Uint8Array>): AsyncGenerator<string> {
+  const reader = body.getReader();
+  const decoder = new TextDecoder();
+  try {
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) return;
+      yield decoder.decode(value, { stream: true });
+    }
+  } catch {
+    throw new ApiError("Die Verbindung zum PaperMind-Server ist mitten in der Antwort abgebrochen.", 0, "interrupted");
+  } finally {
+    void reader.cancel().catch(() => undefined);
+  }
+}
+
+/** Antwort als Datenstrom: ein JSON-Wert je Zeile (NDJSON), geliefert, sobald er da ist. */
+export async function* apiLines<T>(path: string, init: RequestInit = {}): AsyncGenerator<T> {
+  const response = await request(path, init);
+  if (!response.ok || !response.body) throw errorFromBody(await response.json().catch(() => null), response.status);
+  let rest = "";
+  for await (const chunk of textChunks(response.body)) {
+    // Eine Zeile kann auf mehrere Stücke verteilt sein, die letzte ist vielleicht noch nicht vollständig
+    const lines = (rest + chunk).split("\n");
+    rest = lines.pop() ?? "";
+    for (const line of lines) yield JSON.parse(line) as T;
+  }
+}
+
+export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
+  const response = await request(path, init);
   if (response.status === 204) return undefined as T;
   const body: unknown = await response.json().catch(() => null);
   if (!response.ok) throw errorFromBody(body, response.status);

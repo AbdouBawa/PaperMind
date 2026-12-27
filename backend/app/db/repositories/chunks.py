@@ -81,14 +81,21 @@ class ChunkRepository:
             )
         self._session.execute(delete(DocumentChunk).where(DocumentChunk.upload_id == upload_id))
 
-    def load_vectors(self, upload_id: int | None = None) -> tuple[list[int], list[bytes]]:
+    def load_vectors(
+        self, upload_id: int | None = None, *, among: set[int] | None = None
+    ) -> tuple[list[int], list[bytes]]:
+        """Alle Vektoren, auf Wunsch nur aus einem Dokument oder aus einer Auswahl (``among``)."""
         query = select(DocumentChunk.id, DocumentChunk.embedding).order_by(DocumentChunk.id)
         if upload_id is not None:
             query = query.where(DocumentChunk.upload_id == upload_id)
+        if among is not None:
+            query = query.where(DocumentChunk.upload_id.in_(among))
         rows = self._session.execute(query).all()
         return [row[0] for row in rows], [row[1] for row in rows]
 
-    def keyword_search(self, match: str, limit: int, upload_id: int | None = None) -> list[int]:
+    def keyword_search(
+        self, match: str, limit: int, upload_id: int | None = None, *, among: set[int] | None = None
+    ) -> list[int]:
         """IDs der besten Treffer im Stichwortindex. Ohne FTS5 (kein SQLite) oder bei ungültiger Anfrage leer."""
         if not self._has_fts or not match:
             return []
@@ -97,11 +104,14 @@ class ChunkRepository:
             "SELECT chunk_fts.rowid FROM chunk_fts JOIN chunks c ON c.id = chunk_fts.rowid "
             "WHERE chunk_fts MATCH :m"
             + (" AND c.upload_id = :u" if upload_id is not None else "")
+            + (" AND c.upload_id IN (SELECT value FROM json_each(:among))" if among is not None else "")
             + " ORDER BY bm25(chunk_fts) LIMIT :n"
         )
         params: dict[str, Any] = {"m": match, "n": limit}
         if upload_id is not None:
             params["u"] = upload_id
+        if among is not None:
+            params["among"] = json.dumps(sorted(among))
         try:
             return [row[0] for row in self._session.execute(text(sql), params)]
         except OperationalError:

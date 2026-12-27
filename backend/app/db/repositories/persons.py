@@ -90,6 +90,11 @@ class PersonRepository:
             query = query.where(DocumentPerson.upload_id.in_(upload_ids))
         return {row.upload_id: row for row in self._session.scalars(query)}
 
+    def upload_ids(self, person_ids: list[int]) -> set[int]:
+        """Alle Dokumente, die einer dieser Personen gehören."""
+        query = select(DocumentPerson.upload_id).where(DocumentPerson.person_id.in_(person_ids))
+        return set(self._session.scalars(query))
+
     def unclear(self) -> list[DocumentPerson]:
         query = select(DocumentPerson).where(DocumentPerson.status == PersonLinkStatus.UNCLEAR.value)
         return list(self._session.scalars(query))

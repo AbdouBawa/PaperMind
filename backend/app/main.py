@@ -19,6 +19,7 @@ from app.features.auth import routes as auth
 from app.features.auth.service import AuthService
 from app.features.calendar import routes as calendar
 from app.features.chat import routes as chat
+from app.features.chat.conversation import ConversationService
 from app.features.chat.service import ChatModel, ChatService, LmStudioChatModel
 from app.features.document_types import routes as document_types
 from app.features.documents import routes as documents
@@ -82,12 +83,20 @@ FEATURES = (
 
 
 def _start_background(app: FastAPI, settings: Settings) -> list[asyncio.Task[None]]:
-    """Baut Annahme, Übergabe und Scan-Ordner auf und startet die Hintergrundläufe."""
+    """Baut alles auf, was mit Paperless und dem Scan-Ordner arbeitet, und startet die Hintergrundläufe."""
     state = app.state
     inbox = Inbox(settings.inbox_dir)
     state.intake = Intake(state.session_factory, inbox, state.reading_queue)
     state.handover = PaperlessHandover(
         state.session_factory, state.paperless, state.type_registry, inbox, settings.upload_title_prefix
+    )
+    state.correspondent_lookup = CorrespondentLookup(state.paperless)
+    state.paperless_sync = PaperlessSync(
+        state.session_factory,
+        state.paperless,
+        PaperlessNames(state.paperless, state.type_registry),
+        lambda upload, repository: refresh_upload(upload, state.paperless, repository),
+        settings.upload_title_prefix,
     )
     state.scan_folder = ScanFolder(
         settings.scan_folder, state.session_factory, state.intake, state.handover, settings.max_upload_bytes
@@ -121,10 +130,11 @@ def create_app(
         app.state.auth_service = AuthService(app.state.session_factory)
         reranker = CrossEncoderReranker(settings.reranker_model) if settings.reranker_model else None
         app.state.search_service = SearchService(app.state.session_factory, embedder, reranker)
-        app.state.chat_service = ChatService(
-            app.state.search_service,
-            chat_model or LmStudioChatModel(settings.lmstudio_url, settings.chat_model),
-            settings.chat_top_k,
+        # Ein Objekt für beide Wege, damit die Modellwahl für beide gilt
+        language_model = chat_model or LmStudioChatModel(settings.lmstudio_url, settings.chat_model)
+        app.state.chat_service = ChatService(app.state.search_service, language_model, settings.chat_top_k)
+        app.state.conversation_service = ConversationService(
+            app.state.session_factory, app.state.search_service, language_model, settings.chat_top_k
         )
         app.state.model_manager = model_manager or LmStudioModels(
             settings.lmstudio_url, settings.reader_model, settings.chat_context_length
@@ -165,7 +175,6 @@ def create_app(
         )
         if not settings.paperless_api_token.get_secret_value():
             logger.warning("Kein PAPERLESS_API_TOKEN gesetzt. Bitte backend/.env anlegen.")
-        app.state.correspondent_lookup = CorrespondentLookup(app.state.paperless)
 
         # Fehlende Dokumenttypen in Paperless anlegen. Ist Paperless beim Start nicht
         # erreichbar, läuft das Backend trotzdem und holt den Abgleich später nach.
@@ -175,14 +184,6 @@ def create_app(
         except PaperlessError as error:
             logger.warning("Dokumenttypen noch nicht abgeglichen: %s", error.detail)
 
-        # Angaben nach Paperless eintragen, sobald es erreichbar ist
-        app.state.paperless_sync = PaperlessSync(
-            app.state.session_factory,
-            app.state.paperless,
-            PaperlessNames(app.state.paperless, app.state.type_registry),
-            lambda upload, repository: refresh_upload(upload, app.state.paperless, repository),
-            settings.upload_title_prefix,
-        )
         background = _start_background(app, settings)
 
         yield

@@ -5,12 +5,14 @@ PostgreSQL genügt später eine andere URL, die SQLite-Sonderfälle unten greife
 dann nicht mehr.
 """
 
+from collections.abc import Iterator
+from contextlib import contextmanager
 from pathlib import Path
 from typing import Any
 
-from sqlalchemy import Engine, create_engine
+from sqlalchemy import Engine, create_engine, event
 from sqlalchemy.engine import make_url
-from sqlalchemy.orm import Session, sessionmaker
+from sqlalchemy.orm import ORMExecuteState, Session, sessionmaker
 from sqlalchemy.pool import StaticPool
 
 from app.db.migrate import migrate
@@ -38,3 +40,24 @@ def init_db(engine: Engine) -> None:
 
 def create_session_factory(engine: Engine) -> sessionmaker[Session]:
     return sessionmaker(bind=engine, expire_on_commit=False)
+
+
+class ReadOnlyError(RuntimeError):
+    """Über eine nur lesende Sitzung sollte etwas geändert werden."""
+
+
+@contextmanager
+def read_only_session(factory: sessionmaker[Session]) -> Iterator[Session]:
+    """Sitzung, die jede Änderung mit ``ReadOnlyError`` abbricht. Für den Chat (F10): Er darf nur vorschlagen."""
+
+    def refuse_flush(*_: object) -> None:
+        raise ReadOnlyError("Diese Sitzung darf nur lesen.")
+
+    def refuse_statement(state: ORMExecuteState) -> None:
+        if not state.is_select:
+            raise ReadOnlyError("Diese Sitzung darf nur lesen.")
+
+    with factory() as session:
+        event.listen(session, "before_flush", refuse_flush)
+        event.listen(session, "do_orm_execute", refuse_statement)
+        yield session

@@ -96,20 +96,23 @@ class SearchService:
         with self._session_factory() as session:
             ChunkRepository(session).delete_for_upload(upload_id)
 
-    def search(self, question: str, limit: int = 5, upload_id: int | None = None) -> list[SearchHit]:
+    def search(
+        self, question: str, limit: int = 5, upload_id: int | None = None, *, among: set[int] | None = None
+    ) -> list[SearchHit]:
+        """Beste Abschnitte zuerst, auf Wunsch nur aus einem Dokument oder aus einer Auswahl (``among``)."""
         question = question.strip()
         if not question:
             return []
         query_vector = self._embedder.embed([question])[0]
         with self._session_factory() as session:
             repo = ChunkRepository(session)
-            ids, blobs = repo.load_vectors(upload_id)
+            ids, blobs = repo.load_vectors(upload_id, among=among)
             if not ids:
                 return []
             matrix = np.frombuffer(b"".join(blobs), dtype=np.float32).reshape(len(ids), -1)
             order = np.argsort(-(matrix @ query_vector))[:CANDIDATES]
             by_vector = [ids[i] for i in order]
-            by_keyword = repo.keyword_search(build_match_query(question), CANDIDATES, upload_id)
+            by_keyword = repo.keyword_search(build_match_query(question), CANDIDATES, upload_id, among=among)
             fused = reciprocal_rank_fusion(by_vector, by_keyword)
             reranked = None
             if self._reranker is not None:

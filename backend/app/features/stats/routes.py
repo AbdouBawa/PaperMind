@@ -7,7 +7,7 @@ from typing import Annotated
 from fastapi import APIRouter, Depends
 
 from app.db.models import utc_now
-from app.db.repositories.tasks import TaskRepository
+from app.db.repositories.tasks import WEEK_DAYS, TaskRepository
 from app.db.repositories.uploads import UploadRepository
 from app.errors import PaperlessError
 from app.features.stats.schemas import StatsOut
@@ -16,9 +16,6 @@ from app.web.deps import get_paperless, get_task_repository, get_upload_reposito
 
 logger = logging.getLogger(__name__)
 router = APIRouter(tags=["Kennzahlen"])
-
-# „Diese Woche“ heißt hier: heute und die sechs folgenden Tage
-WEEK_DAYS = 7
 
 
 @router.get("/stats")

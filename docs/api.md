@@ -156,6 +156,25 @@ Antwort: `{question, answer, model, sources: [{n, cited, …Felder eines Suchtre
 als `[n]` nennt, `cited` sagt, ob sie genannt wird. Ohne indexierte Dokumente: feste Antwort „Dazu habe ich in deinen
 Dokumenten nichts gefunden.“ ohne Modellaufruf. LM Studio nicht erreichbar: 503, `code: chat_unavailable`.
 
+### Gespräch mit Werkzeugen (F10)
+
+| Methode | Pfad | Beschreibung |
+|---|---|---|
+| POST | `/chat/stream` | `{question, history: [{role: user\|assistant, text}], upload_id}`. Antwort als NDJSON, ein Ereignis je Zeile. `upload_id` beschränkt alle Werkzeuge auf dieses Dokument (404, wenn es fehlt). Das Backend nutzt die letzten 6 Nachrichten und speichert nichts. |
+| GET | `/chat/documents/{upload_id}` | `{upload_id, title, filename, paperless_doc_id, place}` für die Anzeige „Fragt nur dieses Dokument“. |
+
+Ereignisse (`type`), das letzte ist immer `done` oder `error`:
+
+| Ereignis | Felder |
+|---|---|
+| `step` | `label`: was gerade läuft. Text davor war keine Antwort und wird verworfen |
+| `text` | `text`: nächstes Stück der Antwort |
+| `sources` | `sources: [{n, document, text, headings, pages, chunk_id}]`, immer die ganze Liste. `document` wie oben, `place` ist bis F02 `null` |
+| `tasks` | `title`, `tasks: [{id, description, due_date, needs_review, document}]`, `overdue` (überfällige außerhalb der Liste) |
+| `proposal` | `task`: Vorschlag zum Abhaken. Geändert wird nichts, das macht erst `PATCH /tasks/{id}` nach „Bestätigen“ |
+| `done` | `model`, `cited`: Nummern der Quellen, die die Antwort nennt |
+| `error` | `detail`, `code`, z. B. `chat_unavailable`. Kommt mit Status 200, weil der Strom dann schon läuft |
+
 ## Lesestand am Upload
 
 `POST /uploads/{id}/read` liest einen Upload (erneut) für Suche und Chat: ältere Uploads oder nach einem Lesefehler.

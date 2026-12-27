@@ -33,6 +33,11 @@ class RecordRepository:
             query = query.where(RecordField.upload_id.in_(upload_ids))
         return {row.upload_id: row.value or "" for row in self._session.scalars(query)}
 
+    def readings(self, key: str) -> dict[int, str]:
+        """Diese Angabe je Dokument, auch wenn sie noch nicht bestätigt ist (dann der Vorschlag der KI)."""
+        rows = self._session.scalars(select(RecordField).where(RecordField.key == key))
+        return {row.upload_id: value for row in rows if (value := row.value or row.proposal)}
+
     def add(self, field: RecordField) -> None:
         self._session.add(field)
 
