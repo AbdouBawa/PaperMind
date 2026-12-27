@@ -5,6 +5,8 @@
   "description": "Startbefehle für die lokale Arbeit (Paperless, Backend, Oberfläche)",
   "scripts": {
     "start": "bash scripts/start.sh",
-    "stop": "bash scripts/stop.sh"
+    "stop": "bash scripts/stop.sh",
+    "restart": "bash scripts/papermind.sh restart",
+    "status": "bash scripts/papermind.sh status"
   }
 }

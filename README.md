@@ -27,16 +27,23 @@ python3.12 -m venv backend/.venv && backend/.venv/bin/pip install -r backend/req
 npm --prefix frontend install
 ```
 
-Starten mit einem Befehl (Paperless in Docker, Backend und Oberfläche):
+Starten mit einem Befehl (Paperless in Docker, Backend und Oberfläche im Hintergrund):
 
 ```bash
-npm start       # Beenden mit Strg+C, danach läuft Paperless weiter
-npm run stop    # fährt Paperless herunter
+npm start           # startet alles, das Terminal bleibt frei
+npm run restart     # Backend und Oberfläche neu starten (Modelle bleiben geladen)
+npm stop            # wirft die Modelle in LM Studio aus, beendet Backend und Oberfläche (Paperless bleibt an)
+npm run stop -- keep # beendet, lässt die Modelle aber geladen
+npm run stop -- all # beendet zusätzlich Paperless
+npm run status      # zeigt, was läuft
 ```
 
-Das Skript `scripts/start.sh` startet Paperless (nur `redis` und `paperless`, nicht Paperless-AI),
+Das Skript `scripts/papermind.sh` startet Paperless (nur `redis` und `paperless`, nicht Paperless-AI),
 wartet bis es antwortet und startet dann Backend (Port 8001, mit `--reload`) und Oberfläche
-(Port 5173). Es meldet, wenn Docker aus ist, `backend/.env` fehlt oder ein Port belegt ist.
+(Port 5174; 5173 gehört einer anderen App). Beendet werden nur Prozesse, die das Skript selbst gestartet hat
+(Prozessnummern und Logs in `.run/`, nicht eingecheckt). Läuft auf einem Port schon ein fremder Prozess, meldet
+es das und beendet ihn nicht. Es meldet auch, wenn Docker aus ist oder `backend/.env` fehlt.
+LM Studio mit Gemma 4 muss man selbst starten.
 Der Ordner mit der Paperless-`docker-compose.yml` steht in `PAPERLESS_DIR`
 (Vorgabe `/Users/abdullah/LokaleKI/paperless`, mit `PAPERLESS_DIR=… npm start` änderbar).
 Das Skript ist nur unter macOS/Linux mit `bash`, `curl` und `lsof` getestet.
@@ -153,6 +160,7 @@ Paperless-Token und reicht auch Vorschau und Download durch. Mehr dazu:
 
 ## Bekannte Einschränkungen
 
+- **Modellwahl nur bis zum Neustart.** Das im Chat gewählte Modell wird nicht gespeichert. Auswerfen (Knopf, `npm stop`, Leerlauf) entlädt auch das Lese-Modell; LM Studio lädt es beim nächsten Upload von selbst wieder (nur wenn dort „Just-in-Time-Laden“ an ist). Sind `CHAT_MODEL` und `EXTRACTION_MODEL` verschieden eingestellt, zeigt die Auswahl bis zur ersten Wahl nur das Chat-Modell.
 - **Auswertung nur für neue Uploads.** Dokumente, die nur in Paperless liegen (z. B. die Musterbescheide), haben keine
   Auswertung. Der Absender in der Dokumentliste stammt weiter aus Paperless.
 - **Fristen ohne Feiertage.** Wochenenden werden berücksichtigt, Feiertage nicht. Regeln mit anderem Bezug

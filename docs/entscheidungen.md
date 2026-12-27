@@ -50,3 +50,13 @@ Kurze Begründungen für Stellen, an denen es mehrere Wege gab.
 23. **HyDE nicht eingebaut.** Eine Probe (drei Fragen, ein Dokument) verschlechterte die Suche deutlich. Die übliche Variante
     wird in Meilenstein 3 gemessen (`docs/messungen.md`, Abschnitt 7a).
 24. **`CHAT_TOP_K` als Einstellung, Standard 5.** 10 Stellen halfen in der Stichprobe kaum und kosten Zeit.
+25. **Modellwahl im Chat, Auswerfen, Laden mit festem Kontext, nur im Speicher.** Die Liste zeigt alle Chat-Modelle aus
+    LM Studio (ohne Lese-, Embedding- und OCR-Modelle). Ein gewähltes, nicht geladenes Modell lädt das Backend selbst mit
+    16.384 Kontext (`CHAT_CONTEXT_LENGTH`), sonst lädt LM Studio es womöglich mit zu kleinem Kontext. Das bisherige
+    Chat-Modell fliegt vorher raus, zwei große Modelle passen nicht in 32 GB. „Modell auswerfen“ entlädt Chat- und
+    Lese-Modell, damit man den Speicher am Ende freigeben kann. Während gelesen oder ausgewertet wird, sind Laden und
+    Auswerfen gesperrt (409). Die Wahl gilt für Chat und Auswertung zusammen und geht beim Neustart verloren
+    (dann gilt wieder `CHAT_MODEL`/`EXTRACTION_MODEL`).
+    Freigeben ohne Ladezeit pro Frage: Die Modelle bleiben geladen, solange die App benutzt wird. Ausgeworfen wird beim
+    Beenden (`npm stop`, nicht bei `restart`) und nach `MODEL_IDLE_MINUTES` (Standard 30) ohne Frage, Upload, Lesen und
+    Auswerten. Der Leerlauf-Wächter im Backend hält dieselbe Sperre wie Laden und Auswerfen.
