@@ -7,13 +7,16 @@ import {
   deleteTask,
   getDocument,
   getDocumentTypes,
+  ejectModels,
   getDocuments,
   getHealth,
+  getModels,
   getReview,
   getStats,
   getTasks,
   getUploadConfig,
   getUploads,
+  setModel,
   updateDocument,
   updateTask,
 } from "../api/endpoints";
@@ -30,6 +33,7 @@ export const queryKeys = {
   document: (id: number) => ["documents", "detail", id] as const,
   tasks: (filter: TaskFilter) => ["tasks", filter] as const,
   review: ["review"] as const,
+  models: ["models"] as const,
 };
 
 export const useHealth = () =>
@@ -109,4 +113,23 @@ export function useUpdateTask() {
 export function useDeleteTask() {
   const invalidate = useInvalidateTasks();
   return useMutation({ mutationFn: (id: number) => deleteTask(id), onSuccess: invalidate });
+}
+
+/** Geladene Sprachmodelle in LM Studio und das gewählte (für Chat und Auswertung). */
+export const useModels = () => useQuery({ queryKey: queryKeys.models, queryFn: getModels, retry: false });
+
+export function useEjectModels() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: ejectModels,
+    onSuccess: (choice) => client.setQueryData(queryKeys.models, choice),
+  });
+}
+
+export function useSetModel() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: setModel,
+    onSuccess: (choice) => client.setQueryData(queryKeys.models, choice),
+  });
 }

@@ -55,6 +55,16 @@ export interface ChatSource extends SearchHit {
   cited: boolean;
 }
 
+export interface ModelEntry {
+  name: string;
+  loaded: boolean;
+}
+
+export interface ModelChoice {
+  current: string;
+  available: ModelEntry[];
+}
+
 export interface ChatAnswer {
   question: string;
   answer: string;

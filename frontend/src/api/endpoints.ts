@@ -13,6 +13,7 @@ import type {
   Upload,
   UploadConfig,
   ChatAnswer,
+  ModelChoice,
   SearchResult,
   ReviewItem,
 } from "./types";
@@ -99,3 +100,7 @@ export const searchDocuments = (q: string, limit = 10) => api<SearchResult>(`/se
 export const getReview = (limit = 20) => api<ReviewItem[]>(`/review${toQuery({ limit })}`);
 export const askDocuments = (question: string) =>
   api<ChatAnswer>("/chat", { method: "POST", body: JSON.stringify({ question }) });
+
+export const getModels = () => api<ModelChoice>("/models");
+export const setModel = (model: string) => api<ModelChoice>("/models", { method: "PUT", body: JSON.stringify({ model }) });
+export const ejectModels = () => api<ModelChoice>("/models/eject", { method: "POST" });
