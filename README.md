@@ -169,7 +169,7 @@ Paperless-Token und reicht auch Vorschau und Download durch. Mehr dazu:
 - **Scan-Ordner:** Neue PDFs und Bilder kommen ohne Klick in die App. Dieselbe Datei zweimal ergibt ein Dokument. Ist
   Paperless oder LM Studio aus, wartet die Datei und wird später von selbst verarbeitet. Die Übersicht zeigt den Stand.
 - **Stapel trennen:** Aus einem gescannten Stapel werden einzelne Dokumente. Ist PaperMind unsicher, liegen die Seiten
-  unter „Prüfen“, ein Klick zwischen zwei Seiten setzt oder entfernt eine Trennung. Auch Abgelegtes lässt sich teilen
+  unter „Prüfen“ mit der Frage „Ein Dokument oder mehrere?“. Bei mehreren zeigt ein Kasten je Dokument die Einteilung. Auch Abgelegtes lässt sich teilen
   oder verbinden, das alte Dokument heißt in Paperless dann `[ersetzt] …`.
 - **Kisten:** In den Einstellungen eine Kiste anlegen, danach zählt PaperMind die Blätter mit. „Kiste 2, Blatt 47–49“ steht am
   Dokument, an der Aufgabe und in den Quellen des Chats und lässt sich von Hand ändern oder entfernen.
