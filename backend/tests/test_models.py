@@ -79,6 +79,17 @@ def test_switch_to_unloaded_model_loads_it(models_client, manager):
     assert [m["loaded"] for m in response.json()["available"]] == [False, True]
 
 
+def test_choice_survives_a_restart(settings, paperless_mock, manager, tmp_path):
+    paperless_mock.get("/api/document_types/").respond(200, json=existing_types_payload())
+    settings.database_url = f"sqlite:///{tmp_path / 'modell.db'}"
+    with TestClient(create_app(settings, embedder=FakeEmbedder(), model_manager=manager)) as client:
+        assert client.get("/api/models").json()["current"] == settings.chat_model
+        client.put("/api/models", json={"model": "modell-b"})
+    with TestClient(create_app(settings, embedder=FakeEmbedder(), model_manager=manager)) as client:
+        assert client.get("/api/models").json()["current"] == "modell-b"
+        assert client.app.state.extraction_service.model_name == "modell-b"
+
+
 def test_unknown_model_is_rejected(models_client, manager):
     response = models_client.put("/api/models", json={"model": "gibt-es-nicht"})
     assert response.status_code == 422

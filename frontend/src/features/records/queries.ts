@@ -2,7 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef } from "react";
-import { confirmRecord, decideField, getRecord, undoChange } from "./api";
+import { acceptProposals, confirmRecord, decideField, getRecord, undoChange } from "./api";
 import type { DocumentRecord } from "./types";
 
 const recordKey = (uploadId: number) => ["records", uploadId] as const;
@@ -48,6 +48,13 @@ function useRecordSaved() {
 export function useDecideField(uploadId: number) {
   return useMutation({
     mutationFn: ({ key, value }: { key: string; value: string | null }) => decideField(uploadId, key, value),
+    onSuccess: useRecordSaved(),
+  });
+}
+
+export function useAcceptProposals(uploadId: number) {
+  return useMutation({
+    mutationFn: (values: Record<string, string>) => acceptProposals(uploadId, values),
     onSuccess: useRecordSaved(),
   });
 }

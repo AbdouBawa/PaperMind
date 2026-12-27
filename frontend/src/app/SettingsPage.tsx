@@ -10,6 +10,11 @@ export function SettingsPage() {
     <>
       <PageHeader title="Einstellungen" />
       <div className="max-w-3xl space-y-12">
+        {/* Zuerst: „KI ist aus“ in der Kopfzeile führt hierher */}
+        <section aria-label="Sprachmodell">
+          <SectionTitle>Sprachmodell</SectionTitle>
+          <ModelPicker />
+        </section>
         <section aria-label="Personen">
           <SectionTitle>Personen</SectionTitle>
           <PersonList />
@@ -17,10 +22,6 @@ export function SettingsPage() {
         <section aria-label="Kisten">
           <SectionTitle>Kisten</SectionTitle>
           <BoxList />
-        </section>
-        <section aria-label="Sprachmodell">
-          <SectionTitle>Sprachmodell</SectionTitle>
-          <ModelPicker />
         </section>
         <LogoutSection />
       </div>

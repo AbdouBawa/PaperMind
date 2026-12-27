@@ -11,8 +11,9 @@ const EXAMPLE_QUESTIONS = [
   "Welche Kündigungsfrist gilt?",
 ];
 
-export function AskPanel({ answers, ask, decide, busy }: Conversation) {
-  const [question, setQuestion] = useState("");
+/** ``suggestion``: steht schon im Feld, z. B. aus der Suche. Abgeschickt wird sie erst vom Menschen. */
+export function AskPanel({ answers, ask, decide, busy, suggestion }: Conversation & { suggestion: string }) {
+  const [question, setQuestion] = useState(suggestion);
 
   function submit(event: FormEvent) {
     event.preventDefault();

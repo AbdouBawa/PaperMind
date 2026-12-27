@@ -7,7 +7,7 @@ import { useEjectModels, useModels, useSetModel } from "@/features/chat/queries"
 import { ModelsUnavailable } from "./ModelsUnavailable";
 
 /**
- * Wählt das Chat-Modell (gilt für Chat und Auswertung, bis das Backend neu startet) und wirft Modelle aus.
+ * Wählt das Chat-Modell (gilt für Chat und Auswertung, auch nach einem Neustart) und wirft Modelle aus.
  * Ein noch nicht geladenes Modell lädt das Backend mit festem Kontext und wirft das bisherige aus. Das dauert.
  */
 export function ModelPicker() {
@@ -83,7 +83,7 @@ export function ModelPicker() {
       )}
       <p className="mt-1.5 text-[0.867rem] text-muted">
         Beim Beenden der App (npm stop) und nach längerem Leerlauf werden die Modelle automatisch ausgeworfen. Der Knopf
-        macht es sofort. Die Wahl gilt bis zum Neustart des Backends.
+        macht es sofort. Deine Wahl bleibt gespeichert.
       </p>
     </div>
   );

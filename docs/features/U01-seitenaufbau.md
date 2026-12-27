@@ -17,7 +17,7 @@ Fünf Reiter, neu sortiert. Hochladen ist kein Reiter mehr, sondern ein Knopf, d
 | Dokumente | Wo ist es? | Liste mit Filtern ([F12](F12-dokumente-finden.md)), Detailseite |
 | Prüfen (Zahl) | Wo ist die KI unsicher? | unsichere Angaben ([F06](F06-angaben-speichern.md)) und Trennungen ([F04](F04-stapel-trennen.md)) |
 | Kalender | Wann? | Fristen, Termine, Aufgaben ([W02](W02-kalender.md)) |
-| Chat | Was steht drin? | Fragen und Suchen ([F10](F10-chat.md)) |
+| Chat | Was steht drin? | Fragen ([F10](F10-chat.md)), die Suche steht seit 2026-12-27 in der Kopfzeile |
 | Zahnrad | Einstellungen | Personen, Kisten, Modell, Scan-Ordner |
 
 ## Fertig, wenn

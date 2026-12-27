@@ -226,7 +226,8 @@ Checkliste für den Durchgang (Ergebnis bitte hier eintragen):
       „Wird gerade gelesen“ erscheint nur, solange etwas läuft.
 - [ ] **Prüfen:** Tab springt zwischen den unsicheren Feldern, Enter übernimmt, E ändert,
       Entf verwirft. „Alle grünen übernehmen“. „In Kalender“ zeigt den Attrappen-Hinweis.
-- [ ] **Chat:** Frage stellen → Antwort mit Quellen `[n]`; Umschalter „Suchen“ zeigt Treffer mit Dokument und Seite.
+- [ ] **Chat:** Frage stellen → Antwort mit Quellen `[n]`. Danach oben etwas suchen und zurück: Das Gespräch steht noch da.
+- [ ] **Suche (Kopfzeile):** Stichwort eingeben → Dokumente und passende Stellen mit Seite, „Im Chat fragen“ füllt das Feld.
 - [ ] **Prüfen:** Neuer Upload erscheint nach „Ausgewertet“ von selbst; Typ ändern bietet nur die 12 Typen an.
 - [ ] **Reiter „Prüfen“:** Die Zahl stimmt mit „Zu prüfen (n)“ überein und verschwindet, wenn alles entschieden ist.
 - [ ] **Einstellungen (Zahnrad):** anderes Modell wählen, auswerfen, „Jetzt laden“ (LM Studio an).

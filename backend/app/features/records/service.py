@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session
 from app.db.models import ChangeLogEntry, ChangeSource, RecordField, Upload
 from app.db.repositories.changes import PERSON_KEY, ChangeRepository
 from app.db.repositories.records import REVIEW_KEYS, RecordRepository
-from app.errors import AppError, NotFoundError
+from app.errors import AppError, NotFoundError, ValidationError
 from app.features.persons.service import PersonService, assign_lock
 from app.features.records.values import clean_sender, normalize
 
@@ -136,6 +136,21 @@ class RecordService:
         field = self._field(upload_id, key)
         new = normalize(field.kind, value) if value is not None else None
         self._records.change(field, new, by=ChangeSource.HUMAN, open_=False, mirrored=new is not None)
+        self._session.commit()
+
+    def accept(self, upload_id: int, shown: dict[str, str]) -> None:
+        """Übernimmt mehrere Vorschläge auf einmal.
+
+        Was sich seit dem Anzeigen geändert hat oder kein gültiger Wert ist, bleibt offen.
+        """
+        for field in self._records.fields(upload_id):
+            if not field.open or field.proposal is None or shown.get(field.key) != field.proposal:
+                continue
+            try:
+                value = normalize(field.kind, field.proposal)
+            except ValidationError:
+                continue  # z. B. „Ende Januar“ als Datum: Das muss der Mensch selbst eintragen
+            self._records.change(field, value, by=ChangeSource.HUMAN, open_=False, mirrored=True)
         self._session.commit()
 
     def confirm(self, upload_id: int) -> None:

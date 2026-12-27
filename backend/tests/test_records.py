@@ -156,6 +156,26 @@ def test_ki_ueberschreibt_nie_was_ein_mensch_gesetzt_hat(client, add):
     assert value(client, upload, "gesamtbetrag")["value"] is None
 
 
+def test_alles_stimmt_uebernimmt_nur_die_gezeigten_vorschlaege(client, add):
+    unsure = [
+        finding("absender", "Stadtwerke", 0.5),
+        finding("dokumentdatum", None, 0, "date"),
+        finding("gesamtbetrag", "170.12", 0.5, "amount"),
+        finding("zahlungsziel", "Ende Januar", 0.5, "date"),
+        finding("betreff", "Neu gelesen", 0.5),
+    ]
+    upload_id = add(unsure)
+    shown = {"absender": "Stadtwerke", "gesamtbetrag": "170.12", "zahlungsziel": "Ende Januar", "betreff": "Alt"}
+    body = client.post(f"/api/uploads/{upload_id}/accept", json={"values": shown}).json()
+    fields = {field["key"]: field for field in body["fields"]}
+    assert [fields[key]["open"] for key in ("absender", "gesamtbetrag")] == [False, False]
+    assert (fields["absender"]["value"], fields["absender"]["source"]) == ("Stadtwerke", "mensch")
+    # Nichts gefunden, kein lesbares Datum, seit dem Anzeigen geändert: bleibt offen
+    assert all(fields[key]["open"] for key in ("dokumentdatum", "zahlungsziel", "betreff"))
+    assert body["needs_review"] is True
+    assert client.post("/api/uploads/999/accept", json={"values": {}}).status_code == 404
+
+
 def test_verlauf_und_zuruecknehmen(client, add):
     upload = add(letter())
     client.put(f"/api/uploads/{upload}/fields/absender", json={"value": "Falsch GmbH"})

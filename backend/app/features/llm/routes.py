@@ -1,6 +1,6 @@
 """Modellwahl: welches Chat-Modell Chat und Auswertung nutzen, und Auswerfen der Modelle (LM Studio).
 
-Die Wahl gilt bis zum Neustart des Backends.
+Die Wahl bleibt gespeichert und geht nach einem Neustart vor ``CHAT_MODEL`` und ``EXTRACTION_MODEL``.
 """
 
 from typing import Annotated, cast
@@ -9,6 +9,7 @@ from fastapi import APIRouter, Depends, Request
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
+from app.db.repositories.settings import MODEL_KEY, SettingRepository
 from app.errors import AppError, ValidationError
 from app.features.llm.model_choice import ModelManager
 from app.features.llm.model_idle import is_busy, switch_lock
@@ -83,6 +84,7 @@ def set_model(
             manager.activate(body.model)  # lädt mit festem Kontext und wirft das bisherige Chat-Modell aus
         request.app.state.chat_service.set_model(body.model)
         request.app.state.extraction_service.set_model(body.model)
+        SettingRepository(session).set(MODEL_KEY, body.model)
         request.app.state.model_idle.touch()
         return _out(request, manager)
     finally:

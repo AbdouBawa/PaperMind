@@ -55,6 +55,12 @@ class RecordOut(BaseModel):
     sync: SyncOut
 
 
+class AcceptedProposals(BaseModel):
+    """Feld und Vorschlag, wie sie auf dem Bildschirm standen."""
+
+    values: dict[str, str]
+
+
 class FieldDecision(BaseModel):
     """``null`` verwirft die Angabe."""
 

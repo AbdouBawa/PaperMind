@@ -25,7 +25,7 @@ Schreibende Anfragen mit fremdem `Origin` bekommen immer 403 `foreign_origin`.
 
 | Methode | Pfad | Beschreibung |
 |---|---|---|
-| GET | `/health` | `{status, paperless: {reachable, version, detail}}`, immer 200 |
+| GET | `/health` | `{status, paperless: {reachable, version, detail}, ai: {reachable}}`, immer 200. `ai`: antwortet LM Studio? |
 | GET | `/stats` | `documents_total` (oder `null`), `uploads_last_7_days`, `tasks_open`, `tasks_overdue`, `tasks_due_this_week`, `tasks_done` |
 | GET | `/document-types` | `{default_type, types: [{name, paperless_id}]}` |
 
@@ -158,7 +158,7 @@ Beide sind nur innerhalb einer Antwort vergleichbar.
 | Methode | Pfad | Zweck |
 |---|---|---|
 | GET | `/api/models` | `{current, available: [{name, loaded}]}`: aktuelles Modell und die Chat-Modelle in LM Studio (ohne Lese-, Embedding- und OCR-Modelle). 503 `model_list_unavailable`, wenn LM Studio nicht antwortet. |
-| PUT | `/api/models` | Body `{model}`. Setzt das Modell für Chat und Auswertung. Ein nicht geladenes Modell lädt das Backend mit `CHAT_CONTEXT_LENGTH` (Standard 16.384) und wirft vorher das bisherige Chat-Modell aus (kann Minuten dauern). 422 für unbekannte Modelle, 409 `models_busy`, wenn gerade gelesen oder ausgewertet wird oder schon ein Laden/Auswerfen läuft. 503 auch, wenn Laden oder Auswerfen scheitert (scheitert das Laden, ist das alte Modell schon ausgeworfen). Gilt bis zum Neustart. |
+| PUT | `/api/models` | Body `{model}`. Setzt das Modell für Chat und Auswertung. Ein nicht geladenes Modell lädt das Backend mit `CHAT_CONTEXT_LENGTH` (Standard 16.384) und wirft vorher das bisherige Chat-Modell aus (kann Minuten dauern). 422 für unbekannte Modelle, 409 `models_busy`, wenn gerade gelesen oder ausgewertet wird oder schon ein Laden/Auswerfen läuft. 503 auch, wenn Laden oder Auswerfen scheitert (scheitert das Laden, ist das alte Modell schon ausgeworfen). Die Wahl bleibt über einen Neustart gespeichert. |
 | POST | `/api/models/start` | Startet den Server von LM Studio auf dem Rechner des Backends, ohne ein Modell zu laden. Antwort wie GET, 503, wenn er danach nicht antwortet. |
 | POST | `/api/models/eject` | Wirft Chat- und Lese-Modell aus dem Speicher. 409 `models_busy` wie oben. Danach lädt LM Studio ein Modell bei Bedarf womöglich selbst, mit eigenem Standard-Kontext. Dasselbe Auswerfen löst das Backend nach `MODEL_IDLE_MINUTES` (Standard 30, 0 = nie) Leerlauf selbst aus, und `npm stop` ruft diesen Endpunkt auf. |
 
@@ -231,6 +231,7 @@ Prüf-Eintrag (`/review`): `{upload_id, filename, paperless_doc_id, title, field
 |---|---|---|
 | GET | `/uploads/{id}/record` | Geltende Angaben, Person, Verlauf und Stand gegenüber Paperless. 404 vor der ersten Auswertung |
 | PUT | `/uploads/{id}/fields/{key}` | Übernehmen oder ändern (`value`), verwerfen (`value: null`). 422 bei ungültigem Datum, Betrag oder Typ |
+| POST | `/uploads/{id}/accept` | „Alles stimmt“: `{values: {feld: vorschlag}}` übernimmt die gezeigten Vorschläge. Was sich seitdem geändert hat oder kein gültiger Wert ist, bleibt offen |
 | POST | `/uploads/{id}/confirm` | Alles nicht mehr Offene bestätigen und in Paperless eintragen |
 | POST | `/changes/{id}/undo` | Letzte Änderung einer Angabe zurücknehmen. 409 `change_outdated`, wenn es eine neuere gibt |
 

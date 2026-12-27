@@ -9,6 +9,13 @@ class PaperlessHealth(BaseModel):
     detail: str | None = None
 
 
+class AiHealth(BaseModel):
+    """Antwortet LM Studio? Welche Modelle geladen sind, steht in ``/api/models``."""
+
+    reachable: bool
+
+
 class HealthResponse(BaseModel):
     status: str
     paperless: PaperlessHealth
+    ai: AiHealth

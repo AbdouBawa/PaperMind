@@ -24,7 +24,7 @@ export function DocumentFilters({ list }: { list: ListState }) {
     >
       <div className="flex items-end gap-3">
         <div className="min-w-0 flex-1">
-          <Label htmlFor="suche">Suche</Label>
+          <Label htmlFor="suche">In dieser Liste suchen</Label>
           <div className="relative">
             <Search
               className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-faint"

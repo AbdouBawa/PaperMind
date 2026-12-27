@@ -1,4 +1,4 @@
-/** Zustand des Backends für die Anzeige im Kopf. */
+/** Zustand von Backend, Paperless und KI für die Anzeige im Kopf. */
 
 import { useQuery } from "@tanstack/react-query";
 import { api } from "@/lib/apiClient";
@@ -6,6 +6,8 @@ import { api } from "@/lib/apiClient";
 export interface Health {
   status: string;
   paperless: { reachable: boolean; version: string | null; detail: string | null };
+  /** LM Studio */
+  ai: { reachable: boolean };
 }
 
 export const getHealth = () => api<Health>("/health");

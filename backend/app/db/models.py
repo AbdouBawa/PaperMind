@@ -418,6 +418,15 @@ class PaperlessOriginal(Base):
     value_json: Mapped[str] = mapped_column("wert", Text)
 
 
+class AppSetting(Base):
+    """Etwas, das in der Oberfläche eingestellt wird und einen Neustart überdauert, z. B. das Sprachmodell."""
+
+    __tablename__ = "einstellungen"
+
+    key: Mapped[str] = mapped_column("schluessel", String(50), primary_key=True)
+    value: Mapped[str] = mapped_column("wert", Text)
+
+
 class LoginPassword(Base):
     """Das eine Passwort für den Zugriff im Heimnetz (N04), nur als Hash. Höchstens eine Zeile."""
 

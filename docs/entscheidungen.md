@@ -132,3 +132,8 @@ Kurze Begründungen für Stellen, an denen es mehrere Wege gab.
     Regeln, und es gilt alle oder keiner: Lässt ein Name zwei Deutungen zu, fragt PaperMind, statt eine falsche Person anzulegen.
     Preis: „Erika Beispiel und Max Mustermann“ ohne Anrede wird beim ersten Mal gefragt. Nach Person gruppiert steht ein
     gemeinsames Dokument unter jeder, geblättert wird deshalb nach Zeilen (`count`), nicht nach Dokumenten (`documents`).
+42. **Eine Suche, sichtbarer KI-Zustand, „Alles stimmt“, gespeicherte Modellwahl (Nutzer, 2026-12-27).** Die Suche steht in der
+    Kopfzeile und zeigt auf einer Seite Treffer aus Paperless (Wort in Titel oder Text) und passende Stellen nach Bedeutung,
+    der Umschalter im Chat entfällt. Die Seite liegt in `app/`, weil sie zwei Themen verbindet. „Alles stimmt“ schickt die
+    gezeigten Vorschläge mit: Eine Auswertung, die dazwischenkommt, wird so nie ungesehen bestätigt. Die Modellwahl steht in
+    der Tabelle `einstellungen` und ersetzt den Satz „geht beim Neustart verloren“ aus 25.
