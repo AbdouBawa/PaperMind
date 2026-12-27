@@ -85,3 +85,8 @@ Kurze Begründungen für Stellen, an denen es mehrere Wege gab.
     die KI gelesen hat. Eine neue Auswertung vergleicht damit, nicht mit dem heutigen Text. Angefasstes bleibt, Gelöschtes
     bleibt unsichtbar gespeichert, Unberührtes wird aufgefrischt oder entfernt. Grenze: Nennt die KI beim nächsten Mal
     statt der alten eine andere Frist mit demselben Tag oder derselben Regel, gilt sie als dieselbe. Lieber das als doppelte Aufgaben nach jeder Auswertung.
+32. **Kalender: alles auf einmal laden, Aufgaben nicht verdoppeln (W02, 2026-12-27).** Aufgaben bleiben in `tasks`, nur
+    Termine haben eine eigene Tabelle. Der Kalender zeigt beides, so ändert eine Stelle beide Ansichten. Er lädt alle
+    Einträge auf einmal statt je Monat: Für einen Haushalt ist das wenig, und beim Blättern verschwindet nichts. Die
+    Bausteine für FullCalendar stammen aus der shadcn-Vorlage (MIT), Aufbau und Export-Dialog sind an die Lernplattform
+    angelehnt. Der Abo-Link steht im Klartext in der Datenbank, weil die Oberfläche ihn wieder anzeigen muss.

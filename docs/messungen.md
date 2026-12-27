@@ -268,3 +268,21 @@ Werkzeug: `backend/tools/extraktion/sicher_falsch.py`, Modell Gemma 4 26B-A4B.
   geändert, weicht er von der Wahl beim Hochladen ab, wird gefragt.
 - **Einschränkung:** 51 Angaben sind wenig. Bei einem Fehler unter 51 kann die wahre Quote auch bei etwa 10 % liegen. Die
   Briefe sind kurz, einseitig und vom selben Autor wie der Test, und der Text war sauber, also ohne Lesefehler.
+
+## 9. Termine erkennen (2026-12-27, für W02)
+
+Zwölf erfundene Briefe mit 9 Terminen und 9 Fristen, dazu Fallen wie Öffnungszeiten, vergangene Versammlungen und
+Zeiträume. Werkzeug: `backend/tools/extraktion/termine.py`, Modell Gemma 4 26B-A4B, vier Briefe gleichzeitig.
+
+| Stand | Termine richtig | Termine zu viel | Fristen richtig | Fristen zu viel | Zeit je Brief |
+|---|---|---|---|---|---|
+| Vorher (ohne Termine) | 0 von 9 | 0 | 9 von 9 | 4 | 22,7 s |
+| Termine im selben Aufruf wie die Felder | 8 von 9 | 0 | **8 von 9** | 0 | 25,3 s |
+| Termine in einem eigenen Aufruf (eingebaut) | 9 von 9 | 0 | 9 von 9 | 2 | 26,9 s |
+
+- Im gemeinsamen Aufruf verschluckte das Modell einen Teil der Fristen-Antwort. Eine verlorene Frist wiegt schwerer als
+  ein paar Sekunden, darum der eigene Aufruf. Er läuft nur, wenn im Text eine Uhrzeit steht.
+- „Zu viel“ sind Termine, die zusätzlich als Frist dastehen. Der Code streicht sie nur, wenn die Frist am
+  selben Tag nichts Weiteres verlangt, sonst ginge im Zweifel eine echte Frist verloren.
+- **Einschränkung:** zwölf kurze Briefe vom selben Autor wie der Test, sauberer Text. Während der Messung lief zeitweise
+  noch andere Last auf dem Modell, die Zeiten sind ungefähr.

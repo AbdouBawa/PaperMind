@@ -128,6 +128,8 @@ Paperless-Token und reicht auch Vorschau und Download durch. Mehr dazu:
 - **Übersicht:** Aufgaben nach Fälligkeit mit Farben, was gerade gelesen wird, neu angekommene Dateien, Kennzahlen.
 - **Aufbau:** fünf Reiter (Übersicht, Dokumente, Prüfen mit Zahl, Kalender, Chat), „Hochladen“ und Einstellungen
   (Modellwahl) stehen auf jeder Seite im Kopf.
+- **Kalender:** Aufgaben, erkannte und eigene Termine als Monat, Woche oder Liste, jeder Eintrag lässt sich bearbeiten und
+  löschen. „Exportieren“ zeigt einen Abo-Link (Apple Kalender, nur wo PaperMind erreichbar ist) und die `.ics`-Datei.
 - **Aufgaben:** Jede erkannte Frist wird von selbst eine Aufgabe. Berechnete, vergangene und datumslose sind mit „Bitte
   prüfen“ und dem Rechenweg markiert. Anlegen, bearbeiten, abhaken und löschen geht in der Liste (eigene Datenbank).
 - **Lesen nach dem Upload (M2):** Die Datei bleibt im Eingang (`backend/data/eingang/`), ein Hintergrund-Thread liest sie
@@ -152,7 +154,6 @@ Paperless-Token und reicht auch Vorschau und Download durch. Mehr dazu:
 
 ## Was nur Attrappe ist
 
-- **Kalender:** nur eine Seite mit Hinweis (geplant in `docs/features/W02-kalender.md`).
 - **„Im Chat befragen“** auf der Detailseite öffnet nur die Chat-Seite; der Chat fragt alle Dokumente, nicht nur dieses.
 - **„Sicher“ und „unsicher“** folgen einer festen Regel (im Text belegt oder nicht), keiner echten Wahrscheinlichkeit.
 - **Helles Farbschema:** Variablen sind vorbereitet, es gibt keinen Umschalter.
@@ -211,7 +212,7 @@ Paperless-Token und reicht auch Vorschau und Download durch. Mehr dazu:
 
 ## Geplant für Meilenstein 3
 
-- Kalender-Export (.ics), Feiertage.
+- Feiertage bei Fristen.
 - Chat zu einem einzelnen Dokument, Chat mit Werkzeugen.
 - HyDE und Regeln je Dokumenttyp messen (siehe `docs/messungen.md`), ausführliche Tests (Ideen gesammelt).
 

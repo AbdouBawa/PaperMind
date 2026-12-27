@@ -2,7 +2,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useState } from "react";
 import { BrowserRouter, Route, Routes } from "react-router-dom";
 import { Layout } from "./Layout";
-import { CalendarPage } from "./CalendarPage";
+import { CalendarPage } from "@/features/calendar/CalendarPage";
 import { ChatPage } from "@/features/chat/ChatPage";
 import { DashboardPage } from "@/features/dashboard/DashboardPage";
 import { DocumentDetailPage } from "@/features/documents/DocumentDetailPage";

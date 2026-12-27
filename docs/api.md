@@ -59,6 +59,22 @@ Aufgabe: `{id, paperless_doc_id, description, due_date, priority, status, source
 upload_id, needs_review, explanation}`. `priority`: `niedrig`, `mittel`, `hoch`. `source`: `manuell`, `ki` (aus einer
 erkannten Frist). `needs_review`: „bitte prüfen“, der Grund oder Rechenweg steht in `explanation`.
 
+## Kalender (W02)
+
+| Methode | Pfad | Beschreibung |
+|---|---|---|
+| GET | `/calendar/events` | Termine nach Tag und Uhrzeit, Filter `from`, `to` (Datum). Aufgaben kommen aus `/tasks` |
+| POST | `/calendar/events` | `{title, day, start?, end?, place?, note?, paperless_doc_id?}`, Uhrzeiten als `HH:MM` |
+| PATCH | `/calendar/events/{id}` | dieselben Felder, dazu `confirmed: true` („Stimmt so“) |
+| DELETE | `/calendar/events/{id}` | 204. Von der KI Erkanntes kommt nicht wieder |
+| GET | `/calendar/export.ics` | Offene Aufgaben mit Datum und alle Termine als Datei |
+| GET | `/calendar/feed` | `{path}`: Abo-Link ohne Rechnername |
+| POST | `/calendar/feed/renew` | Neuer Abo-Link, der alte liefert danach 404 |
+| GET | `/calendar/feed/{schlüssel}.ics` | Für Kalender-Programme, geschützt nur durch den Schlüssel |
+
+Termin: `{id, title, day, start, end, place, note, source, paperless_doc_id, upload_id, needs_review, explanation,
+created_at}`. Ohne `start` ist er ganztägig.
+
 ## Suche (Meilenstein 2)
 
 | Methode | Pfad | Beschreibung |

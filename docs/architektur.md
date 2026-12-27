@@ -101,16 +101,17 @@ Einen Weg zurück gibt es nicht, dafür ist die Sicherung da. Sicherungen lösch
 
 | Ordner | Inhalt |
 |---|---|
-| `app/` | `App.tsx` (Adressen), `Layout.tsx` (Reiter), `Header.tsx` (Hochladen, Einstellungen), `SettingsPage.tsx`, `CalendarPage.tsx`, `NotFoundPage.tsx`, `health.ts` |
+| `app/` | `App.tsx` (Adressen), `Layout.tsx` (Reiter), `Header.tsx` (Hochladen, Einstellungen), `SettingsPage.tsx`, `NotFoundPage.tsx`, `health.ts` |
 | `features/<thema>/` | Je Thema ein Ordner: Seite, `api.ts` (Aufrufe), `types.ts`, `queries.ts` (TanStack Query), `components/`, eigene Logik |
 | `components/ui/` | Bausteine aus shadcn (klein geschrieben: `button.tsx`, `select.tsx` …) und daraus Zusammengesetztes (`DatePicker.tsx`, `TypeSelect.tsx`, `Dropdown.tsx`, `states.tsx`, `basics.tsx`) |
 | `hooks/` | `useDebouncedValue.ts` |
 | `lib/` | `apiClient.ts` (einzige Stelle mit `fetch`), Formate, `cn.ts`, gemeinsamer Schlüssel der Kennzahlen |
 
-Themen: `dashboard`, `uploads`, `documents`, `review`, `tasks`, `chat`, `persons`, `records`. Importiert wird über `@/` (= `src/`), im selben
+Themen: `dashboard`, `uploads`, `documents`, `review`, `tasks`, `chat`, `persons`, `records`, `calendar`. Importiert wird über `@/` (= `src/`), im selben
 Ordner über `./`. Erlaubt ist `app` → `features` → `components`, `hooks` → `lib`. Zwischen den Themen:
 `dashboard` → `uploads`, `tasks`; `review` → `uploads`, `documents`, `tasks`, `records`, `persons`;
-`uploads` → `documents`; `documents` → `tasks`, `records`, `persons`; `records` → `persons`.
+`uploads` → `documents`; `documents` → `tasks`, `records`, `persons`; `records` → `persons`;
+`calendar` → `tasks`.
 oxlint sperrt alles andere (`frontend/.oxlintrc.json`).
 
 Entscheidungen aus „Prüfen“ speichert das Backend sofort. Der Reiter zählt die Einträge aus `GET /api/review`.
@@ -165,6 +166,8 @@ keine CORS-Freigaben.
   dem Dokumentdatum (Bekanntgabe +3 Tage, ab 2025 +4, Wochenende → Montag). **Feiertage fehlen.** Regeln mit anderem
   Bezug („vor Vertragsende“, „zum Quartalsende“) bleiben ohne Datum, statt falsch vorwärts gerechnet zu werden. Berechnete Fristen sind
   höchstens 0,7, `berechnung` erklärt den Weg.
+- **Termine** (`features/calendar/appointments.py`): eigener Aufruf an das Modell, nur wenn eine Uhrzeit im Text steht. Gleiche
+  Regeln beim Abgleich wie bei den Aufgaben. `ics.py` baut Download und Abo.
 - **Aufgaben aus Fristen** (`features/tasks/deadlines.py`): legt nach jeder Auswertung Aufgaben an und gleicht sie ab. Was ein
   Mensch bearbeitet, abgehakt oder gelöscht hat, bleibt unverändert.
 - Ergebnis in der eigenen Tabelle `extraktion`. `uploads.gewaehlter_typ` bleibt unverändert,

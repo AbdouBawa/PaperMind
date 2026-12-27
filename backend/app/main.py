@@ -15,6 +15,7 @@ from fastapi import APIRouter, FastAPI
 from app.config import Settings, get_settings
 from app.db.session import create_db_engine, create_session_factory, init_db
 from app.errors import PaperlessError
+from app.features.calendar import routes as calendar
 from app.features.chat import routes as chat
 from app.features.chat.service import ChatModel, ChatService, LmStudioChatModel
 from app.features.document_types import routes as document_types
@@ -43,6 +44,7 @@ from app.features.uploads.status import refresh_upload
 from app.paperless.client import PaperlessClient
 from app.paperless.stores import PaperlessNames
 from app.paperless.type_registry import DocumentTypeRegistry
+from app.web.access_log import hide_secrets_in_access_log
 from app.web.error_handlers import register_error_handlers
 
 logger = logging.getLogger("papermind")
@@ -54,6 +56,7 @@ FEATURES = (
     uploads,
     documents,
     tasks,
+    calendar,
     search,
     chat,
     models,
@@ -76,6 +79,8 @@ def create_app(
     settings = settings or get_settings()
     # BGE-M3 wird erst bei der ersten Suche geladen, nicht beim Start
     embedder = embedder or BgeM3Embedder()
+
+    hide_secrets_in_access_log()
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:

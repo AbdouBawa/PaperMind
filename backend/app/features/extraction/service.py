@@ -18,9 +18,10 @@ from app.db.repositories.chunks import ChunkRepository
 from app.db.repositories.extractions import ExtractionRepository
 from app.db.repositories.uploads import UploadRepository
 from app.errors import AppError
+from app.features.calendar.appointments import AppointmentEvents, FoundAppointment
 from app.features.extraction.fields import FIELD_KINDS
 from app.features.extraction.model import JsonModel
-from app.features.extraction.result import DEFAULT_MAX_CHARS, ExtractionResult, extract
+from app.features.extraction.result import DEFAULT_MAX_CHARS, ExtractedAppointment, ExtractionResult, extract
 from app.features.extraction.text import pages_from_chunks
 from app.features.records.service import SAFE_CONFIDENCE, Finding, RecordService
 from app.features.tasks.deadlines import DeadlineTasks, FoundDeadline
@@ -61,6 +62,20 @@ def found_deadlines(deadlines: list[dict[str, Any]]) -> list[FoundDeadline]:
             certain=float(item.get("konfidenz") or 0) >= SAFE_CONFIDENCE,
         )
         for item in deadlines
+    ]
+
+
+def found_appointments(appointments: list[ExtractedAppointment]) -> list[FoundAppointment]:
+    return [
+        FoundAppointment(
+            title=item.titel,
+            day=date.fromisoformat(item.tag),
+            start=item.beginn,
+            end=item.ende,
+            place=item.ort,
+            certain=item.konfidenz >= SAFE_CONFIDENCE,
+        )
+        for item in appointments
     ]
 
 
@@ -185,6 +200,8 @@ class ExtractionService:
             RecordService(session).apply(upload, result.doc_type, findings(fields), write=self._auto_write)
             deadlines = [asdict(deadline) for deadline in result.deadlines]
             DeadlineTasks(session).apply(upload, found_deadlines(deadlines), date.today())
+            if result.appointments is not None:
+                AppointmentEvents(session).apply(upload, found_appointments(result.appointments), date.today())
             rejected = self._import_rejected(session, upload_id)
             if rejected:
                 # Genau währenddessen abgelehnt: Das Aufräumen lief, bevor hier etwas stand

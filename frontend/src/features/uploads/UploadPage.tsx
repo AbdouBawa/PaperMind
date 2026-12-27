@@ -85,6 +85,7 @@ export function UploadPage() {
     if (changes.extractStatus === "fertig" && item.extractStatus !== "fertig") {
       void queryClient.invalidateQueries({ queryKey: ["review"] });
       void queryClient.invalidateQueries({ queryKey: ["tasks"] });
+      void queryClient.invalidateQueries({ queryKey: ["calendar-events"] });
     }
     if (imported) {
       // Dokumentliste, Kennzahlen und „Zuletzt hochgeladen“ sind jetzt veraltet

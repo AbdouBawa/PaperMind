@@ -124,3 +124,30 @@ FIELDS_SYSTEM = (
 
 
 FIELDS_USER = "Dokumenttyp: {doc_type}\n\nText:\n{text}"
+
+
+def appointments_schema() -> dict[str, Any]:
+    item = {
+        "type": "object",
+        "properties": {
+            "titel": {"type": "string", "description": "kurz, z. B. 'Zahnarzt: Vorsorge'"},
+            "datum": {"type": "string", "description": "wie im Text"},
+            "beginn": {**NULLABLE, "description": "Uhrzeit wie im Text"},
+            "ende": {**NULLABLE, "description": "Uhrzeit wie im Text"},
+            "ort": NULLABLE,
+        },
+        "required": ["titel", "datum", "beginn", "ende", "ort"],
+    }
+    return {"type": "object", "properties": {"termine": {"type": "array", "items": item}}, "required": ["termine"]}
+
+
+# Eigener Aufruf: Zusammen mit den Feldern abgefragt, verlor das Modell Fristen (docs/messungen.md, Abschnitt 9)
+APPOINTMENTS_SYSTEM = (
+    "Du suchst in deutschen Schreiben künftige Termine, zu denen der Empfänger kommen oder da sein soll, z. B. "
+    "Arzttermin, Vorladung, Prüfung, Elternabend, Ausflug, Ablesung. Nenne jeden einzeln, höchstens 5, Datum und "
+    "Uhrzeit wie im Text. Keine Öffnungszeiten, keine vergangenen Ereignisse, keine Fristen wie 'zahlen bis'. "
+    "Gibt es keinen Termin, gib eine leere Liste zurück."
+)
+
+
+APPOINTMENTS_USER = "Text:\n{text}"

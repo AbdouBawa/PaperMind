@@ -7,16 +7,14 @@ Aufgabe: Den kann ein Mensch geändert haben. Was ein Mensch bearbeitet, abgehak
 import json
 from dataclasses import asdict, dataclass
 from datetime import date
-from difflib import SequenceMatcher
 
 from sqlalchemy.orm import Session
 
 from app.db.models import Task, TaskSource, Upload
 from app.db.repositories.tasks import TaskRepository
+from app.features.tasks.recognize import alike, pair_up
 
 MAX_DESCRIPTION = 500
-# Ab hier gilt eine Frist als dieselbe. Gleiches Datum oder gleiche Regel allein reicht, gleicher Text allein auch
-SAME_DEADLINE = 0.6
 
 
 @dataclass(frozen=True)
@@ -49,7 +47,7 @@ class DeadlineTasks:
     def apply(self, upload: Upload, found: list[FoundDeadline], today: date) -> None:
         """Legt Aufgaben an, frischt unberührte auf und entfernt unberührte, die es nicht mehr gibt."""
         existing = self._tasks.from_ai(upload.id)
-        pairs = _match(existing, found)
+        pairs = pair_up(existing, found, _similarity)
         for index, deadline in enumerate(found):
             task = pairs.get(index)
             if task is None:
@@ -72,21 +70,9 @@ class DeadlineTasks:
         self._tasks.link_document(upload.id)
 
 
-def _match(tasks: list[Task], found: list[FoundDeadline]) -> dict[int, Task]:
-    """Ordnet jeder erkannten Frist höchstens eine vorhandene Aufgabe zu, die ähnlichsten zuerst."""
-    scores = [(_similarity(task, item), index, task) for index, item in enumerate(found) for task in tasks]
-    pairs: dict[int, Task] = {}
-    used: set[int] = set()
-    for score, index, task in sorted(scores, key=lambda entry: (-entry[0], entry[1], entry[2].id)):
-        if score >= SAME_DEADLINE and index not in pairs and id(task) not in used:
-            pairs[index] = task
-            used.add(id(task))
-    return pairs
-
-
 def _similarity(task: Task, found: FoundDeadline) -> float:
     before = json.loads(task.ai_original or "{}")
-    text = SequenceMatcher(None, str(before.get("description", "")).lower(), found.description.lower()).ratio()
+    text = alike(before.get("description"), found.description)
     same_date = found.due_date is not None and before.get("due_date") == found.due_date.isoformat()
     same_rule = bool(found.rule) and before.get("rule") == found.rule
     return text + (1.0 if same_date or same_rule else 0.0)

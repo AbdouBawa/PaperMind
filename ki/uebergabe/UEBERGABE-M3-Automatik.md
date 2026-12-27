@@ -21,8 +21,8 @@ Wird vom Skill `m3-weiterbauen` gelesen und nach jedem Schritt aktualisiert. Abl
 | 0 | Alembic | fertig | `f8b5efa` |
 | 1 | F14 Personen | fertig | `1c6478a` |
 | 2 | F06 Angaben speichern | fertig | `5799942` |
-| 3 | F07 Aufgaben aus Fristen | fertig | siehe Commit „F07“ |
-| 4 | W02 Kalender | in Arbeit | |
+| 3 | F07 Aufgaben aus Fristen | fertig | `e82a6c8` |
+| 4 | W02 Kalender | fertig | dieser Commit |
 | 5 | F01 Scan-Ordner | in Arbeit (Agent, Zweig `m3-f01`) | |
 | 6 | F04 Stapel trennen | offen | |
 | 7 | F02 Kisten | offen | |
@@ -56,6 +56,8 @@ Neue Themen stehen in `.oxlintrc.json` und `pyproject.toml` (nur ergänzt): Back
   Detailseite → Person. Je 1280 und 375 px.
 - F06: Prüfen (neu aufgebaut, speichert sofort) und Detailseite → Angaben mit Verlauf und „Zurücknehmen“.
 - F07: Übersicht und Detailseite → Aufgaben: „Bitte prüfen“ mit Rechenweg, „Stimmt so“, Stift öffnet den Dialog.
+- W02: Kalender als Monat, Woche, Liste, Eintrag anklicken, „Neuer Termin“, „Exportieren“. Datei einmal in Apple Kalender
+  einlesen.
 
 ## Vom Nutzer einzutragen oder einzuschalten
 
@@ -73,3 +75,4 @@ Neue Themen stehen in `.oxlintrc.json` und `pyproject.toml` (nur ergänzt): Back
 ## Messwerte
 
 - F06: 1 von 51 „sicheren“ Angaben falsch, Typ bei 16 von 17 richtig (`docs/messungen.md`, Abschnitt 8).
+- W02: 9 von 9 Terminen erkannt, keine erfundenen, Fristen unverändert 9 von 9 (Abschnitt 9).

@@ -25,7 +25,7 @@ export function useUploads(limit = 5) {
         ? 2500
         : false,
   });
-  // Wird unterwegs eine Auswertung fertig, sind Aufgaben, Prüfliste und Kennzahlen veraltet
+  // Wird unterwegs eine Auswertung fertig, sind Aufgaben, Termine, Prüfliste und Kennzahlen veraltet
   const done = uploads.data
     ?.filter((upload) => upload.extract_status === "fertig")
     .map((upload) => upload.id)
@@ -33,7 +33,8 @@ export function useUploads(limit = 5) {
   const before = useRef(done);
   useEffect(() => {
     if (before.current !== undefined && before.current !== done) {
-      for (const key of ["tasks", "review", "stats"]) void client.invalidateQueries({ queryKey: [key] });
+      for (const key of ["tasks", "calendar-events", "review", "stats"])
+        void client.invalidateQueries({ queryKey: [key] });
     }
     before.current = done;
   }, [client, done]);

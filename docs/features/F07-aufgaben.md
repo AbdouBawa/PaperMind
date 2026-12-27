@@ -1,7 +1,7 @@
 # F07 Aufgaben aus Fristen
 
 Freigabe: ja (Nutzer im Chat, 2026-12-27, samt Annahmen)
-Stand: fertig (2026-12-27), bis auf den Kalender (W02) und die Ansicht am Handy
+Stand: fertig (2026-12-27), Ansicht am Handy offen
 Deckt ab: F07, F09
 
 ## Ziel
@@ -20,8 +20,7 @@ Jede erkannte Frist wird sofort eine Aufgabe. Unsichere sind mit „bitte prüfe
 
 ## Fertig, wenn
 
-- [ ] Eine erkannte Frist steht ohne Klick als Aufgabe in Übersicht und Kalender. Übersicht fertig, der Kalender kommt
-      mit [W02](W02-kalender.md).
+- [x] Eine erkannte Frist steht ohne Klick als Aufgabe in Übersicht und Kalender.
 - [x] Berechnete Fristen („innerhalb eines Monats“), Daten in der Vergangenheit und Fristen ohne Datum sind markiert.
 - [x] Bearbeiten oder „Stimmt so“ entfernt die Markierung.
 - [x] Eine neue Auswertung desselben Dokuments erzeugt keine doppelten Aufgaben und ändert nichts, was ein Mensch

@@ -107,6 +107,43 @@ class Task(Base):
     deleted_at: Mapped[datetime | None] = mapped_column("geloescht_am", UtcDateTime)
 
 
+class CalendarEvent(Base):
+    """Ein Termin: von Hand angelegt oder aus einem Brief gelesen (W02). Aufgaben stehen in ``tasks``.
+
+    ``start``/``end`` sind Uhrzeiten als „HH:MM“ in Ortszeit. Ohne Beginn ist der Termin ganztägig.
+    """
+
+    __tablename__ = "termine"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    title: Mapped[str] = mapped_column("titel", Text)
+    day: Mapped[date] = mapped_column("tag", Date, index=True)
+    start: Mapped[str | None] = mapped_column("beginn", String(5))
+    end: Mapped[str | None] = mapped_column("ende", String(5))
+    place: Mapped[str | None] = mapped_column("ort", Text)
+    note: Mapped[str | None] = mapped_column("notiz", Text)
+    source: Mapped[str] = mapped_column("quelle", String(10), default=TaskSource.MANUAL.value)
+    created_at: Mapped[datetime] = mapped_column("erstellt_am", UtcDateTime, default=utc_now)
+    paperless_doc_id: Mapped[int | None] = mapped_column(Integer)
+    # Wie bei ``Task``: nur für Termine, die die KI gelesen hat
+    upload_id: Mapped[int | None] = mapped_column(Integer, index=True)
+    needs_review: Mapped[bool] = mapped_column("bitte_pruefen", Boolean, default=False)
+    explanation: Mapped[str | None] = mapped_column("grund", Text)
+    ai_original: Mapped[str | None] = mapped_column("ki_original", Text)
+    touched: Mapped[bool] = mapped_column("bearbeitet", Boolean, default=False)
+    deleted_at: Mapped[datetime | None] = mapped_column("geloescht_am", UtcDateTime)
+
+
+class CalendarFeed(Base):
+    """Schlüssel im Abo-Link. Es gibt höchstens eine Zeile, ein neuer Link ersetzt sie."""
+
+    __tablename__ = "kalender_abo"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    key: Mapped[str] = mapped_column("schluessel", String(64))
+    created_at: Mapped[datetime] = mapped_column("erstellt_am", UtcDateTime, default=utc_now)
+
+
 class ChangeLogEntry(Base):
     """Platzhalter für „Rückgängig“ in einem späteren Meilenstein.
 

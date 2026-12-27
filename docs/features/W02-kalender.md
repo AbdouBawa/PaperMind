@@ -1,7 +1,7 @@
 # W02 Kalender
 
 Freigabe: ja (Nutzer im Chat, 2026-12-27, samt Annahmen)
-Stand: geplant
+Stand: fertig (2026-12-27), Ansicht im Browser und Import in echte Kalender offen
 
 ## Ziel
 
@@ -23,15 +23,16 @@ Alle Fristen, Termine und Aufgaben auf einer Seite, und auf Wunsch im eigenen Ka
 
 ## Fertig, wenn
 
-- [ ] Monat und Woche, deutsch, Woche beginnt am Montag, Kalenderwochen sichtbar.
-- [ ] **Jeder** Eintrag lässt sich bearbeiten und nach einer Rückfrage löschen, auch von der KI erkannte.
-- [ ] Eine Aufgabe ist in Übersicht und Kalender dieselbe: Ändern an einer Stelle ändert beide.
-- [ ] Von der KI Gelöschtes kommt bei einer neuen Auswertung nicht wieder.
-- [ ] Die `.ics`-Datei lässt sich in Apple Kalender und Google Kalender importieren.
-- [ ] „Neuen Link erstellen“ macht den alten Abo-Link ungültig.
-- [ ] Beim Blättern bleibt der Kalender stehen, bei einem Ladefehler gibt es „Erneut versuchen“
+- [x] Monat und Woche, deutsch, Woche beginnt am Montag, Kalenderwochen sichtbar.
+- [x] **Jeder** Eintrag lässt sich bearbeiten und nach einer Rückfrage löschen, auch von der KI erkannte.
+- [x] Eine Aufgabe ist in Übersicht und Kalender dieselbe: Ändern an einer Stelle ändert beide.
+- [x] Von der KI Gelöschtes kommt bei einer neuen Auswertung nicht wieder.
+- [ ] Die `.ics`-Datei lässt sich in Apple Kalender und Google Kalender importieren. Aufbau und Zeitzone sind im Test
+      geprüft, der Import selbst nicht, weil er den Kalender des Nutzers ändern würde.
+- [x] „Neuen Link erstellen“ macht den alten Abo-Link ungültig.
+- [x] Beim Blättern bleibt der Kalender stehen, bei einem Ladefehler gibt es „Erneut versuchen“
       (beides war in der Lernplattform zuerst ein Fehler).
-- [ ] Auf 375 px Breite benutzbar.
+- [ ] Auf 375 px Breite benutzbar. Gebaut (am Handy beginnt die Seite mit der Liste), im Browser noch nicht angesehen.
 
 ## Annahmen
 
