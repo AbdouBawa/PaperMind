@@ -7,6 +7,7 @@
  * 0,7 von der KI formuliert oder berechnet, 0,5 nicht belegt, 0 leer.
  */
 
+import type { DocumentPerson } from "@/features/persons/types";
 import type { ReviewItem } from "./types";
 
 export interface ReviewField {
@@ -40,6 +41,7 @@ export interface ReviewDocument {
   paperlessDocId: number | null;
   felder: ReviewField[];
   fristen: ReviewDeadline[];
+  person: DocumentPerson | null;
   /** Langer Text wurde für das Modell gekürzt */
   gekuerzt?: boolean;
   modell?: string | null;
@@ -78,10 +80,12 @@ export const OPEN: Decision = { art: "offen" };
 /** Entscheidungen je Dokument und Feld */
 export type Decisions = Partial<Record<string, Partial<Record<string, Decision>>>>;
 
-/** Dokumente, bei denen noch mindestens ein Feld offen ist. */
+/** Dokumente, bei denen noch mindestens ein Feld oder die Person offen ist. */
 export function countPending(queue: ReviewDocument[], decisions: Decisions): number {
-  return queue.filter((document) =>
-    document.felder.some((field) => (decisions[document.id]?.[field.key] ?? OPEN).art === "offen"),
+  return queue.filter(
+    (document) =>
+      document.person?.needs_review === true ||
+      document.felder.some((field) => (decisions[document.id]?.[field.key] ?? OPEN).art === "offen"),
   ).length;
 }
 
@@ -105,6 +109,7 @@ export function toReviewDocument(item: ReviewItem): ReviewDocument {
       regel: deadline.regel,
       berechnung: deadline.berechnung,
     })),
+    person: item.person,
     gekuerzt: item.truncated,
     modell: item.model,
   };

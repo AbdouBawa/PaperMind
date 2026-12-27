@@ -11,14 +11,17 @@ from typing import Annotated, Any, cast
 
 from fastapi import APIRouter, Depends, Query, Request
 from fastapi.responses import StreamingResponse
+from sqlalchemy.orm import Session
 
+from app.db.repositories.persons import PersonRepository
+from app.db.repositories.uploads import UploadRepository
 from app.document_types import DOCUMENT_TYPES
 from app.errors import NotFoundError, ValidationError
 from app.features.documents.lookups import CorrespondentLookup
 from app.features.documents.schemas import DocumentOut, DocumentPage, DocumentSort, DocumentUpdate
 from app.paperless.client import PaperlessClient
 from app.paperless.type_registry import DocumentTypeRegistry
-from app.web.deps import get_paperless, get_type_registry
+from app.web.deps import get_paperless, get_session, get_type_registry
 
 router = APIRouter(tags=["Dokumente"])
 
@@ -29,6 +32,21 @@ def get_correspondent_lookup(request: Request) -> CorrespondentLookup:
 
 # Nur diese Felder werden für die Liste aus Paperless geholt (kein Volltext)
 LIST_FIELDS = "id,title,document_type,correspondent,created,added,mime_type,page_count,original_file_name"
+
+
+def _own_data(session: Session, documents: list[DocumentOut]) -> list[DocumentOut]:
+    """Ergänzt, was nur PaperMind weiß: den Eintrag im Eingang und die Person."""
+    uploads = UploadRepository(session).by_paperless_ids([document.id for document in documents])
+    persons = PersonRepository(session)
+    links = persons.links([upload.id for upload in uploads.values()])
+    names = {person.id: person.name for person in persons.list_all()}
+    for document in documents:
+        upload = uploads.get(document.id)
+        if upload is not None:
+            document.upload_id = upload.id
+            link = links.get(upload.id)
+            document.person = names.get(link.person_id or 0) if link else None
+    return documents
 
 
 async def _to_out(raw: dict[str, Any], registry: DocumentTypeRegistry, correspondents: dict[int, str]) -> DocumentOut:
@@ -51,6 +69,7 @@ async def list_documents(
     paperless: Annotated[PaperlessClient, Depends(get_paperless)],
     registry: Annotated[DocumentTypeRegistry, Depends(get_type_registry)],
     lookup: Annotated[CorrespondentLookup, Depends(get_correspondent_lookup)],
+    session: Annotated[Session, Depends(get_session)],
     q: Annotated[str | None, Query(description="Suche in Titel und Inhalt")] = None,
     type_name: Annotated[str | None, Query(alias="type", description="Name eines Dokumenttyps")] = None,
     date_from: Annotated[date | None, Query(description="Dokumentdatum ab (einschließlich)")] = None,
@@ -90,7 +109,7 @@ async def list_documents(
         count=data.get("count", 0),
         page=page,
         page_size=page_size,
-        results=[await _to_out(row, registry, names) for row in rows],
+        results=_own_data(session, [await _to_out(row, registry, names) for row in rows]),
     )
 
 
@@ -100,10 +119,11 @@ async def get_document(
     paperless: Annotated[PaperlessClient, Depends(get_paperless)],
     registry: Annotated[DocumentTypeRegistry, Depends(get_type_registry)],
     lookup: Annotated[CorrespondentLookup, Depends(get_correspondent_lookup)],
+    session: Annotated[Session, Depends(get_session)],
 ) -> DocumentOut:
     raw = await _load(paperless, document_id)
     names = await lookup.names_for({raw["correspondent"]} if raw.get("correspondent") else set())
-    return await _to_out(raw, registry, names)
+    return _own_data(session, [await _to_out(raw, registry, names)])[0]
 
 
 @router.patch("/documents/{document_id}")
@@ -113,6 +133,7 @@ async def update_document(
     paperless: Annotated[PaperlessClient, Depends(get_paperless)],
     registry: Annotated[DocumentTypeRegistry, Depends(get_type_registry)],
     lookup: Annotated[CorrespondentLookup, Depends(get_correspondent_lookup)],
+    session: Annotated[Session, Depends(get_session)],
 ) -> DocumentOut:
     """Ändert Titel und/oder Typ und schreibt die Änderung nach Paperless zurück."""
     changes: dict[str, Any] = {}
@@ -135,7 +156,7 @@ async def update_document(
     except NotFoundError:
         raise NotFoundError(f"Dokument {document_id} gibt es nicht.") from None
     names = await lookup.names_for({raw["correspondent"]} if raw.get("correspondent") else set())
-    return await _to_out(raw, registry, names)
+    return _own_data(session, [await _to_out(raw, registry, names)])[0]
 
 
 @router.get("/documents/{document_id}/file")

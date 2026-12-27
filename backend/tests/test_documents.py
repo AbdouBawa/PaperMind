@@ -54,6 +54,8 @@ def test_liste_ist_schlank_und_loest_namen_auf(client, paperless_mock):
         "mime_type": "application/pdf",
         "page_count": 2,
         "original_file_name": "strom.pdf",
+        "upload_id": None,
+        "person": None,
     }
     assert body["results"][1]["document_type"] is None
     assert body["results"][1]["correspondent"] is None

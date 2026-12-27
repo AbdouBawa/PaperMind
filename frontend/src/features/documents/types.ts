@@ -21,6 +21,9 @@ export interface DocumentItem {
   mime_type: string | null;
   page_count: number | null;
   original_file_name: string | null;
+  /** Eintrag im Eingang. `null`: PaperMind hat das Dokument nie gelesen */
+  upload_id: number | null;
+  person: string | null;
 }
 
 export interface DocumentPage {

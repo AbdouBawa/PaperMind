@@ -27,5 +27,8 @@ it("übernimmt die Suche in die Adresse, springt auf Seite 1 und behält andere 
   expect(address).toHaveTextContent("?typ=Rechnung&seite=3");
   await userEvent.type(screen.getByRole("searchbox"), "wohn");
   await waitFor(() => expect(address).toHaveTextContent("?typ=Rechnung&q=wohn"));
-  expect(vi.mocked(getDocuments).mock.lastCall?.[0]).toMatchObject({ q: "wohn", type: "Rechnung", page: 1 });
+  // Der Abruf folgt erst nach dem Zeichnen mit der neuen Adresse
+  await waitFor(() =>
+    expect(vi.mocked(getDocuments).mock.lastCall?.[0]).toMatchObject({ q: "wohn", type: "Rechnung", page: 1 }),
+  );
 });

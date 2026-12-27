@@ -5,7 +5,7 @@ from typing import Any
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.db.models import Extraction, ExtractionStatus
+from app.db.models import DocumentPerson, Extraction, ExtractionStatus
 
 
 class ExtractionRepository:
@@ -43,6 +43,14 @@ class ExtractionRepository:
             .limit(limit)
         )
         return list(self._session.scalars(query))
+
+    def done_without_person(self) -> list[Extraction]:
+        """Fertige Auswertungen von vor F14: Ihnen fehlt die Zuordnung zu einer Person."""
+        query = select(Extraction).where(
+            Extraction.status == ExtractionStatus.DONE.value,
+            Extraction.upload_id.not_in(select(DocumentPerson.upload_id)),
+        )
+        return list(self._session.scalars(query.order_by(Extraction.upload_id)))
 
     def set(self, upload_id: int, status: ExtractionStatus, **fields: Any) -> Extraction:
         row = self.get(upload_id) or Extraction(upload_id=upload_id)

@@ -1,15 +1,22 @@
 import { PageHeader, SectionTitle } from "@/components/ui/basics";
 import { ModelPicker } from "@/features/chat/components/ModelPicker";
+import { PersonList } from "@/features/persons/components/PersonList";
 
-/** Einstellungen. Personen, Kisten und Scan-Ordner kommen mit ihren Funktionen dazu (docs/features/). */
+/** Einstellungen. Kisten und Scan-Ordner kommen mit ihren Funktionen dazu (docs/features/). */
 export function SettingsPage() {
   return (
     <>
       <PageHeader title="Einstellungen" />
-      <section aria-label="Sprachmodell">
-        <SectionTitle>Sprachmodell</SectionTitle>
-        <ModelPicker />
-      </section>
+      <div className="max-w-3xl space-y-12">
+        <section aria-label="Personen">
+          <SectionTitle>Personen</SectionTitle>
+          <PersonList />
+        </section>
+        <section aria-label="Sprachmodell">
+          <SectionTitle>Sprachmodell</SectionTitle>
+          <ModelPicker />
+        </section>
+      </div>
     </>
   );
 }

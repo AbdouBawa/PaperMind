@@ -25,6 +25,7 @@ function reviewItem(id: number): ReviewItem {
     titel: `Brief ${id}`,
     felder: [{ key: "betreff", label: "Betreff", wert: "Miete", konfidenz: 0.5, quelle: null }],
     fristen: [],
+    person: null,
     truncated: false,
     model: null,
   };

@@ -18,8 +18,8 @@ Wird vom Skill `m3-weiterbauen` gelesen und nach jedem Schritt aktualisiert. Abl
 
 | Nr. | Was | Stand | Commit |
 |---|---|---|---|
-| 0 | Alembic | fertig | (dieser Commit) |
-| 1 | F14 Personen | offen | |
+| 0 | Alembic | fertig | `f8b5efa` |
+| 1 | F14 Personen | fertig | „Funktion: Personen“ |
 | 2 | F06 Angaben speichern | offen | |
 | 3 | F07 Aufgaben aus Fristen | offen | |
 | 4 | W02 Kalender | offen | |
@@ -32,7 +32,9 @@ Wird vom Skill `m3-weiterbauen` gelesen und nach jedem Schritt aktualisiert. Abl
 
 ## Plan der laufenden Funktion
 
-Nr. 0: `db/migrate.py` beim Start, erste Migration mit `if_not_exists`, Sicherung davor, Test Modelle gegen Migrationen.
+Nr. 1 F14: Empfänger aus der Auswertung → `persons/names.py` (feste Regeln) → vorhandene Person, neue Person oder
+Rückfrage in `dokument_person`. Rückfrage unter „Prüfen“, Verwalten unter „Einstellungen“, Person an der Detailseite.
+Altbestand wird beim Start nachgetragen. Fehlerfälle: Firma, Paar, nur Initiale, unsicher gelesen → immer Rückfrage.
 
 ## Laufender Betrieb (für das Ende)
 
@@ -48,6 +50,8 @@ Neue Themen stehen in `.oxlintrc.json` und `pyproject.toml` (nur ergänzt): Back
 
 - U01: Übersicht (Kennzahlen stehen unten), Kopf mit „Hochladen“ und Zahnrad, Kalender in Grün. Dokumente, Detailseite und
   Modellwahl sind noch nicht mit echten Daten geprüft.
+- F14: Einstellungen → Personen (umbenennen, zusammenführen, löschen im Dialog), Prüfen → „Wem gehört das Dokument?“,
+  Detailseite → Person. Je 1280 und 375 px.
 
 ## Vom Nutzer einzutragen oder einzuschalten
 

@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { ErrorState } from "@/components/ui/states";
 import { documentDownloadUrl, documentFileUrl } from "@/features/documents/api";
 import { useDocumentTypes, useUpdateDocument } from "@/features/documents/queries";
+import { DocumentPersonField } from "@/features/persons/components/DocumentPersonField";
 import type { DocumentItem } from "@/features/documents/types";
 import { formatDate, formatDateTime } from "@/lib/format";
 import { DocumentTasks } from "./DocumentTasks";
@@ -64,6 +65,13 @@ export function DocumentView({ document }: { document: DocumentItem }) {
               />
             </MetaRow>
             <MetaRow label="Absender">{document.correspondent ?? <Missing />}</MetaRow>
+            <MetaRow label="Person">
+              {document.upload_id === null ? (
+                <span className="text-faint">ohne Angabe</span>
+              ) : (
+                <DocumentPersonField uploadId={document.upload_id} />
+              )}
+            </MetaRow>
             <MetaRow label="Datum">
               <span className="num">{formatDate(document.created)}</span>
             </MetaRow>

@@ -5,6 +5,7 @@ import json
 from pydantic import BaseModel
 
 from app.db.models import Extraction, ExtractionStatus, Upload
+from app.features.persons.schemas import DocumentPersonOut
 
 
 class ExtractedFieldOut(BaseModel):
@@ -80,11 +81,13 @@ class ReviewItemOut(BaseModel):
     titel: str
     felder: list[ExtractedFieldOut]
     fristen: list[ExtractedDeadlineOut]
+    # ``None`` nur, wenn die Zuordnung noch fehlt
+    person: DocumentPersonOut | None
     truncated: bool
     model: str | None
 
 
-def review_item(upload: Upload, row: Extraction) -> ReviewItemOut:
+def review_item(upload: Upload, row: Extraction, person: DocumentPersonOut | None) -> ReviewItemOut:
     out = extraction_out(upload, row)
     # Typ als Feld: „sicher“, wenn er zur Wahl beim Upload passt, sonst „unsicher“ (die Wahl wird angezeigt)
     type_field = ExtractedFieldOut(
@@ -105,6 +108,7 @@ def review_item(upload: Upload, row: Extraction) -> ReviewItemOut:
         titel=title,
         felder=[type_field, *out.fields],
         fristen=out.deadlines,
+        person=person,
         truncated=out.truncated,
         model=out.model,
     )

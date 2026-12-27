@@ -26,6 +26,7 @@ from app.features.health import routes as health
 from app.features.llm import routes as models
 from app.features.llm.model_choice import LmStudioModels, ModelManager
 from app.features.llm.model_idle import ModelIdleWatcher
+from app.features.persons import routes as persons
 from app.features.reading.reader import LmStudioReader, Reader
 from app.features.reading.reading_queue import ReadingQueue
 from app.features.search import routes as search
@@ -81,6 +82,7 @@ def create_app(
             extraction_model or LmStudioJsonModel(settings.lmstudio_url, settings.extraction_model),
             settings.extraction_max_chars,
         )
+        app.state.extraction_service.assign_missing_persons()
         # Lesen nach dem Upload: ein Hintergrund-Thread, Unfertiges vom letzten Lauf wird neu eingereiht
         app.state.reading_queue = None
         if settings.read_after_upload:
@@ -141,6 +143,7 @@ def create_app(
     api.include_router(chat.router)
     api.include_router(models.router)
     api.include_router(extraction.router)
+    api.include_router(persons.router)
     api.include_router(stats.router)
     app.include_router(api)
     return app

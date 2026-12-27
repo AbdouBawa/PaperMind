@@ -1,5 +1,7 @@
 /** Datentypen der Backend-API für die Prüfansicht (siehe docs/api.md). */
 
+import type { DocumentPerson } from "@/features/persons/types";
+
 /** Ein von der KI ausgewertetes Dokument für die Prüfansicht (GET /api/review). */
 export interface ReviewItem {
   upload_id: number;
@@ -19,6 +21,8 @@ export interface ReviewItem {
     konfidenz: number;
     berechnung: string | null;
   }[];
+  /** Wem das Dokument gehört. `null` nur, wenn die Zuordnung noch fehlt */
+  person: DocumentPerson | null;
   truncated: boolean;
   model: string | null;
 }

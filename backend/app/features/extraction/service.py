@@ -5,6 +5,7 @@ from __future__ import annotations
 import copy
 import json
 import time
+from typing import Any
 
 from sqlalchemy.orm import Session, sessionmaker
 
@@ -14,8 +15,9 @@ from app.db.repositories.extractions import ExtractionRepository
 from app.db.repositories.uploads import UploadRepository
 from app.errors import AppError
 from app.features.extraction.model import JsonModel
-from app.features.extraction.result import DEFAULT_MAX_CHARS, extract
+from app.features.extraction.result import DEFAULT_MAX_CHARS, SAFE, extract
 from app.features.extraction.text import pages_from_chunks
+from app.features.persons.service import PersonService
 
 
 class ExtractionNotReadyError(AppError):
@@ -43,6 +45,17 @@ class ExtractionService:
         """Wechselt das Modell für alle folgenden Auswertungen (gilt bis zum Neustart)."""
         self._model.model_name = name
 
+    def assign_missing_persons(self) -> int:
+        """Ordnet schon ausgewertete Dokumente ohne Zuordnung einer Person zu (einmalig nach dem Umstieg auf F14)."""
+        with self._session_factory() as session:
+            rows = ExtractionRepository(session).done_without_person()
+            for row in rows:
+                fields = json.loads(row.result_json or "{}").get("fields", [])
+                recipient: dict[str, Any] = next((f for f in fields if f.get("key") == "empfaenger"), {})
+                certain = float(recipient.get("konfidenz") or 0) >= SAFE
+                PersonService(session).assign(row.upload_id, recipient.get("wert"), certain=certain)
+            return len(rows)
+
     def run(self, upload_id: int, *, raise_errors: bool = False) -> Extraction | None:
         """Extrahiert und speichert. Fehler stehen danach in der Tabelle; mit ``raise_errors`` auch als Ausnahme."""
         with self._session_factory() as session:
@@ -62,6 +75,14 @@ class ExtractionService:
             model_name = model.model_name
             try:
                 result = extract(pages, model, self._max_chars)
+                rejected = self._import_rejected(session, upload_id)
+                if not rejected:
+                    recipient = next((f for f in result.fields if f.key == "empfaenger"), None)
+                    PersonService(session).assign(
+                        upload_id,
+                        recipient.wert if recipient else None,
+                        certain=recipient is not None and recipient.konfidenz >= SAFE,
+                    )
             except AppError as error:
                 repo.set(
                     upload_id,
@@ -83,10 +104,7 @@ class ExtractionService:
                     seconds=round(time.perf_counter() - started, 1),
                 )
                 raise
-            # Während der Auswertung kann Paperless den Import abgelehnt haben; dann wurde alles schon entfernt
-            session.expire_all()
-            upload = UploadRepository(session).get(upload_id)
-            if upload is not None and upload.status == UploadStatus.FAILED.value:
+            if rejected:
                 existing = repo.get(upload_id)
                 if existing is not None:
                     session.delete(existing)
@@ -101,3 +119,10 @@ class ExtractionService:
                 error_text=None,
                 result_json=json.dumps(result.to_json(), ensure_ascii=False),
             )
+
+    @staticmethod
+    def _import_rejected(session: Session, upload_id: int) -> bool:
+        """Während der Auswertung kann Paperless den Import abgelehnt haben; dann wurde alles schon entfernt."""
+        session.expire_all()
+        upload = UploadRepository(session).get(upload_id)
+        return upload is not None and upload.status == UploadStatus.FAILED.value

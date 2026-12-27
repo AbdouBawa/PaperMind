@@ -29,6 +29,9 @@ class DocumentOut(BaseModel):
     mime_type: str | None
     page_count: int | None
     original_file_name: str | None
+    # Eintrag im Eingang, über den Person, Angaben und Verlauf erreichbar sind. ``None``: nie von PaperMind gelesen
+    upload_id: int | None = None
+    person: str | None = None
 
 
 class DocumentPage(BaseModel):

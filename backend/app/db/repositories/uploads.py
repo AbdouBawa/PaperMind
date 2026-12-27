@@ -5,7 +5,7 @@ from datetime import datetime
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app.db.models import Extraction, ReadState, ReadStatus, Upload, UploadStatus
+from app.db.models import DocumentPerson, Extraction, ReadState, ReadStatus, Upload, UploadStatus
 from app.db.repositories.chunks import ChunkRepository
 
 
@@ -30,6 +30,17 @@ class UploadRepository:
             .order_by(Upload.id.desc())
             .limit(1)
         )
+
+    def by_paperless_ids(self, document_ids: list[int]) -> dict[int, Upload]:
+        """Wie ``find_by_paperless_id`` für mehrere Dokumente auf einmal, der neueste Upload zählt."""
+        if not document_ids:
+            return {}
+        rows = self._session.scalars(
+            select(Upload)
+            .where(Upload.paperless_doc_id.in_(document_ids), Upload.status != UploadStatus.FAILED.value)
+            .order_by(Upload.id)
+        )
+        return {row.paperless_doc_id: row for row in rows if row.paperless_doc_id is not None}
 
     def create_from_paperless(self, *, filename: str, chosen_type: str, paperless_doc_id: int) -> Upload:
         """Eintrag für ein Dokument, das schon in Paperless liegt (nicht über PaperMind hochgeladen)."""
@@ -62,6 +73,9 @@ class UploadRepository:
         extraction = self._session.get(Extraction, upload_id)
         if extraction is not None:
             self._session.delete(extraction)
+        person = self._session.get(DocumentPerson, upload_id)
+        if person is not None:
+            self._session.delete(person)
         state = self._session.get(ReadState, upload_id)
         if state is not None:
             state.status = ReadStatus.FAILED.value

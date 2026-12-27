@@ -122,6 +122,21 @@ Relative Fristen rechnet der Code ab dem Dokumentdatum (`berechnung` erklärt de
 Prüf-Eintrag (`/review`): `{upload_id, filename, paperless_doc_id, chosen_type, ai_type, type_matches, titel, felder, fristen,
 truncated, model}`; `felder` beginnt mit dem Typ (`key: "typ"`). Nach Paperless wird nichts geschrieben.
 
+## Personen (F14)
+
+| Methode | Pfad | Zweck |
+|---|---|---|
+| GET | `/api/persons` | Alle Personen mit Zahl der Dokumente |
+| POST | `/api/persons` | Anlegen (`name`). 409 `person_conflict`, wenn es den Namen schon gibt |
+| PATCH | `/api/persons/{id}` | Umbenennen (`name`), die alte Schreibweise bleibt gemerkt |
+| POST | `/api/persons/{id}/merge` | Mit `into` zusammenführen: Dokumente und Schreibweisen gehen mit |
+| DELETE | `/api/persons/{id}` | Löschen. Mit Dokumenten nur mit `replacement_id` oder `without_person=true`, sonst 409 `person_has_documents` |
+| GET | `/api/uploads/{id}/person` | Zuordnung: `status` (`zugeordnet`, `unklar`, `ohne_angabe`), `person`, `read_name`, `candidates`, `needs_review` |
+| PUT | `/api/uploads/{id}/person` | Entscheidung des Menschen: `person_id`, `new_name` oder beides leer für „ohne Person“ |
+
+`GET /api/review` liefert die Zuordnung als `person`, `GET /api/documents` und `/api/documents/{id}` liefern `person` (Name)
+und `upload_id`.
+
 ## Genutzte Paperless-Endpunkte
 
 Geprüft am Schema der laufenden Instanz (Paperless-ngx 3.4.2, API-Version 10):

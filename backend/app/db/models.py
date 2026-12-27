@@ -183,3 +183,49 @@ class Extraction(Base):
     seconds: Mapped[float | None] = mapped_column("sekunden", Float)
     error_text: Mapped[str | None] = mapped_column("fehlertext", Text)
     updated_at: Mapped[datetime] = mapped_column("geaendert_am", UtcDateTime, default=utc_now, onupdate=utc_now)
+
+
+class Person(Base):
+    """Jemand im Haushalt, dem Dokumente gehören (F14). Entsteht aus dem Empfänger oder von Hand."""
+
+    __tablename__ = "personen"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    name: Mapped[str] = mapped_column(String(100))
+    created_at: Mapped[datetime] = mapped_column("erstellt_am", UtcDateTime, default=utc_now)
+
+
+class PersonSpelling(Base):
+    """Eine Schreibweise, die eindeutig zu einer Person gehört, in der vergleichbaren Form (``persons/names.py``)."""
+
+    __tablename__ = "schreibweisen"
+
+    key: Mapped[str] = mapped_column("schreibweise", String(200), primary_key=True)
+    person_id: Mapped[int] = mapped_column(Integer, index=True)
+
+
+class PersonLinkStatus(StrEnum):
+    ASSIGNED = "zugeordnet"
+    # Der Name passt nicht eindeutig: Der Mensch entscheidet unter „Prüfen“
+    UNCLEAR = "unklar"
+    # Kein lesbarer Empfänger
+    MISSING = "ohne_angabe"
+
+
+class ChangeSource(StrEnum):
+    AI = "ki"
+    HUMAN = "mensch"
+
+
+class DocumentPerson(Base):
+    """Wem ein Dokument gehört. ``source`` „mensch“ heißt: Die KI ändert die Zuordnung nie mehr."""
+
+    __tablename__ = "dokument_person"
+
+    upload_id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    person_id: Mapped[int | None] = mapped_column(Integer, index=True)
+    status: Mapped[str] = mapped_column(String(15), index=True)
+    # Empfänger, wie er im Dokument steht. Wird beim Entscheiden als Schreibweise gemerkt
+    read_name: Mapped[str | None] = mapped_column("gelesener_name", Text)
+    source: Mapped[str] = mapped_column("quelle", String(10), default=ChangeSource.AI.value)
+    updated_at: Mapped[datetime] = mapped_column("geaendert_am", UtcDateTime, default=utc_now, onupdate=utc_now)

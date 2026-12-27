@@ -3,6 +3,7 @@ import { type ReactNode, useMemo, useRef, useState } from "react";
 import { PageHeader, SectionTitle } from "@/components/ui/basics";
 import { Button } from "@/components/ui/button";
 import { useDocumentTypes } from "@/features/documents/queries";
+import { PersonQuestion } from "@/features/persons/components/PersonQuestion";
 import { useReviewDecisions } from "@/features/review/decisions";
 import {
   type Decision,
@@ -95,8 +96,8 @@ export function ReviewQueue({ queue, note }: { queue: ReviewDocument[]; note: Re
 
       {note}
       <p role="note" className="text-[0.9rem] text-muted">
-        Von der KI erkannt{current.modell ? ` (${current.modell})` : ""}. Entscheidungen werden noch nicht gespeichert
-        und ändern nichts in Paperless.
+        Von der KI erkannt{current.modell ? ` (${current.modell})` : ""}. Die Person wird gespeichert, Entscheidungen zu
+        den Feldern noch nicht und ändern nichts in Paperless.
         {current.gekuerzt && " Das Dokument war lang, die KI hat nur den Anfang gesehen."}
       </p>
 
@@ -108,6 +109,7 @@ export function ReviewQueue({ queue, note }: { queue: ReviewDocument[]; note: Re
         </section>
 
         <section aria-label="Erkannte Felder">
+          {current.person && <PersonQuestion key={current.id} link={current.person} />}
           <SectionTitle
             aside={
               <span className="num text-[0.867rem] text-muted">
