@@ -29,6 +29,15 @@ export function openFields(fields: RecordField[]): RecordField[] {
     .toSorted((a, b) => Number(Boolean(shownValue(a))) - Number(Boolean(shownValue(b))));
 }
 
+/** Vorschläge für „Alles stimmt“. Gilt schon etwas anderes, muss der Mensch zwischen beiden wählen. */
+export function acceptable(fields: RecordField[]): Record<string, string> {
+  return Object.fromEntries(
+    fields.flatMap(({ open, key, proposal, value }) =>
+      open && proposal !== null && (value === null || value === proposal) ? [[key, proposal]] : [],
+    ),
+  );
+}
+
 const amountFormat = new Intl.NumberFormat("de-DE", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 /** „2027-01-15“ → „15.01.2027“, „1234.56“ → „1.234,56 €“ */

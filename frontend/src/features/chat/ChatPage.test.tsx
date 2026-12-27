@@ -77,15 +77,22 @@ it("zeigt Antwort, Quelle mit Seite und schickt bei der Rückfrage den Verlauf m
   });
 });
 
-it("zeigt einen verworfenen Vorschlag nach einem Blick in „Suchen“ nicht noch einmal", async () => {
+it("zeigt einen verworfenen Vorschlag nach der nächsten Frage nicht noch einmal", async () => {
   answerWith({ type: "proposal", task }, done);
   const { user, ask } = open();
   await ask("Hak die Miete ab");
   await user.click(await screen.findByRole("button", { name: "Verwerfen" }));
-  await user.click(screen.getByRole("tab", { name: "Suchen" }));
-  await user.click(screen.getByRole("tab", { name: "Fragen" }));
+  answerWith({ type: "text", text: "Gern." }, done);
+  await ask("Danke");
+  await screen.findByText("Gern.");
   expect(screen.getByText("Hak die Miete ab")).toBeInTheDocument();
   expect(screen.queryByRole("region", { name: "Vorschlag" })).not.toBeInTheDocument();
+});
+
+it("übernimmt den Suchbegriff als Frage, schickt ihn aber nicht von selbst ab", () => {
+  open("/chat?frage=Kaution");
+  expect(screen.getByRole("textbox")).toHaveValue("Kaution");
+  expect(streamAnswer).not.toHaveBeenCalled();
 });
 
 it("hakt erst nach „Bestätigen“ ab und frischt dann die Aufgaben auf", async () => {

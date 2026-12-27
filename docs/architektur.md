@@ -148,7 +148,7 @@ Einen Weg zurück gibt es nicht, dafür ist die Sicherung da. Sicherungen lösch
 
 | Ordner | Inhalt |
 |---|---|
-| `app/` | `App.tsx` (Adressen), `Layout.tsx` (Reiter), `Header.tsx` (Hochladen, Einstellungen), `SettingsPage.tsx`, `NotFoundPage.tsx`, `health.ts` |
+| `app/` | `App.tsx` (Adressen), `Layout.tsx` (Reiter), `Header.tsx` (Suche, Zustand, Hochladen, Einstellungen), `SearchPage.tsx`, `SettingsPage.tsx`, `NotFoundPage.tsx`, `health.ts` |
 | `features/<thema>/` | Je Thema ein Ordner: Seite, `api.ts` (Aufrufe), `types.ts`, `queries.ts` (TanStack Query), `components/`, eigene Logik |
 | `components/ui/` | Bausteine aus shadcn (klein geschrieben: `button.tsx`, `select.tsx` …) und daraus Zusammengesetztes (`DatePicker.tsx`, `TypeSelect.tsx`, `Dropdown.tsx`, `states.tsx`, `basics.tsx`) |
 | `hooks/` | `useDebouncedValue.ts` |

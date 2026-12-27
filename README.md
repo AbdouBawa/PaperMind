@@ -8,7 +8,7 @@ Importstatus verfolgen, Dokumente ansehen, Aufgaben führen.
 
 **Stand: Meilenstein 2 (KI im Backend).** Neue Uploads werden gelesen (OCR mit Vision-Modell) und durchsuchbar.
 Danach erkennt ein lokales Sprachmodell **Typ, Absender, Datum, Beträge und Fristen**; die Seite **Prüfen** zeigt diese
-Vorschläge neben dem Original. Auf der Seite **Chat** lässt sich in den Dokumenten **suchen** und **fragen** (Antwort mit
+Vorschläge neben dem Original. Oben auf jeder Seite lässt sich in den Dokumenten **suchen**, auf der Seite **Chat** **fragen** (Antwort mit
 Quellen). Alles lokal über LM Studio, kein Cloud-Dienst. Messergebnisse: [docs/messungen.md](docs/messungen.md).
 
 ## Voraussetzungen
@@ -182,7 +182,10 @@ Paperless-Token und reicht auch Vorschau und Download durch. Mehr dazu:
   Original herunterladen, Aufgaben zum Dokument.
 - **Übersicht:** Aufgaben nach Fälligkeit mit Farben, was gerade gelesen wird, neu angekommene Dateien, Kennzahlen.
 - **Aufbau:** fünf Reiter (Übersicht, Dokumente, Prüfen mit Zahl, Kalender, Chat), „Hochladen“ und Einstellungen
-  (Modellwahl) stehen auf jeder Seite im Kopf.
+  (Modellwahl) stehen auf jeder Seite im Kopf, dazu die Suche und ob Paperless und die KI laufen.
+- **Suche:** ein Feld für alles. Oben stehen Dokumente mit dem Begriff in Titel oder Text, darunter passende Stellen nach
+  Bedeutung. Von dort geht es mit derselben Frage in den Chat.
+- **Prüfen:** „Alles stimmt“ übernimmt alle Vorschläge zu einem Dokument auf einmal. Fehlendes und Widersprüche bleiben offen.
 - **Kalender:** Aufgaben, erkannte und eigene Termine als Monat, Woche oder Liste, jeder Eintrag lässt sich bearbeiten und
   löschen. „Exportieren“ zeigt einen Abo-Link (Apple Kalender, nur wo PaperMind erreichbar ist) und die `.ics`-Datei.
 - **Aufgaben:** Jede erkannte Frist wird von selbst eine Aufgabe. Berechnete, vergangene und datumslose sind mit „Bitte
@@ -219,7 +222,7 @@ Paperless-Token und reicht auch Vorschau und Download durch. Mehr dazu:
 
 - **Chat:** Der Verlauf ist nach dem Neuladen weg. Befragen lassen sich nur Dokumente, die
   PaperMind selbst gelesen hat. Abhaken erkennt der Chat an festen Wörtern wie „abhaken“, „erledigt“, „bezahlt“.
-- **Modellwahl nur bis zum Neustart.** Das in den Einstellungen gewählte Modell wird nicht gespeichert. Auswerfen (Knopf, `npm stop`, Leerlauf) entlädt auch das Lese-Modell; LM Studio lädt es beim nächsten Upload von selbst wieder (nur wenn dort „Just-in-Time-Laden“ an ist). Sind `CHAT_MODEL` und `EXTRACTION_MODEL` verschieden eingestellt, zeigt die Auswahl bis zur ersten Wahl nur das Chat-Modell.
+- **Die Modellwahl aus den Einstellungen bleibt gespeichert** und geht dann vor `CHAT_MODEL` und `EXTRACTION_MODEL`. Ist das Modell in LM Studio gelöscht, wählt man dort ein anderes. Auswerfen (Knopf, `npm stop`, Leerlauf) entlädt auch das Lese-Modell; LM Studio lädt es beim nächsten Upload von selbst wieder (nur wenn dort „Just-in-Time-Laden“ an ist). Sind `CHAT_MODEL` und `EXTRACTION_MODEL` verschieden eingestellt, zeigt die Auswahl bis zur ersten Wahl nur das Chat-Modell.
 - **Auswertung nur für neue Uploads.** Dokumente, die nur in Paperless liegen (z. B. die Musterbescheide), haben keine
   Auswertung. Typ, Absender und Datum stammen dort aus Paperless, eine Person haben sie nicht.
 - **Paperless nachträglich geändert:** Hat PaperMind eine eigene Angabe (Typ, Absender, Datum), zeigt die Dokumentliste

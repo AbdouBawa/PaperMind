@@ -1,8 +1,8 @@
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, expect, it, vi } from "vitest";
-import { getModels } from "@/features/chat/api";
-import { getDocumentTypes } from "@/features/documents/api";
+import { getModels, searchDocuments } from "@/features/chat/api";
+import { getDocumentTypes, getDocuments } from "@/features/documents/api";
 import { decideField } from "@/features/records/api";
 import type { DocumentRecord } from "@/features/records/types";
 import { getReview } from "@/features/review/api";
@@ -18,7 +18,8 @@ vi.mock("@/features/uploads/api");
 vi.mock("@/features/auth/queries", () => ({
   useAuthStatus: () => ({ data: { password_set: false, logged_in: false } }),
 }));
-vi.mock("./health", () => ({ useHealth: () => ({ isError: true }) }));
+const health = vi.hoisted(() => ({ current: {} }));
+vi.mock("./health", () => ({ useHealth: () => health.current }));
 
 function reviewItem(id: number): ReviewItem {
   return {
@@ -68,6 +69,7 @@ function open(path: string) {
 }
 
 beforeEach(() => {
+  health.current = { isError: true };
   vi.mocked(getDocumentTypes).mockResolvedValue({ default_type: "Sonstiges", types: [] });
   vi.mocked(getUploads).mockResolvedValue([]);
   vi.mocked(getReview).mockResolvedValue([reviewItem(1), reviewItem(2)]);
@@ -99,6 +101,24 @@ it("wählt das Modell in den Einstellungen, nicht mehr im Chat", async () => {
 
   await user.click(screen.getByRole("link", { name: "Einstellungen" }));
   expect(await screen.findByRole("combobox", { name: "Modell: gemma" })).toBeInTheDocument();
+});
+
+it("sucht aus der Kopfzeile in Dokumenten und Textstellen", async () => {
+  vi.mocked(getDocuments).mockResolvedValue({ count: 0, page: 1, page_size: 5, results: [], groups: [] });
+  vi.mocked(searchDocuments).mockResolvedValue({ query: "Kaution", hits: [] });
+  const user = open("/kalender");
+  await user.type(screen.getByRole("searchbox", { name: "Alles durchsuchen" }), "Kaution{Enter}");
+  expect(screen.getByRole("heading", { name: "Suche: „Kaution“" })).toBeInTheDocument();
+  expect(await screen.findByText("Kein Dokument")).toBeInTheDocument();
+  expect(searchDocuments).toHaveBeenCalledWith("Kaution");
+  expect(screen.getByRole("link", { name: "Im Chat fragen" })).toHaveAttribute("href", "/chat?frage=Kaution");
+});
+
+it("zeigt oben, dass die KI aus ist, und führt zum Starten", () => {
+  health.current = { data: { paperless: { reachable: true, detail: null }, ai: { reachable: false } } };
+  open("/gibtsnicht");
+  expect(screen.getByText("Paperless verbunden")).toBeInTheDocument();
+  expect(screen.getByRole("link", { name: "KI ist aus" })).toHaveAttribute("href", "/einstellungen#sprachmodell");
 });
 
 it("erreicht „Hochladen“ von jeder Seite mit einem Klick", async () => {

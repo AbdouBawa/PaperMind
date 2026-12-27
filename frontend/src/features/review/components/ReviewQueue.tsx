@@ -4,6 +4,7 @@ import { PageHeader, SectionTitle } from "@/components/ui/basics";
 import { Button } from "@/components/ui/button";
 import { useDocumentTypes } from "@/features/documents/queries";
 import { PersonQuestion } from "@/features/persons/components/PersonQuestion";
+import { AcceptAll } from "@/features/records/components/AcceptAll";
 import { RecordFieldRow } from "@/features/records/components/RecordFieldRow";
 import { openFields } from "@/features/records/fields";
 import type { ReviewItem } from "@/features/review/types";
@@ -81,6 +82,7 @@ function ReviewFields({ item }: { item: ReviewItem }) {
       <SectionTitle aside={<span className="num text-[0.867rem] text-muted">{open.length} offen</span>}>
         Unsichere Angaben
       </SectionTitle>
+      <AcceptAll uploadId={item.upload_id} fields={item.fields} />
       <div className="border-t border-line-strong">
         {open.length === 0 && <p className="border-b border-line py-3 text-muted">Keine.</p>}
         {rows(open)}

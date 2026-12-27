@@ -9,7 +9,9 @@ import { DashboardPage } from "@/features/dashboard/DashboardPage";
 import { DocumentDetailPage } from "@/features/documents/DocumentDetailPage";
 import { DocumentsPage } from "@/features/documents/DocumentsPage";
 import { NotFoundPage } from "./NotFoundPage";
+import { PersonLinks } from "@/features/persons/components/PersonLinks";
 import { ReviewPage } from "@/features/review/ReviewPage";
+import { SearchPage } from "./SearchPage";
 import { SettingsPage } from "./SettingsPage";
 import { UploadPage } from "@/features/uploads/UploadPage";
 
@@ -34,7 +36,8 @@ export function App() {
         <AuthGate>
           <Routes>
             <Route element={<Layout />}>
-              <Route index element={<DashboardPage />} />
+              <Route index element={<DashboardPage persons={<PersonLinks />} />} />
+              <Route path="suche" element={<SearchPage />} />
               <Route path="hochladen" element={<UploadPage />} />
               <Route path="dokumente" element={<DocumentsPage />} />
               <Route path="dokumente/:id" element={<DocumentDetailPage />} />

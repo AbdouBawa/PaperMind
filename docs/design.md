@@ -68,8 +68,8 @@ Ein helles Schema ist als zweiter Variablensatz vorbereitet (`data-theme="light"
 
 ## Chat und Suche (Meilenstein 2, 2026-12-13)
 
-- Chat-Seite (Reiter Chat, Flieder) mit Umschalter „Fragen / Suchen“ statt eigenem Reiter: Die Handy-Leiste bleibt bei
-  fünf Reitern, es braucht keine neue Kartenfarbe. Eine Hauptaktion je Modus (Fragen bzw. Suchen).
+- Chat-Seite (Reiter Chat, Flieder) nur zum Fragen. Gesucht wird seit 2026-12-27 in der Kopfzeile, auf jeder Seite: vorher
+  gab es zwei Suchen, unter Dokumente und im Chat. Die Handy-Leiste bleibt bei fünf Reitern.
 - Antwort als Fließtext, darunter „Quellen“ (genannte Abschnitte `[n]` mit Dokument, Seite, Ausschnitt in drei Zeilen),
   weitere gefundene Stellen eingeklappt. Status nur als Text mit Symbol.
 - Upload-Zeile: zweite Statuszeile „Wird gelesen / Durchsuchbar / Nicht durchsuchbar“ in `warn`, `ok`, `danger`.
@@ -93,7 +93,7 @@ Ein helles Schema ist als zweiter Variablensatz vorbereitet (`data-theme="light"
 ## Seitenaufbau und Bausteine (U01, 2026-12-27)
 
 - Reiter: Übersicht (Himmel), Dokumente (Sand), Prüfen (Rosé, mit Zahl), Kalender (Mint), Chat (Flieder). Seiten ohne
-  Reiter (Hochladen, Einstellungen, 404) bekommen Mint.
+  Reiter (Hochladen, Einstellungen, Suche, 404) bekommen Mint.
 - „Hochladen“ und das Zahnrad stehen im Kopf auf dem dunklen Grund, deshalb ohne eigenen Knopf auf den Seiten. Am Handy
   rutscht der Verbindungsstatus in eine zweite Zeile.
 - Übersicht: zuerst Aufgaben, dann „Wird gerade gelesen“ (nur wenn etwas läuft) und „Neu angekommen“, zuletzt die Kennzahlen.

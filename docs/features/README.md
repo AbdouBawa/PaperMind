@@ -35,7 +35,7 @@ jede Funktion neue Felder anlegt und die vorhandenen Daten bleiben sollen. Das p
 |---|---|---|
 | F03 | Texterkennung für jede Seite | nur für Uploads über PaperMind |
 | F08 | Übersicht mit offenen Aufgaben nach Fälligkeit | |
-| F15 | Sprachmodell austauschbar | Wahl in der App gilt bis zum Neustart |
+| F15 | Sprachmodell austauschbar | Wahl in der App bleibt gespeichert |
 
 ## Bewusst weggelassen
 

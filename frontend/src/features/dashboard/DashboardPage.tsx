@@ -1,12 +1,13 @@
 /** Übersicht: Was muss ich tun? Aufgaben nach Fälligkeit, darunter neue Dokumente und die Kennzahlen. */
 
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import { PageHeader } from "@/components/ui/basics";
 import { RecentUploads } from "@/features/dashboard/components/RecentUploads";
 import { StatsRow } from "@/features/dashboard/components/StatsRow";
 import { TasksSection } from "@/features/dashboard/components/TasksSection";
 
-export function DashboardPage() {
+/** ``persons``: Abschnitt eines anderen Themas, den der Rahmen (`App.tsx`) hineingibt. */
+export function DashboardPage({ persons }: { persons: ReactNode }) {
   const [now] = useState(() => new Date());
   const today = new Intl.DateTimeFormat("de-DE", {
     weekday: "long",
@@ -21,6 +22,7 @@ export function DashboardPage() {
       <div className="mt-12">
         <RecentUploads />
       </div>
+      {persons}
       <div className="mt-12">
         <StatsRow />
       </div>

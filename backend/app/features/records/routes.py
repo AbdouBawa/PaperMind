@@ -13,7 +13,14 @@ from app.db.repositories.uploads import UploadRepository
 from app.errors import NotFoundError
 from app.features.persons.schemas import DocumentPersonOut
 from app.features.persons.service import PersonService
-from app.features.records.schemas import ChangeOut, FieldDecision, RecordFieldOut, RecordOut, SyncOut
+from app.features.records.schemas import (
+    AcceptedProposals,
+    ChangeOut,
+    FieldDecision,
+    RecordFieldOut,
+    RecordOut,
+    SyncOut,
+)
 from app.features.records.service import RecordService
 from app.paperless.client import PROTECTED_DOCUMENT_IDS
 from app.web.deps import get_app_settings, get_session
@@ -72,6 +79,13 @@ def get_record(upload_id: int, session: Db, settings: Config) -> RecordOut:
 def decide_field(upload_id: int, key: str, body: FieldDecision, session: Db, settings: Config) -> RecordOut:
     """Übernehmen, ändern (``value``) oder verwerfen (``null``). Gilt sofort, Paperless folgt im Hintergrund."""
     RecordService(session).decide(upload_id, key, body.value)
+    return _record(session, settings, upload_id)
+
+
+@router.post("/uploads/{upload_id}/accept")
+def accept_proposals(upload_id: int, body: AcceptedProposals, session: Db, settings: Config) -> RecordOut:
+    """„Alles stimmt“: übernimmt die gezeigten Vorschläge auf einmal."""
+    RecordService(session).accept(upload_id, body.values)
     return _record(session, settings, upload_id)
 
 

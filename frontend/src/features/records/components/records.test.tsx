@@ -4,9 +4,10 @@ import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { ApiError } from "@/lib/apiClient";
-import { decideField, undoChange } from "@/features/records/api";
+import { acceptProposals, decideField, undoChange } from "@/features/records/api";
 import { ampelFor, formatValue, openFields } from "@/features/records/fields";
 import type { DocumentRecord, RecordField } from "@/features/records/types";
+import { AcceptAll } from "./AcceptAll";
 import { RecordFieldRow } from "./RecordFieldRow";
 import { RecordHistory } from "./RecordHistory";
 import { SyncNote } from "./SyncNote";
@@ -49,6 +50,26 @@ describe("Datum ändern", () => {
     await user.click(screen.getByRole("button", { name: "Ändern" }));
 
     expect(screen.getByRole("button", { name: "Datum ändern: kein Datum gewählt" })).toBeInTheDocument();
+  });
+});
+
+describe("Alles stimmt", () => {
+  it("übernimmt Vorschläge, aber nichts, wo schon ein anderer Wert gilt oder etwas fehlt", async () => {
+    vi.mocked(acceptProposals).mockResolvedValue(makeRecord());
+    const user = show(
+      <AcceptAll
+        uploadId={7}
+        fields={[
+          makeField(),
+          makeField({ key: "betreff", proposal: "Abschlag" }),
+          makeField({ key: "typ", kind: "type", value: "Vertrag", proposal: "Rechnung" }),
+          makeField({ key: "dokumentdatum", kind: "date", proposal: null }),
+        ]}
+      />,
+    );
+    expect(screen.getByText(/2 Angaben bleiben offen/)).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Alles stimmt" }));
+    expect(acceptProposals).toHaveBeenCalledWith(7, { absender: "Stadtwerk", betreff: "Abschlag" });
   });
 });
 

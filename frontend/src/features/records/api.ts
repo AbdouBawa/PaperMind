@@ -9,6 +9,10 @@ export const getRecord = (uploadId: number) => api<DocumentRecord>(`/uploads/${u
 export const decideField = (uploadId: number, key: string, value: string | null) =>
   api<DocumentRecord>(`/uploads/${uploadId}/fields/${key}`, { method: "PUT", body: JSON.stringify({ value }) });
 
+/** Übernimmt die gezeigten Vorschläge auf einmal. */
+export const acceptProposals = (uploadId: number, values: Record<string, string>) =>
+  api<DocumentRecord>(`/uploads/${uploadId}/accept`, { method: "POST", body: JSON.stringify({ values }) });
+
 export const confirmRecord = (uploadId: number) =>
   api<DocumentRecord>(`/uploads/${uploadId}/confirm`, { method: "POST" });
 

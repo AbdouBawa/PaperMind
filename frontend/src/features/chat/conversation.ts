@@ -17,7 +17,7 @@ export interface Answer {
   cited: number[];
   taskLists: ChatTaskList[];
   proposals: ChatTask[];
-  /** Entschiedene Vorschläge (Aufgaben-ID). Hier, damit sie nach einem Wechsel zu „Suchen“ entschieden bleiben */
+  /** Entschiedene Vorschläge (Aufgaben-ID). Hier, damit sie entschieden bleiben, solange das Gespräch steht */
   decided: Record<number, "confirmed" | "rejected">;
   state: "running" | "done" | "failed";
   error: string | null;
