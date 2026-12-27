@@ -105,6 +105,7 @@ def create_app(
             settings.paperless_auto_write,
         )
         app.state.extraction_service.apply_missing_records()
+        app.state.extraction_service.apply_missing_tasks()
         # Lesen nach dem Upload: ein Hintergrund-Thread, Unfertiges vom letzten Lauf wird neu eingereiht
         app.state.reading_queue = None
         if settings.read_after_upload:

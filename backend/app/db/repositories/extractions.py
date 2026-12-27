@@ -52,6 +52,14 @@ class ExtractionRepository:
         )
         return list(self._session.scalars(query.order_by(Extraction.upload_id)))
 
+    def done_without_tasks(self) -> list[Extraction]:
+        """Auswertungen von vor F07, deren Fristen noch keine Aufgaben sind.
+
+        Auch solche, bei denen eine spätere neue Auswertung scheiterte: Das alte Ergebnis steht dann noch da.
+        """
+        query = select(Extraction).where(Extraction.result_json.is_not(None), Extraction.tasks_created.is_(False))
+        return list(self._session.scalars(query.order_by(Extraction.upload_id)))
+
     def set(self, upload_id: int, status: ExtractionStatus, **fields: Any) -> Extraction:
         row = self.get(upload_id) or Extraction(upload_id=upload_id)
         row.status = status.value

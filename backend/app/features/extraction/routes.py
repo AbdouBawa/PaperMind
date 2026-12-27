@@ -70,7 +70,7 @@ def list_review(
     session: Annotated[Session, Depends(get_session)],
     limit: Annotated[int, Query(ge=1, le=100)] = 50,
 ) -> list[ReviewItemOut]:
-    """Dokumente, bei denen Typ, Absender, Datum oder Person fehlt oder unsicher ist, neueste zuerst."""
+    """Dokumente mit fehlender oder unsicherer Angabe, Person oder Frist, neueste zuerst."""
     records, persons, service = RecordRepository(session), PersonRepository(session), PersonService(session)
     items = []
     for upload in records.to_review(limit):

@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it, vi } from "vitest";
 import type { Task } from "@/features/tasks/types";
-import { TaskRow } from "./tasks";
+import { TaskRow } from "./TaskRow";
 
 const TODAY = new Date(2026, 10, 16);
 
@@ -16,13 +16,16 @@ function makeTask(changes: Partial<Task> = {}): Task {
     priority: "mittel",
     status: "offen",
     source: "manuell",
+    upload_id: null,
+    needs_review: false,
+    explanation: null,
     created_at: "2026-11-10T08:00:00Z",
     ...changes,
   };
 }
 
 function setup(task: Task) {
-  const handlers = { onToggle: vi.fn(), onDelete: vi.fn() };
+  const handlers = { onToggle: vi.fn(), onDelete: vi.fn(), onEdit: vi.fn(), onConfirm: vi.fn() };
   render(
     <MemoryRouter>
       <ul>
@@ -76,6 +79,16 @@ describe("Aufgabenzeile", () => {
 
     expect(onToggle).toHaveBeenCalledWith(task);
     expect(onDelete).toHaveBeenCalledWith(task);
+  });
+
+  it("zeigt bei unsicheren Fristen den Rechenweg und „Stimmt so“", async () => {
+    const task = makeTask({ needs_review: true, explanation: "Berechnet aus „innerhalb eines Monats“" });
+    const { user, onConfirm } = setup(task);
+
+    expect(screen.getByText(/innerhalb eines Monats/)).toHaveTextContent("Bitte prüfen");
+    await user.click(screen.getByRole("button", { name: "Stimmt so" }));
+
+    expect(onConfirm).toHaveBeenCalledWith(task);
   });
 
   it("verlinkt auf das zugehörige Dokument", () => {

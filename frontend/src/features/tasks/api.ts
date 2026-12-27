@@ -7,6 +7,7 @@ export interface TaskFilter {
   status?: TaskStatus;
   due_before?: string;
   doc_id?: number;
+  upload_id?: number;
 }
 
 export const getTasks = (filter: TaskFilter = {}) => api<Task[]>(`/tasks${toQuery(filter)}`);

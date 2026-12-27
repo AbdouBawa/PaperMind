@@ -3,7 +3,8 @@ import { SectionTitle } from "@/components/ui/basics";
 import { Checkbox } from "@/components/ui/checkbox";
 import { useIntroOnce } from "@/components/ui/motion";
 import { EmptyState, ErrorState, LoadingState } from "@/components/ui/states";
-import { TaskForm, TaskList } from "@/features/tasks/components/tasks";
+import { TaskForm } from "@/features/tasks/components/TaskForm";
+import { TaskList } from "@/features/tasks/components/TaskList";
 import { useTasks } from "@/features/tasks/queries";
 
 export function TasksSection() {
@@ -37,8 +38,7 @@ export function TasksSection() {
         />
       ) : tasks.data.length === 0 ? (
         <EmptyState title={showDone ? "Noch keine Aufgaben" : "Keine offenen Aufgaben"}>
-          Aufgaben legst du unten von Hand an. Fristen, die die KI erkennt, stehen auf der Prüfen-Seite, Aufgaben
-          entstehen daraus noch nicht.
+          Erkannte Fristen aus deinen Dokumenten erscheinen hier von selbst. Eigene Aufgaben legst du unten an.
         </EmptyState>
       ) : (
         <TaskList tasks={tasks.data} intro={intro} />

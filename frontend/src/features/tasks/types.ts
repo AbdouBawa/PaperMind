@@ -12,6 +12,12 @@ export interface Task {
   priority: TaskPriority;
   status: TaskStatus;
   source: "manuell" | "ki";
+  /** Upload, aus dessen Frist die KI die Aufgabe angelegt hat */
+  upload_id: number | null;
+  /** „Bitte prüfen“: berechnet, vergangen, ohne Datum oder nicht im Text belegt */
+  needs_review: boolean;
+  /** Grund dafür, bei berechneten Fristen der Rechenweg */
+  explanation: string | null;
   created_at: string;
 }
 
@@ -27,4 +33,6 @@ export interface TaskChanges {
   due_date?: string | null;
   priority?: TaskPriority;
   status?: TaskStatus;
+  /** „Stimmt so“ */
+  confirmed?: true;
 }

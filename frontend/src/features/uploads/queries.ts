@@ -1,6 +1,7 @@
 /** Serverdaten über TanStack Query: Schlüssel, Abrufe und Änderungen. */
 
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useEffect, useRef } from "react";
 import { getUploadConfig, getUploads } from "./api";
 import { isRecentlyBusy } from "./polling";
 
@@ -13,8 +14,9 @@ export const useUploadConfig = () =>
   useQuery({ queryKey: queryKeys.uploadConfig, queryFn: getUploadConfig, staleTime: 5 * 60_000 });
 
 /** Letzte Uploads. Solange Import, Lesen oder Auswerten laufen, wird regelmäßig nachgefragt. */
-export const useUploads = (limit = 5) =>
-  useQuery({
+export function useUploads(limit = 5) {
+  const client = useQueryClient();
+  const uploads = useQuery({
     queryKey: queryKeys.uploads(limit),
     queryFn: () => getUploads(limit),
     refetchInterval: (query) =>
@@ -23,3 +25,17 @@ export const useUploads = (limit = 5) =>
         ? 2500
         : false,
   });
+  // Wird unterwegs eine Auswertung fertig, sind Aufgaben, Prüfliste und Kennzahlen veraltet
+  const done = uploads.data
+    ?.filter((upload) => upload.extract_status === "fertig")
+    .map((upload) => upload.id)
+    .join();
+  const before = useRef(done);
+  useEffect(() => {
+    if (before.current !== undefined && before.current !== done) {
+      for (const key of ["tasks", "review", "stats"]) void client.invalidateQueries({ queryKey: [key] });
+    }
+    before.current = done;
+  }, [client, done]);
+  return uploads;
+}

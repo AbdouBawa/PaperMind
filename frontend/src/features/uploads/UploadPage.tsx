@@ -81,9 +81,10 @@ export function UploadPage() {
     if (imported || changes.readStatus !== item.readStatus || changes.extractStatus !== item.extractStatus) {
       dispatch({ type: "patch", key: item.key, changes });
     }
-    // Fertig ausgewertet: die Prüfliste hat jetzt einen Eintrag mehr
+    // Fertig ausgewertet: Prüfliste und Aufgaben sind jetzt veraltet
     if (changes.extractStatus === "fertig" && item.extractStatus !== "fertig") {
       void queryClient.invalidateQueries({ queryKey: ["review"] });
+      void queryClient.invalidateQueries({ queryKey: ["tasks"] });
     }
     if (imported) {
       // Dokumentliste, Kennzahlen und „Zuletzt hochgeladen“ sind jetzt veraltet

@@ -30,9 +30,12 @@ class FakeJsonModel:
 
     def __init__(self, *answers):
         self.answers = list(answers)
+        self.appointments: list[dict] = []
         self.calls: list[str] = []
 
     def complete_json(self, system, user, schema, max_tokens):
+        if list(schema["properties"]) == ["termine"]:
+            return {"termine": self.appointments}
         self.calls.append(user)
         answer = self.answers.pop(0)
         if isinstance(answer, Exception):
@@ -221,7 +224,8 @@ def test_review_liste_zeigt_was_zu_entscheiden_ist(make_client):
         # Kein Empfänger im Brief: Die Person fehlt
         assert item["person"]["status"] == "ohne_angabe"
         assert item["fields"][0]["key"] == "typ" and item["fields"][0]["confidence"] == 0.95
-        assert item["deadlines"][0]["art"] == "relativ"
+        [task] = client.get("/api/tasks", params={"upload_id": upload_id}).json()
+        assert task["needs_review"] is True and task["source"] == "ki"
 
 
 # ------------------------------------------------------------------ Auswertestand in der Upload-Anzeige

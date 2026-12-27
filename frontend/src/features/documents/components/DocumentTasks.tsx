@@ -1,7 +1,8 @@
 import { SectionTitle } from "@/components/ui/basics";
 import { useIntroOnce } from "@/components/ui/motion";
 import { ErrorState, LoadingState } from "@/components/ui/states";
-import { TaskForm, TaskList } from "@/features/tasks/components/tasks";
+import { TaskForm } from "@/features/tasks/components/TaskForm";
+import { TaskList } from "@/features/tasks/components/TaskList";
 import { useTasks } from "@/features/tasks/queries";
 
 export function DocumentTasks({ documentId }: { documentId: number }) {
@@ -20,8 +21,7 @@ export function DocumentTasks({ documentId }: { documentId: number }) {
         />
       ) : tasks.data.length === 0 ? (
         <p className="border-y border-line py-4 text-[0.933rem] text-muted">
-          Noch keine Aufgabe. Bei neuen Uploads zeigt die Prüfen-Seite erkannte Fristen, Aufgaben entstehen daraus noch
-          nicht. Hier von Hand anlegen.
+          Keine Aufgabe. Erkannte Fristen erscheinen hier von selbst, eigene Aufgaben legst du unten an.
         </p>
       ) : (
         <TaskList tasks={tasks.data} showDocumentLink={false} intro={intro} />

@@ -50,13 +50,14 @@ document_type_id, correspondent, created, added, mime_type, page_count, original
 
 | Methode | Pfad | Beschreibung |
 |---|---|---|
-| GET | `/tasks` | Filter `status` (`offen`/`erledigt`), `due_before` (Datum), `doc_id` |
+| GET | `/tasks` | Filter `status` (`offen`/`erledigt`), `due_before` (Datum), `doc_id`, `upload_id` |
 | POST | `/tasks` | `{description, due_date?, priority?, paperless_doc_id?}` |
-| PATCH | `/tasks/{id}` | `{description?, due_date?, priority?, status?}` |
-| DELETE | `/tasks/{id}` | 204 |
+| PATCH | `/tasks/{id}` | `{description?, due_date?, priority?, status?, confirmed?}`. `confirmed: true` heißt „Stimmt so“ |
+| DELETE | `/tasks/{id}` | 204. Von der KI Angelegtes kommt auch bei neuer Auswertung nicht wieder |
 
-Aufgabe: `{id, paperless_doc_id, description, due_date, priority, status, source, created_at}`.
-`priority`: `niedrig`, `mittel`, `hoch`. `source`: `manuell` (in Meilenstein 1 immer), `ki`.
+Aufgabe: `{id, paperless_doc_id, description, due_date, priority, status, source, created_at,
+upload_id, needs_review, explanation}`. `priority`: `niedrig`, `mittel`, `hoch`. `source`: `manuell`, `ki` (aus einer
+erkannten Frist). `needs_review`: „bitte prüfen“, der Grund oder Rechenweg steht in `explanation`.
 
 ## Suche (Meilenstein 2)
 
@@ -111,7 +112,7 @@ Auswertung beim Abgleich wieder entfernt, damit das Dokument nicht in Suche, Cha
 |---|---|---|
 | GET | `/uploads/{id}/extraction` | Gespeicherte Auswertung. 404, wenn es den Upload oder noch keine Auswertung gibt. |
 | POST | `/uploads/{id}/extract` | Auswertung (neu) ausführen, synchron, gemessen 9 bis 75 s. 422, wenn Paperless den Import abgelehnt hat (auch während der Auswertung; das Ergebnis wird dann verworfen); 409 `not_read`, wenn der Upload nie gelesen wurde; 503 `extraction_unavailable`, wenn LM Studio fehlt; 502 `extraction_invalid` bei ungültiger Modellantwort (kein stilles Reparieren). |
-| GET | `/review?limit=50` | Dokumente, bei denen Typ, Absender, Datum oder Person fehlt oder unsicher ist, neueste zuerst (`limit` 1 bis 100). |
+| GET | `/review?limit=50` | Dokumente, bei denen Typ, Absender, Datum oder Person fehlt oder unsicher ist, oder mit einer unsicheren offenen Frist, neueste zuerst (`limit` 1 bis 100). Fristen dazu: `/tasks?upload_id=`. |
 
 Auswertung: `{upload_id, status, chosen_type, ai_type, type_matches, fields, deadlines, amounts, truncated, model, seconds, error}`.
 Feld: `{key, label, wert, konfidenz, quelle, roh}`. `konfidenz` ist eine **feste Regel, keine Wahrscheinlichkeit**:
@@ -119,7 +120,7 @@ Feld: `{key, label, wert, konfidenz, quelle, roh}`. `konfidenz` ist eine **feste
 belegt, 0 = leer. Beim Typ: 0,95, wenn er zur Wahl beim Upload passt, sonst 0,5. Die Oberfläche zeigt den Wert als „x % sicher“.
 Frist: `{beschreibung, art (festes_datum | relativ | ohne_datum), faellig_am, regel, quelle, konfidenz, berechnung}`.
 Relative Fristen rechnet der Code ab dem Dokumentdatum (`berechnung` erklärt den Weg), nie „sicher“.
-Prüf-Eintrag (`/review`): `{upload_id, filename, paperless_doc_id, title, fields, person, deadlines, truncated, model}`,
+Prüf-Eintrag (`/review`): `{upload_id, filename, paperless_doc_id, title, fields, person, truncated, model}`,
 `fields` wie unter „Angaben“.
 
 ## Angaben, Verlauf und Paperless (F06)

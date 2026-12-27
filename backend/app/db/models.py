@@ -95,6 +95,16 @@ class Task(Base):
     status: Mapped[str] = mapped_column(String(10), default=TaskStatus.OPEN.value, index=True)
     source: Mapped[str] = mapped_column("quelle", String(10), default=TaskSource.MANUAL.value)
     created_at: Mapped[datetime] = mapped_column("erstellt_am", UtcDateTime, default=utc_now)
+    # Ab hier nur für Aufgaben, die die KI aus einer Frist angelegt hat (F07)
+    upload_id: Mapped[int | None] = mapped_column(Integer, index=True)
+    needs_review: Mapped[bool] = mapped_column("bitte_pruefen", Boolean, default=False)
+    explanation: Mapped[str | None] = mapped_column("rechenweg", Text)
+    # Was die KI gelesen hat (JSON), daran wird die Frist bei einer neuen Auswertung wiedererkannt
+    ai_original: Mapped[str | None] = mapped_column("ki_original", Text)
+    # Von einem Menschen angefasst: Die KI ändert die Aufgabe nicht mehr
+    touched: Mapped[bool] = mapped_column("bearbeitet", Boolean, default=False)
+    # Gelöschtes bleibt gespeichert, sonst käme es bei der nächsten Auswertung wieder
+    deleted_at: Mapped[datetime | None] = mapped_column("geloescht_am", UtcDateTime)
 
 
 class ChangeLogEntry(Base):
@@ -186,6 +196,7 @@ class Extraction(Base):
     model_name: Mapped[str | None] = mapped_column("modell", String(100))
     seconds: Mapped[float | None] = mapped_column("sekunden", Float)
     error_text: Mapped[str | None] = mapped_column("fehlertext", Text)
+    tasks_created: Mapped[bool] = mapped_column("aufgaben_angelegt", Boolean, default=False)
     updated_at: Mapped[datetime] = mapped_column("geaendert_am", UtcDateTime, default=utc_now, onupdate=utc_now)
 
 

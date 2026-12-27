@@ -2,10 +2,10 @@
 
 from typing import Any
 
-from sqlalchemy import delete, select
+from sqlalchemy import delete, or_, select
 from sqlalchemy.orm import Session
 
-from app.db.models import ChangeSource, DocumentPerson, RecordField, Upload, UploadStatus
+from app.db.models import ChangeSource, DocumentPerson, RecordField, Task, TaskStatus, Upload, UploadStatus
 from app.db.repositories.changes import PERSON_KEY, ChangeRepository
 
 # Diese Angaben kennt auch Paperless, alle anderen stehen nur in PaperMind
@@ -56,9 +56,18 @@ class RecordRepository:
         open_persons = select(DocumentPerson.upload_id).where(
             DocumentPerson.person_id.is_(None), DocumentPerson.source == ChangeSource.AI.value
         )
+        unsure_deadlines = select(Task.upload_id).where(
+            Task.upload_id.is_not(None),
+            Task.needs_review,
+            Task.status == TaskStatus.OPEN.value,
+            Task.deleted_at.is_(None),
+        )
         query = (
             select(Upload)
-            .where(Upload.status != UploadStatus.FAILED.value, Upload.id.in_(open_fields) | Upload.id.in_(open_persons))
+            .where(
+                Upload.status != UploadStatus.FAILED.value,
+                or_(*(Upload.id.in_(ids) for ids in (open_fields, open_persons, unsure_deadlines))),
+            )
             .order_by(Upload.id.desc())
             .limit(limit)
         )

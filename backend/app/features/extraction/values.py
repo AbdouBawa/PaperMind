@@ -94,6 +94,23 @@ def parse_date(value: str | None) -> date | None:
     return found[0] if found else None
 
 
+# „14:30“, „10.15 Uhr“, „9 Uhr“. Ein Punkt zählt nur mit „Uhr“ dahinter, sonst wäre „14.30“ auch ein Betrag
+TIME_RE = re.compile(r"(?<![\d.,:])([01]?\d|2[0-3])(?::([0-5]\d)(?!\d)|(?:\.([0-5]\d))?\s*uhr\b)", re.IGNORECASE)
+
+
+def times_in(text: str) -> list[str]:
+    """Uhrzeiten als „HH:MM“."""
+    return [f"{int(m[1]):02d}:{m[2] or m[3] or '00'}" for m in TIME_RE.finditer(text)]
+
+
+def parse_time(value: str | None) -> str | None:
+    """Wie ``times_in`` für einen einzelnen Wert, hier auch ohne „Uhr“ („9“, „10.15“)."""
+    if not value:
+        return None
+    found = times_in(value) or times_in(f"{value.strip()} Uhr")
+    return found[0] if found else None
+
+
 def parse_amount(value: str | None) -> float | None:
     """'1.644,92 EUR' → 1644.92, '$1,234.50' → 1234.5, '90.39' → 90.39, '1.644' → 1644."""
     if not value:

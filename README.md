@@ -4,7 +4,7 @@ Eigene, zu Paperless-ngx kompatible Dokumenten-App. Uni-Projekt im Modul
 „Angewandte LLMs“ (Übungsblatt 02).
 
 **Meilenstein 1 (ohne KI):** Dokument hochladen, Dokumenttyp selbst wählen, an Paperless-ngx weitergeben,
-Importstatus verfolgen, Dokumente ansehen, Aufgaben von Hand führen.
+Importstatus verfolgen, Dokumente ansehen, Aufgaben führen.
 
 **Stand: Meilenstein 2 (KI im Backend).** Neue Uploads werden gelesen (OCR mit Vision-Modell) und durchsuchbar.
 Danach erkennt ein lokales Sprachmodell **Typ, Absender, Datum, Beträge und Fristen**; die Seite **Prüfen** zeigt diese
@@ -128,7 +128,8 @@ Paperless-Token und reicht auch Vorschau und Download durch. Mehr dazu:
 - **Übersicht:** Aufgaben nach Fälligkeit mit Farben, was gerade gelesen wird, neu angekommene Dateien, Kennzahlen.
 - **Aufbau:** fünf Reiter (Übersicht, Dokumente, Prüfen mit Zahl, Kalender, Chat), „Hochladen“ und Einstellungen
   (Modellwahl) stehen auf jeder Seite im Kopf.
-- **Aufgaben:** anlegen, abhaken, löschen (eigene Datenbank).
+- **Aufgaben:** Jede erkannte Frist wird von selbst eine Aufgabe. Berechnete, vergangene und datumslose sind mit „Bitte
+  prüfen“ und dem Rechenweg markiert. Anlegen, bearbeiten, abhaken und löschen geht in der Liste (eigene Datenbank).
 - **Lesen nach dem Upload (M2):** Die Datei bleibt im Eingang (`backend/data/eingang/`), ein Hintergrund-Thread liest sie
   mit LightOnOCR-3 0.8B (Docling, LM Studio) und macht sie durchsuchbar. Die Upload-Seite zeigt „Wird gelesen“ und
   „Durchsuchbar“. Gemessen: eine Rechnungsseite (Bild) 24 bis 28 s, sonst etwa 13 s je Seite bei 4 Seiten parallel.
@@ -210,7 +211,7 @@ Paperless-Token und reicht auch Vorschau und Download durch. Mehr dazu:
 
 ## Geplant für Meilenstein 3
 
-- Erkannte Fristen als Aufgaben übernehmen, Kalender-Export (.ics), Feiertage.
+- Kalender-Export (.ics), Feiertage.
 - Chat zu einem einzelnen Dokument, Chat mit Werkzeugen.
 - HyDE und Regeln je Dokumenttyp messen (siehe `docs/messungen.md`), ausführliche Tests (Ideen gesammelt).
 

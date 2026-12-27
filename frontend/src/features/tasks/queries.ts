@@ -18,6 +18,8 @@ function useInvalidateTasks() {
   return () => {
     void client.invalidateQueries({ queryKey: ["tasks"] });
     void client.invalidateQueries({ queryKey: statsKey });
+    // Unsichere Fristen stehen auch unter „Prüfen“
+    void client.invalidateQueries({ queryKey: ["review"] });
   };
 }
 

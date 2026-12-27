@@ -4,11 +4,14 @@ from __future__ import annotations
 
 import copy
 import json
+import threading
 import time
 from dataclasses import asdict
+from datetime import date
 from typing import Any
 
 from sqlalchemy.orm import Session, sessionmaker
+from sqlalchemy.orm.attributes import flag_modified
 
 from app.db.models import Extraction, ExtractionStatus, UploadStatus
 from app.db.repositories.chunks import ChunkRepository
@@ -17,9 +20,12 @@ from app.db.repositories.uploads import UploadRepository
 from app.errors import AppError
 from app.features.extraction.fields import FIELD_KINDS
 from app.features.extraction.model import JsonModel
-from app.features.extraction.result import DEFAULT_MAX_CHARS, extract
+from app.features.extraction.result import DEFAULT_MAX_CHARS, ExtractionResult, extract
 from app.features.extraction.text import pages_from_chunks
-from app.features.records.service import Finding, RecordService
+from app.features.records.service import SAFE_CONFIDENCE, Finding, RecordService
+from app.features.tasks.deadlines import DeadlineTasks, FoundDeadline
+
+IMPORT_REJECTED_TEXT = "Paperless hat den Import abgelehnt."
 
 
 class ExtractionNotReadyError(AppError):
@@ -44,6 +50,20 @@ def findings(fields: list[dict[str, Any]]) -> list[Finding]:
     ]
 
 
+def found_deadlines(deadlines: list[dict[str, Any]]) -> list[FoundDeadline]:
+    """Gespeicherte Fristen einer Auswertung im Format der Aufgaben."""
+    return [
+        FoundDeadline(
+            description=str(item.get("beschreibung") or ""),
+            due_date=date.fromisoformat(item["faellig_am"]) if item.get("faellig_am") else None,
+            rule=item.get("regel"),
+            calculation=item.get("berechnung"),
+            certain=float(item.get("konfidenz") or 0) >= SAFE_CONFIDENCE,
+        )
+        for item in deadlines
+    ]
+
+
 class ExtractionService:
     """Holt den gelesenen Text eines Uploads aus den Chunks, ruft ``extract`` auf und speichert das Ergebnis."""
 
@@ -58,6 +78,7 @@ class ExtractionService:
         self._model = model
         self._max_chars = max_chars
         self._auto_write = auto_write
+        self._apply_lock = threading.Lock()
 
     @property
     def model_name(self) -> str:
@@ -76,6 +97,21 @@ class ExtractionService:
                 if upload is not None and row.doc_type:
                     fields = json.loads(row.result_json or "{}").get("fields", [])
                     RecordService(session).apply(upload, row.doc_type, findings(fields), write=False, backfill=True)
+            return len(rows)
+
+    def apply_missing_tasks(self) -> int:
+        """Legt für schon ausgewertete Dokumente einmalig die Aufgaben an (Umstieg auf F07), nur in PaperMind."""
+        with self._session_factory() as session:
+            rows = ExtractionRepository(session).done_without_tasks()
+            for row in rows:
+                upload = UploadRepository(session).get(row.upload_id)
+                if upload is not None and upload.status != UploadStatus.FAILED.value:
+                    deadlines = json.loads(row.result_json or "{}").get("deadlines", [])
+                    # „Vergangen“ gilt vom Tag der Auswertung aus, der Zeitstempel bleibt darum stehen
+                    DeadlineTasks(session).apply(upload, found_deadlines(deadlines), row.updated_at.date())
+                flag_modified(row, "updated_at")
+                row.tasks_created = True
+                session.commit()
             return len(rows)
 
     def run(self, upload_id: int, *, raise_errors: bool = False) -> Extraction | None:
@@ -97,11 +133,7 @@ class ExtractionService:
             model_name = model.model_name
             try:
                 result = extract(pages, model, self._max_chars)
-                rejected = self._import_rejected(session, upload_id)
-                upload = UploadRepository(session).get(upload_id)
-                if not rejected and upload is not None:
-                    fields = [asdict(field) for field in result.fields]
-                    RecordService(session).apply(upload, result.doc_type, findings(fields), write=self._auto_write)
+                rejected = self._apply(session, upload_id, result)
             except AppError as error:
                 repo.set(
                     upload_id,
@@ -136,8 +168,28 @@ class ExtractionService:
                 model_name=result.model_name,
                 seconds=result.seconds,
                 error_text=None,
+                tasks_created=True,
                 result_json=json.dumps(result.to_json(), ensure_ascii=False),
             )
+
+    def _apply(self, session: Session, upload_id: int, result: ExtractionResult) -> bool:
+        """Übernimmt Angaben und Fristen. ``True``: Paperless hat den Import inzwischen abgelehnt, nichts gilt."""
+        # Zwei Auswertungen desselben Dokuments gleichzeitig legten Aufgaben sonst doppelt an
+        with self._apply_lock:
+            upload = UploadRepository(session).get(upload_id)
+            if upload is None:
+                return False
+            if self._import_rejected(session, upload_id):
+                return True
+            fields = [asdict(field) for field in result.fields]
+            RecordService(session).apply(upload, result.doc_type, findings(fields), write=self._auto_write)
+            deadlines = [asdict(deadline) for deadline in result.deadlines]
+            DeadlineTasks(session).apply(upload, found_deadlines(deadlines), date.today())
+            rejected = self._import_rejected(session, upload_id)
+            if rejected:
+                # Genau währenddessen abgelehnt: Das Aufräumen lief, bevor hier etwas stand
+                UploadRepository(session).discard_derived(upload_id, IMPORT_REJECTED_TEXT)
+            return rejected
 
     @staticmethod
     def _import_rejected(session: Session, upload_id: int) -> bool:

@@ -37,7 +37,6 @@ function reviewItem(id: number): ReviewItem {
         mirrored: false,
       },
     ],
-    deadlines: [],
     person: null,
     truncated: false,
     model: null,

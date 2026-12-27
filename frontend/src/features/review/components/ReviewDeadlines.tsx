@@ -1,33 +1,27 @@
 import { SectionTitle } from "@/components/ui/basics";
-import type { ReviewDeadline } from "@/features/review/types";
-import { URGENCY_TEXT_CLASS, dueLabel, dueUrgency } from "@/features/tasks/due";
-import { cn } from "@/lib/cn";
-import { formatDate } from "@/lib/format";
+import { ErrorState, LoadingState } from "@/components/ui/states";
+import { TaskList } from "@/features/tasks/components/TaskList";
+import { useTasks } from "@/features/tasks/queries";
 
-/** Fristen, die die KI im Dokument gefunden hat. */
-export function ReviewDeadlines({ deadlines }: { deadlines: ReviewDeadline[] }) {
+/** Fristen, die die KI im Dokument gefunden hat. Es sind dieselben Aufgaben wie in der Übersicht. */
+export function ReviewDeadlines({ uploadId }: { uploadId: number }) {
+  const tasks = useTasks({ upload_id: uploadId });
   return (
     <section className="mt-14" aria-label="Erkannte Fristen">
       <SectionTitle>Erkannte Fristen</SectionTitle>
-      <ul className="border-t border-line">
-        {deadlines.length === 0 && <li className="border-b border-line py-3 text-muted">Keine Fristen erkannt.</li>}
-        {deadlines.map((deadline) => (
-          <li key={`${deadline.beschreibung}-${deadline.faellig_am}`} className="border-b border-line py-3">
-            <p>{deadline.beschreibung}</p>
-            <p className="mt-0.5 text-[0.867rem]">
-              {deadline.faellig_am ? (
-                <span className={cn("num", URGENCY_TEXT_CLASS[dueUrgency(deadline.faellig_am)])}>
-                  {formatDate(deadline.faellig_am)} · {dueLabel(deadline.faellig_am)}
-                </span>
-              ) : (
-                <span className="text-muted">{deadline.regel ?? "ohne Datum"}</span>
-              )}
-              {deadline.quelle && <span className="text-faint"> · {deadline.quelle}</span>}
-            </p>
-            {deadline.berechnung && <p className="mt-0.5 text-[0.8rem] text-faint">Berechnet: {deadline.berechnung}</p>}
-          </li>
-        ))}
-      </ul>
+      {tasks.isPending ? (
+        <LoadingState label="Fristen werden geladen" className="py-4" />
+      ) : tasks.isError ? (
+        <ErrorState
+          title="Die Fristen konnten nicht geladen werden"
+          error={tasks.error}
+          onRetry={() => void tasks.refetch()}
+        />
+      ) : tasks.data.length === 0 ? (
+        <p className="border-y border-line py-3 text-muted">Keine Fristen erkannt.</p>
+      ) : (
+        <TaskList tasks={tasks.data} showDocumentLink={false} intro={false} />
+      )}
     </section>
   );
 }

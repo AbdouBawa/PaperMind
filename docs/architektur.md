@@ -165,6 +165,8 @@ keine CORS-Freigaben.
   dem Dokumentdatum (Bekanntgabe +3 Tage, ab 2025 +4, Wochenende → Montag). **Feiertage fehlen.** Regeln mit anderem
   Bezug („vor Vertragsende“, „zum Quartalsende“) bleiben ohne Datum, statt falsch vorwärts gerechnet zu werden. Berechnete Fristen sind
   höchstens 0,7, `berechnung` erklärt den Weg.
+- **Aufgaben aus Fristen** (`features/tasks/deadlines.py`): legt nach jeder Auswertung Aufgaben an und gleicht sie ab. Was ein
+  Mensch bearbeitet, abgehakt oder gelöscht hat, bleibt unverändert.
 - Ergebnis in der eigenen Tabelle `extraktion`. `uploads.gewaehlter_typ` bleibt unverändert,
   **nach Paperless wird nichts geschrieben**. Scheitert die Auswertung, bleibt der Upload durchsuchbar; jede Ausnahme setzt
   den Stand auf `fehler`, nie bleibt er auf `laeuft` hängen (auch nicht nach einem Neustart).

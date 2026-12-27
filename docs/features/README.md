@@ -17,8 +17,8 @@ jede Funktion neue Felder anlegt und die vorhandenen Daten bleiben sollen. Das p
 |---|---|---|---|---|
 | 1 | [U01 Seitenaufbau](U01-seitenaufbau.md) | Wunsch | | gebaut, Kalender und Einstellungen füllen sich mit den anderen Funktionen |
 | 2 | [F14 Personen](F14-personen.md) | F14, W01 | Soll | Empfänger ist nur ein Textfeld |
-| 3 | [F06 Angaben speichern](F06-angaben-speichern.md) | F06, W01 | **Muss** | erkannt, aber „Prüfen“ speichert nichts |
-| 4 | [F07 Aufgaben aus Fristen](F07-aufgaben.md) | F07, F09 | **Muss** | Fristen erkannt, keine Aufgaben daraus, Bearbeiten nur im Backend |
+| 3 | [F06 Angaben speichern](F06-angaben-speichern.md) | F06, W01 | **Muss** | fertig, Eintragen ohne Klick noch aus |
+| 4 | [F07 Aufgaben aus Fristen](F07-aufgaben.md) | F07, F09 | **Muss** | fertig |
 | 5 | [W02 Kalender](W02-kalender.md) | W02 | Wunsch | Knopf ist Attrappe |
 | 6 | [F01 Scan-Ordner](F01-scan-ordner.md) | F01, W03 | **Muss** | fehlt |
 | 7 | [F04 Stapel trennen](F04-stapel-trennen.md) | F04, F05 | **Muss** | fehlt |

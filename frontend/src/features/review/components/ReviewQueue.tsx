@@ -44,7 +44,7 @@ export function ReviewQueue({ queue, note }: { queue: ReviewItem[]; note: ReactN
         </section>
         <ReviewFields key={current.upload_id} item={current} />
       </div>
-      <ReviewDeadlines deadlines={current.deadlines} />
+      <ReviewDeadlines uploadId={current.upload_id} />
     </>
   );
 }

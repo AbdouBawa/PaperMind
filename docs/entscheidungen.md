@@ -81,3 +81,7 @@ Kurze Begründungen für Stellen, an denen es mehrere Wege gab.
     merkt sich nur, *welche* Angabe fehlt, eingetragen wird der Wert, der dann gilt. So bleibt nichts Veraltetes liegen, und
     Paperless darf aus sein. Eintragen ohne Klick ist aus, bis der Nutzer die gemessene Fehlerquote kennt und einschaltet.
     Die Musterbescheide sperrt der Paperless-Client selbst, weil jeder Schreibzugriff durch ihn geht.
+31. **Fristen sind Aufgaben, wiedererkannt am Gelesenen (F07, 2026-12-27).** Jede Aufgabe aus einer Frist merkt sich, was
+    die KI gelesen hat. Eine neue Auswertung vergleicht damit, nicht mit dem heutigen Text. Angefasstes bleibt, Gelöschtes
+    bleibt unsichtbar gespeichert, Unberührtes wird aufgefrischt oder entfernt. Grenze: Nennt die KI beim nächsten Mal
+    statt der alten eine andere Frist mit demselben Tag oder derselben Regel, gilt sie als dieselbe. Lieber das als doppelte Aufgaben nach jeder Auswertung.

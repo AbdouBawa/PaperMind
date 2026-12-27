@@ -20,15 +20,15 @@ Wird vom Skill `m3-weiterbauen` gelesen und nach jedem Schritt aktualisiert. Abl
 |---|---|---|---|
 | 0 | Alembic | fertig | `f8b5efa` |
 | 1 | F14 Personen | fertig | `1c6478a` |
-| 2 | F06 Angaben speichern | fertig | siehe Commit „F06“ |
-| 3 | F07 Aufgaben aus Fristen | offen | |
-| 4 | W02 Kalender | offen | |
-| 5 | F01 Scan-Ordner | offen | |
+| 2 | F06 Angaben speichern | fertig | `5799942` |
+| 3 | F07 Aufgaben aus Fristen | fertig | siehe Commit „F07“ |
+| 4 | W02 Kalender | in Arbeit | |
+| 5 | F01 Scan-Ordner | in Arbeit (Agent, Zweig `m3-f01`) | |
 | 6 | F04 Stapel trennen | offen | |
 | 7 | F02 Kisten | offen | |
 | 8 | F10 Chat mit Werkzeugen | offen | |
-| 9 | F12 Dokumente finden | offen | |
-| 10 | N04 Anmeldung | offen | |
+| 9 | F12 Dokumente finden | in Arbeit (Agent, Zweig `m3-f12`) | |
+| 10 | N04 Anmeldung | in Arbeit (Agent, Zweig `m3-n04`) | |
 
 ## Plan der laufenden Funktion
 
@@ -55,6 +55,7 @@ Neue Themen stehen in `.oxlintrc.json` und `pyproject.toml` (nur ergänzt): Back
 - F14: Einstellungen → Personen (umbenennen, zusammenführen, löschen im Dialog), Prüfen → „Wem gehört das Dokument?“,
   Detailseite → Person. Je 1280 und 375 px.
 - F06: Prüfen (neu aufgebaut, speichert sofort) und Detailseite → Angaben mit Verlauf und „Zurücknehmen“.
+- F07: Übersicht und Detailseite → Aufgaben: „Bitte prüfen“ mit Rechenweg, „Stimmt so“, Stift öffnet den Dialog.
 
 ## Vom Nutzer einzutragen oder einzuschalten
 

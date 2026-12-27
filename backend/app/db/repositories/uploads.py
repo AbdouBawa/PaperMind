@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session
 from app.db.models import DocumentPerson, Extraction, ReadState, ReadStatus, Upload, UploadStatus
 from app.db.repositories.chunks import ChunkRepository
 from app.db.repositories.records import RecordRepository
+from app.db.repositories.tasks import TaskRepository
 
 
 class UploadRepository:
@@ -62,6 +63,8 @@ class UploadRepository:
     def save(self, upload: Upload) -> Upload:
         self._session.add(upload)
         self._session.commit()
+        if upload.paperless_doc_id is not None:
+            TaskRepository(self._session).link_document(upload.id)
         return upload
 
     def discard_derived(self, upload_id: int, reason: str) -> None:
@@ -72,6 +75,7 @@ class UploadRepository:
         """
         ChunkRepository(self._session).delete_for_upload(upload_id)
         RecordRepository(self._session).forget_upload(upload_id)
+        TaskRepository(self._session).forget_upload(upload_id)
         extraction = self._session.get(Extraction, upload_id)
         if extraction is not None:
             self._session.delete(extraction)

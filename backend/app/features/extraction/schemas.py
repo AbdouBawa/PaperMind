@@ -80,7 +80,6 @@ class ReviewItemOut(BaseModel):
     fields: list[RecordFieldOut]
     # ``None`` nur, wenn die Zuordnung noch fehlt
     person: DocumentPersonOut | None
-    deadlines: list[ExtractedDeadlineOut]
     truncated: bool
     model: str | None
 
@@ -97,7 +96,6 @@ def review_item(
         title=title,
         fields=fields,
         person=person,
-        deadlines=out.deadlines,
         truncated=out.truncated,
         model=out.model,
     )

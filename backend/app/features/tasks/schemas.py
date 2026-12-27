@@ -1,6 +1,7 @@
 """Formate für Aufgaben."""
 
 from datetime import date, datetime
+from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
@@ -32,6 +33,8 @@ class TaskUpdate(BaseModel):
     due_date: date | None = None
     priority: TaskPriority | None = None
     status: TaskStatus | None = None
+    # „Stimmt so“: entfernt die Markierung „bitte prüfen“
+    confirmed: Literal[True] | None = None
 
     _clean = field_validator("description")(_clean_description)
 
@@ -46,4 +49,8 @@ class TaskOut(BaseModel):
     priority: TaskPriority
     status: TaskStatus
     source: TaskSource
+    upload_id: int | None
+    needs_review: bool
+    # Warum geprüft werden soll, bei berechneten Fristen der Rechenweg
+    explanation: str | None
     created_at: datetime
