@@ -14,7 +14,7 @@ from __future__ import annotations
 
 import json
 import re
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from dataclasses import dataclass, field
 from typing import Any, Protocol
 
@@ -74,10 +74,21 @@ class ChatModel(Protocol):
 
 
 class LmStudioChatModel:
-    def __init__(self, base_url: str, model_name: str, timeout: float = 120) -> None:
+    def __init__(
+        self,
+        base_url: str,
+        model_name: str,
+        timeout: float = 120,
+        prepare: Callable[[str], None] | None = None,
+    ) -> None:
         self.model_name = model_name
         self._url = f"{base_url.rstrip('/')}/v1/chat/completions"
         self._timeout = timeout
+        self._prepare = prepare
+
+    def _make_ready(self) -> None:
+        if self._prepare is not None:
+            self._prepare(self.model_name)
 
     def complete(self, system: str, user: str) -> str:
         body = {
@@ -87,6 +98,7 @@ class LmStudioChatModel:
             "reasoning_effort": "none",  # Qwen3.5 soll nicht erst „nachdenken“ (gemessen: 1 bis 2 s je Antwort)
             "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}],
         }
+        self._make_ready()
         try:
             response = httpx.post(self._url, json=body, timeout=self._timeout)
             response.raise_for_status()
@@ -115,6 +127,7 @@ class LmStudioChatModel:
         if tools:
             body["tools"] = tools
             body["tool_choice"] = "required" if must_call else "auto"
+        self._make_ready()
         try:
             with httpx.stream("POST", self._url, json=body, timeout=self._timeout) as response:
                 response.raise_for_status()

@@ -34,6 +34,7 @@ from app.features.health import routes as health
 from app.features.llm import routes as models
 from app.features.llm.model_choice import LmStudioModels, ModelManager
 from app.features.llm.model_idle import ModelIdleWatcher
+from app.features.llm.readiness import ModelReadiness
 from app.features.persons import routes as persons
 from app.features.reading.reader import LmStudioReader, Reader, start_server
 from app.features.reading.reading_queue import ReadingQueue
@@ -92,6 +93,17 @@ def _chosen_model(factory: sessionmaker[Session], default: str) -> str:
         return SettingRepository(session).get(MODEL_KEY) or default
 
 
+def _language_models(
+    factory: sessionmaker[Session], settings: Settings, manager: ModelManager
+) -> tuple[LmStudioChatModel, LmStudioJsonModel]:
+    """Die Modelle für Fragen und Auswertung. Beide stellen vor jeder Anfrage den eingestellten Kontext sicher."""
+    prepare = ModelReadiness(manager)
+    return (
+        LmStudioChatModel(settings.lmstudio_url, _chosen_model(factory, settings.chat_model), prepare=prepare),
+        LmStudioJsonModel(settings.lmstudio_url, _chosen_model(factory, settings.extraction_model), prepare=prepare),
+    )
+
+
 def _start_background(app: FastAPI, settings: Settings) -> list[asyncio.Task[None]]:
     """Baut alles auf, was mit Paperless und dem Scan-Ordner arbeitet, und startet die Hintergrundläufe."""
     state = app.state
@@ -146,25 +158,21 @@ def create_app(
         app.state.auth_service = AuthService(app.state.session_factory)
         reranker = CrossEncoderReranker(settings.reranker_model) if settings.reranker_model else None
         app.state.search_service = SearchService(app.state.session_factory, embedder, reranker)
-        # Ein Objekt für beide Wege, damit die Modellwahl für beide gilt
-        language_model = chat_model or LmStudioChatModel(
-            settings.lmstudio_url, _chosen_model(app.state.session_factory, settings.chat_model)
-        )
-        app.state.chat_service = ChatService(app.state.search_service, language_model, settings.chat_top_k)
-        app.state.conversation_service = ConversationService(
-            app.state.session_factory, app.state.search_service, language_model, settings.chat_top_k
-        )
         app.state.model_manager = model_manager or LmStudioModels(
             settings.lmstudio_url,
             settings.reader_model,
             settings.chat_context_length,
             start_server=start_server,
         )
+        # Ein Objekt für beide Wege, damit die Modellwahl für beide gilt
+        own_chat, own_json = _language_models(app.state.session_factory, settings, app.state.model_manager)
+        language_model, json_model = chat_model or own_chat, extraction_model or own_json
+        app.state.chat_service = ChatService(app.state.search_service, language_model, settings.chat_top_k)
+        app.state.conversation_service = ConversationService(
+            app.state.session_factory, app.state.search_service, language_model, settings.chat_top_k
+        )
         app.state.model_idle = ModelIdleWatcher(
             app.state.session_factory, app.state.model_manager, settings.model_idle_minutes
-        )
-        json_model = extraction_model or LmStudioJsonModel(
-            settings.lmstudio_url, _chosen_model(app.state.session_factory, settings.extraction_model)
         )
         app.state.extraction_service = ExtractionService(
             app.state.session_factory,

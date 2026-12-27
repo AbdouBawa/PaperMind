@@ -31,7 +31,7 @@ class ModelManager(Protocol):
         """Startet LM Studio auf diesem Rechner, falls es nicht läuft."""
 
     def activate(self, name: str) -> None:
-        """Macht ``name`` zum geladenen Chat-Modell (lädt es, falls nötig, und wirft andere Chat-Modelle aus)."""
+        """Macht ``name`` zum geladenen Chat-Modell mit dem eingestellten Kontext und wirft dafür andere aus."""
 
     def eject(self) -> None:
         """Wirft Chat- und Lese-Modell aus dem Speicher."""
@@ -106,12 +106,20 @@ class LmStudioModels:
                     f"{entry.get('key')} ließ sich nicht auswerfen. Bitte in LM Studio auswerfen.",
                 )
 
+    def _has_enough_context(self, entry: dict[str, Any]) -> bool:
+        """LM Studio lädt ein Modell bei einer Anfrage auch von selbst, dann mit seinem kleinen Standard-Kontext."""
+        try:
+            wanted = min(self._context, entry.get("max_context_length") or self._context)
+            return all(i["config"]["context_length"] >= wanted for i in entry["loaded_instances"])
+        except (KeyError, TypeError):
+            return True  # Ohne die Angabe lieber nicht neu laden
+
     def activate(self, name: str) -> None:
         entries = self._entries()
         target = next((e for e in entries if e.get("key") == name), None)
         if target is None:
             raise ModelManagerError(f"{name} ist in LM Studio nicht vorhanden.")
-        if target.get("loaded_instances"):
+        if target.get("loaded_instances") and self._has_enough_context(target):
             return
         # Zuerst das bisherige Chat-Modell auswerfen, zwei große Modelle passen nicht in den Speicher
         self._unload([e for e in entries if _is_chat_model(e, self._reader)])

@@ -6,7 +6,10 @@ import respx
 from fastapi.testclient import TestClient
 
 from app.db.models import ReadState, ReadStatus
+from app.features.chat.service import LmStudioChatModel
+from app.features.extraction.model import LmStudioJsonModel
 from app.features.llm.model_choice import LmStudioModels, ModelInfo, ModelManagerError
+from app.features.llm.readiness import ModelReadiness
 from app.main import create_app
 from tests.conftest import existing_types_payload
 from tests.test_chat import FakeChatModel
@@ -245,3 +248,36 @@ def test_idle_watcher_skips_when_switching(models_client, manager):
     finally:
         switch_lock.release()
     assert manager.calls == []
+
+
+def loaded(context, maximum=262144):
+    instance = {"id": "chat", "config": {"context_length": context}}
+    return {
+        "models": [{"key": "chat", "type": "llm", "max_context_length": maximum, "loaded_instances": [instance]}],
+    }
+
+
+@respx.mock
+@pytest.mark.parametrize(
+    ("entries", "reloads"),
+    [(loaded(8192), 1), (loaded(16384), 0), (loaded(8192, maximum=8192), 0), (ENTRIES, 0)],
+    ids=["zu klein", "passt", "mehr kann das Modell nicht", "ohne Angabe"],
+)
+def test_model_loaded_by_lm_studio_itself_gets_the_full_context(entries, reloads):
+    """LM Studio lädt bei einer Anfrage auch von selbst, dann passen lange Dokumente nicht hinein."""
+    respx.get(BASE).respond(200, json=entries)
+    unload = respx.post(f"{BASE}/unload").respond(200, json={})
+    load = respx.post(f"{BASE}/load").respond(200, json={})
+    ModelReadiness(LmStudioModels("http://lm:1234", "leser", 16384))("chat")
+    assert (unload.call_count, load.call_count) == (reloads, reloads)
+
+
+@respx.mock
+def test_model_is_prepared_before_the_request_and_a_failure_there_does_not_stop_it():
+    respx.get(BASE).mock(side_effect=httpx.ConnectError("aus"))
+    respx.post("http://lm:1234/v1/chat/completions").respond(
+        200, json={"choices": [{"message": {"content": '{"a": 1}'}}]}
+    )
+    prepare = ModelReadiness(LmStudioModels("http://lm:1234", "leser", 16384))
+    assert LmStudioJsonModel("http://lm:1234", "chat", prepare=prepare).complete_json("", "", {}, 10) == {"a": 1}
+    assert LmStudioChatModel("http://lm:1234", "chat", prepare=prepare).complete("", "") == '{"a": 1}'
