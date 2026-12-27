@@ -4,6 +4,7 @@ import re
 from datetime import timedelta
 
 import pytest
+from fastapi.routing import iter_route_contexts
 from fastapi.testclient import TestClient
 from sqlalchemy import select, text
 
@@ -49,11 +50,8 @@ def login(client, password=SECRET):
 
 def all_routes(routes):
     """Alle Endpunkte mit ihren Methoden, auch die in eingebundenen Routern."""
-    for route in routes:
-        if hasattr(route, "effective_candidates"):
-            yield from all_routes(route.effective_candidates())
-        else:
-            yield route.path, sorted(getattr(route, "methods", None) or [])
+    for route in iter_route_contexts(routes):
+        yield route.path, sorted(route.methods or [])
 
 
 def fill(path):
