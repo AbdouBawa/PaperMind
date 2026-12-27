@@ -1,6 +1,6 @@
 # W05 Briefe an mehrere Personen
 
-Freigabe: nein
+Freigabe: ja (Nutzer im Chat, 2026-12-27, samt Annahmen)
 Stand: geplant
 Baut auf: [F14 Personen](F14-personen.md)
 

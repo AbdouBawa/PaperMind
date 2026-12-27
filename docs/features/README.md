@@ -9,7 +9,7 @@ und die Entscheidungen des Nutzers vom 2026-12-27. Der Stand ist am Code geprüf
 ## Reihenfolge
 
 Zuerst kommt, worauf anderes aufbaut: Personen vor dem Speichern, Speichern vor Aufgaben, Aufgaben vor dem Kalender.
-Nr. 1 bis 11 sind freigegeben (Nutzer, 2026-12-27), Nr. 12 und 13 warten auf Freigabe. Vor Nr. 2 kommen **Datenbank-Migrationen** (Alembic), weil fast
+Alle Funktionen sind freigegeben (Nutzer, 2026-12-27). Vor Nr. 2 kommen **Datenbank-Migrationen** (Alembic), weil fast
 jede Funktion neue Felder anlegt und die vorhandenen Daten bleiben sollen. Das passt nur, solange die Abgabe weit weg ist
 (Nutzer: „später“, kein Datum bekannt). **Wird es knapp, gehen F01, F04 und F02 vor**, denn diese Muss-Funktionen fehlen ganz.
 
@@ -26,8 +26,8 @@ jede Funktion neue Felder anlegt und die vorhandenen Daten bleiben sollen. Das p
 | 9 | [F10 Chat mit Werkzeugen](F10-chat.md) | F10, F11, N02 | **Muss** | fertig, erste Frage nach dem Start zu langsam |
 | 10 | [F12 Dokumente finden](F12-dokumente-finden.md) | F12, W01 | Soll | gebaut, im Browser und mit echtem Paperless noch nicht angesehen |
 | 11 | [N04 Anmeldung](N04-anmeldung.md) | N04, N07 | Konzept | gebaut, Prüfung am Handy offen |
-| 12 | [W05 Briefe an mehrere Personen](W05-familienbriefe.md) | Wunsch | Wunsch | geplant, wartet auf Freigabe |
-| 13 | [W06 Eigene Dokumenttypen](W06-eigene-dokumenttypen.md) | Wunsch | Wunsch | geplant, wartet auf Freigabe |
+| 12 | [W05 Briefe an mehrere Personen](W05-familienbriefe.md) | Wunsch | Wunsch | freigegeben, in Arbeit |
+| 13 | [W06 Eigene Dokumenttypen](W06-eigene-dokumenttypen.md) | Wunsch | Wunsch | freigegeben, in Arbeit |
 
 ## Schon fertig
 
