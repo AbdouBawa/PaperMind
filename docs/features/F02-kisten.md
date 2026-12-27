@@ -1,6 +1,6 @@
 # F02 Kiste und Blatt
 
-Freigabe: nein
+Freigabe: ja (Nutzer im Chat, 2026-12-27, samt Annahmen)
 Stand: geplant
 Deckt ab: F02, Teil von F11
 

@@ -6,12 +6,12 @@ und die Entscheidungen des Nutzers vom 2026-12-27. Der Stand ist am Code geprüf
 **So wird gearbeitet:** Jede Funktion hat eine Datei nach [VORLAGE.md](VORLAGE.md). Gebaut wird erst, wenn dort
 `Freigabe: ja` steht. Das setzt nur der Mensch. Nicht Besprochenes steht in jeder Datei unter „Annahmen“.
 
-## Reihenfolge (Vorschlag, noch nicht entschieden)
+## Reihenfolge
 
 Zuerst kommt, worauf anderes aufbaut: Personen vor dem Speichern, Speichern vor Aufgaben, Aufgaben vor dem Kalender.
-Der Umbau der Ordner ist erledigt (2026-12-27). Davor stünde noch die Einführung von **Datenbank-Migrationen** (Alembic), weil fast jede Funktion
-neue Felder anlegt und die vorhandenen Daten bleiben sollen. Das passt nur, solange die Abgabe weit weg ist (Nutzer:
-„später“, kein Datum bekannt). **Wird es knapp, gehen F01, F04 und F02 vor**, denn diese Muss-Funktionen fehlen ganz.
+Alle Funktionen sind freigegeben (Nutzer, 2026-12-27). Vor Nr. 2 kommen **Datenbank-Migrationen** (Alembic), weil fast
+jede Funktion neue Felder anlegt und die vorhandenen Daten bleiben sollen. Das passt nur, solange die Abgabe weit weg ist
+(Nutzer: „später“, kein Datum bekannt). **Wird es knapp, gehen F01, F04 und F02 vor**, denn diese Muss-Funktionen fehlen ganz.
 
 | Nr. | Datei | Deckt ab | Vorrang | Stand heute |
 |---|---|---|---|---|

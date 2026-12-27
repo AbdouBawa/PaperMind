@@ -60,5 +60,6 @@ Architektur: `docs/architektur.md`, API: `docs/api.md`.
 
 - `.claude/skills/frontend-schlicht/SKILL.md`: Oberfläche gestalten oder umgestalten
 - `.claude/skills/app-starten/SKILL.md`: App starten, ausprobieren, Startfehler
+- `.claude/skills/m3-weiterbauen/SKILL.md`: freigegebene Funktionen nacheinander selbstständig fertigbauen (nur auf Aufruf)
 - `.claude/agents/reviewer.md`: unabhängige Durchsicht einer Änderung (nur lesend)
 - `ki/`: Übergaben, Prompts und Pläne für KI-Sitzungen (`ki/README.md`). Neue Übergaben und Prompts dorthin, nicht in den Projektordner.

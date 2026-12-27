@@ -1,6 +1,6 @@
 # F12 Dokumente finden und sortieren
 
-Freigabe: nein
+Freigabe: ja (Nutzer im Chat, 2026-12-27, samt Annahmen)
 Stand: geplant (Filter nach Typ und Zeitraum sind fertig)
 Deckt ab: F12, W01
 

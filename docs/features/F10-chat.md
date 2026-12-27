@@ -1,6 +1,6 @@
 # F10 Chat mit Werkzeugen
 
-Freigabe: nein
+Freigabe: ja (Nutzer im Chat, 2026-12-27, samt Annahmen)
 Stand: geplant (Fragen zu Dokumenten sind fertig)
 Deckt ab: F10, F11, N02
 

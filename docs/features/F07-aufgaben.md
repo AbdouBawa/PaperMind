@@ -1,6 +1,6 @@
 # F07 Aufgaben aus Fristen
 
-Freigabe: nein
+Freigabe: ja (Nutzer im Chat, 2026-12-27, samt Annahmen)
 Stand: geplant (Erkennen ist fertig, Anlegen und Bearbeiten fehlen)
 Deckt ab: F07, F09
 

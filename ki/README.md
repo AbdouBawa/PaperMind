@@ -9,9 +9,10 @@ Hier liegen Übergaben, Prompts und Pläne. Nicht in den Projektordner oder nach
 | `plaene/` | Pläne für größere Vorhaben | `PLAN-<Thema>.md` |
 
 ## Aktuell
-- `prompts/PROMPT-M3-Start.md`: **Start der nächsten Sitzung** (zum Einfügen in einen neuen Chat)
+- `uebergabe/UEBERGABE-M3-Automatik.md`: **neuester Stand**, wird vom Skill `m3-weiterbauen` fortgeschrieben (Start: `prompts/PROMPT-M3-Automatik.md`)
+- `prompts/PROMPT-M3-Start.md`: älterer Start (vor dem Umbau)
 - `prompts/PROMPT-M2-Rueckblick.md`: was in der Sitzung „M2 abschließen“ gemacht wurde (für Arbeitsbericht oder Prüfung)
-- `uebergabe/UEBERGABE-M2-Abschluss.md`: **neuester Stand** (M2 abgeschlossen: Fehlerlücken zu, Doku, HyDE- und Chat-Befund, nichts committet)
+- `uebergabe/UEBERGABE-M2-Abschluss.md`: davor (M2 abgeschlossen: Fehlerlücken zu, Doku, HyDE- und Chat-Befund, nichts committet)
 - `uebergabe/UEBERGABE-M2-Extraktion-Pruefen.md`: davor (KI-Extraktion mit Gemma 4, Fristen, Prüfen mit echten Daten)
 - `prompts/PROMPT-M2-Abschluss.md`: Start der vorigen Sitzung
 - `plaene/TESTS-SPAETER-M3.md`: Testideen für Meilenstein 3

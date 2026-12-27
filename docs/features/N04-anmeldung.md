@@ -1,6 +1,6 @@
 # N04 Zugriff im Heimnetz mit Passwort
 
-Freigabe: nein
+Freigabe: ja (Nutzer im Chat, 2026-12-27, samt Annahmen)
 Stand: geplant
 Deckt ab: N04, N07
 

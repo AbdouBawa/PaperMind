@@ -1,6 +1,6 @@
 # F06 Angaben erkennen, prüfen und speichern
 
-Freigabe: nein
+Freigabe: ja (Nutzer im Chat, 2026-12-27, samt Annahmen)
 Stand: geplant (Erkennen ist fertig, Speichern fehlt)
 Deckt ab: F06, W01
 

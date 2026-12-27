@@ -1,6 +1,6 @@
 # F14 Personen
 
-Freigabe: nein
+Freigabe: ja (Nutzer im Chat, 2026-12-27, samt Annahmen)
 Stand: geplant
 
 ## Ziel
