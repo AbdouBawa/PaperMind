@@ -15,6 +15,8 @@ from app.features.records.values import clean_sender, normalize
 # Ab hier gilt ein Wert als sicher (``extraction.result.SAFE``: steht so im gelesenen Text)
 SAFE_CONFIDENCE = 0.95
 TYPE_KEY = "typ"
+# Ohne Wahl des Menschen bestimmt die KI den Typ. Belegen lässt er sich im Text nicht
+AI_TYPE_CONFIDENCE = 0.7
 TITLE_KEY = "titel"
 
 
@@ -36,8 +38,8 @@ class Finding:
 
     @property
     def certain(self) -> bool:
-        """Titel und Zusammenfassung sind nie im Text belegt, gelten aber gleich (F06, Annahmen)."""
-        return bool(self.value) and (self.confidence >= SAFE_CONFIDENCE or self.kind == "worded")
+        """Titel, Zusammenfassung und Typ sind nie im Text belegt, gelten aber gleich (F06 und F01, Annahmen)."""
+        return bool(self.value) and (self.confidence >= SAFE_CONFIDENCE or self.kind in ("worded", "type"))
 
 
 class RecordService:
@@ -58,7 +60,11 @@ class RecordService:
         """
         # Erst die Sperre, dann schreiben: Endpunkte halten sie ebenfalls, während sie auf die Datenbank warten
         with assign_lock:
-            self._apply_type(upload, doc_type, mirrored=not backfill)
+            if upload.chosen_type is not None:
+                self._apply_type(upload, upload.chosen_type, doc_type, mirrored=not backfill)
+            else:
+                by_ai = Finding(TYPE_KEY, "Dokumenttyp", "type", doc_type, AI_TYPE_CONFIDENCE, None)
+                self._apply_finding(upload, by_ai, 0, write=write)
             for position, finding in enumerate(findings, start=1):
                 self._apply_finding(upload, finding, position, write=write)
             if backfill and (title := self._records.field(upload.id, TITLE_KEY)) is not None:
@@ -101,10 +107,10 @@ class RecordService:
         self._records.add(field)
         return field
 
-    def _apply_type(self, upload: Upload, doc_type: str, *, mirrored: bool) -> None:
-        """Der Typ steht seit dem Hochladen fest (Wahl des Nutzers). Sieht die KI einen anderen, wird gefragt."""
+    def _apply_type(self, upload: Upload, chosen: str, doc_type: str, *, mirrored: bool) -> None:
+        """Der Mensch hat den Typ beim Hochladen gewählt. Sieht die KI einen anderen, wird gefragt."""
         field = self._records.field(upload.id, TYPE_KEY)
-        matches = doc_type == upload.chosen_type
+        matches = doc_type == chosen
         if field is None:
             field = RecordField(
                 upload_id=upload.id,
@@ -112,7 +118,7 @@ class RecordService:
                 label="Dokumenttyp",
                 kind="type",
                 position=0,
-                value=upload.chosen_type,
+                value=chosen,
                 source=ChangeSource.HUMAN.value,
                 open=not matches,
                 mirrored=mirrored,
@@ -121,7 +127,7 @@ class RecordService:
         elif field.open:
             field.open = doc_type != field.value
         field.proposal, field.confidence = doc_type, SAFE_CONFIDENCE if doc_type == field.value else 0.5
-        field.reference = f"deine Wahl beim Hochladen: {upload.chosen_type}"
+        field.reference = f"deine Wahl beim Hochladen: {chosen}"
 
     # ------------------------------------------------------------- Entscheiden
 

@@ -34,10 +34,14 @@ class Settings(BaseSettings):
     max_upload_mb: int = Field(default=50, gt=0)
     upload_title_prefix: str = ""
 
+    # Scan-Ordner: Neue PDFs und Bilder darin nimmt PaperMind von selbst an (F01). Leer = aus.
+    # Nicht der consume-Ordner von Paperless, sonst greifen beide nach derselben Datei.
+    scan_folder: str = ""
+
     # Sichere Angaben der KI ohne Klick in Paperless eintragen (F06). Aus, bis der Nutzer die Fehlerquote kennt
     # (docs/messungen.md) und selbst einschaltet. Was ein Mensch bestätigt, wird immer eingetragen.
     paperless_auto_write: bool = False
-    # Hintergrundlauf, der bestätigte Angaben einträgt. Nur in Tests aus
+    # Hintergrundläufe: Übergabe an Paperless, bestätigte Angaben eintragen, Scan-Ordner. Nur in Tests aus
     paperless_sync: bool = True
 
     # Suche: Reranker. Gemessen (docs/messungen.md): bge-reranker-v2-m3 hebt Recall@3 von 39 auf 47 von 53,
@@ -76,6 +80,11 @@ class Settings(BaseSettings):
     @classmethod
     def _strip_trailing_slash(cls, value: str) -> str:
         return value.rstrip("/")
+
+    @field_validator("scan_folder")
+    @classmethod
+    def _strip_scan_folder(cls, value: str) -> str:
+        return value.strip()
 
     @property
     def max_upload_bytes(self) -> int:

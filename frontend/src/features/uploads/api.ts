@@ -9,15 +9,22 @@ export const getUploads = (limit = 20) => api<Upload[]>(`/uploads${toQuery({ lim
 
 export const getUpload = (id: number) => api<Upload>(`/uploads/${id}`);
 
+/** Wiederholt den Schritt, an dem ein Upload gescheitert ist (Übergabe, Lesen oder Auswerten). */
+export const retryUpload = (id: number) => api<Upload>(`/uploads/${id}/retry`, { method: "POST" });
+
 /**
  * Lädt eine Datei hoch und meldet den Fortschritt (0 bis 1).
  * XMLHttpRequest statt fetch, weil fetch keinen Upload-Fortschritt liefert.
  */
-export function uploadFile(file: File, documentType: string, onProgress: (fraction: number) => void): Promise<Upload> {
+export function uploadFile(
+  file: File,
+  documentType: string | null,
+  onProgress: (fraction: number) => void,
+): Promise<Upload> {
   return new Promise((resolve, reject) => {
     const form = new FormData();
     form.append("file", file, file.name);
-    form.append("document_type", documentType);
+    if (documentType) form.append("document_type", documentType);
 
     const request = new XMLHttpRequest();
     request.open("POST", "/api/uploads");

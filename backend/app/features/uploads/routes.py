@@ -1,19 +1,23 @@
 """Hochladen von Dateien und Verfolgen des Imports in Paperless."""
 
+import asyncio
 import logging
 from typing import Annotated, cast
 
-from fastapi import APIRouter, Depends, File, Form, Query, Request, UploadFile
+from fastapi import APIRouter, Depends, File, Form, Query, Request, Response, UploadFile
+from sqlalchemy.orm import Session
 
 from app.config import Settings
 from app.db.models import ReadStatus, UploadStatus
 from app.db.repositories.extractions import ExtractionRepository
 from app.db.repositories.read_states import ReadStateRepository
 from app.db.repositories.uploads import UploadRepository
-from app.document_types import DEFAULT_DOCUMENT_TYPE, DOCUMENT_TYPES
-from app.errors import NotFoundError, PaperlessError, ValidationError
+from app.document_types import DOCUMENT_TYPES
+from app.errors import NotFoundError, PaperlessError, PaperlessUnreachableError, ValidationError
 from app.features.reading.reading_queue import ReadingQueue
 from app.features.uploads.file_validation import ALLOWED_EXTENSIONS, validate_file
+from app.features.uploads.handover import PaperlessHandover
+from app.features.uploads.intake import Intake
 from app.features.uploads.schemas import UploadConfig, UploadOut, upload_out
 from app.features.uploads.status import refresh_upload, refresh_uploads
 from app.paperless.client import PaperlessClient
@@ -23,6 +27,7 @@ from app.web.deps import (
     get_extraction_repository,
     get_paperless,
     get_read_state_repository,
+    get_session,
     get_type_registry,
     get_upload_repository,
 )
@@ -36,6 +41,14 @@ def get_reading_queue(request: Request) -> ReadingQueue | None:
     return cast(ReadingQueue | None, request.app.state.reading_queue)
 
 
+def get_intake(request: Request) -> Intake:
+    return cast(Intake, request.app.state.intake)
+
+
+def get_handover(request: Request) -> PaperlessHandover:
+    return cast(PaperlessHandover, request.app.state.handover)
+
+
 @router.get("/uploads/config")
 async def upload_config(settings: Annotated[Settings, Depends(get_app_settings)]) -> UploadConfig:
     return UploadConfig(
@@ -47,62 +60,64 @@ async def upload_config(settings: Annotated[Settings, Depends(get_app_settings)]
 @router.post("/uploads", status_code=201)
 async def create_upload(
     file: Annotated[UploadFile, File(description="PDF, PNG, JPG, JPEG oder TIFF")],
+    response: Response,
     settings: Annotated[Settings, Depends(get_app_settings)],
-    paperless: Annotated[PaperlessClient, Depends(get_paperless)],
-    registry: Annotated[DocumentTypeRegistry, Depends(get_type_registry)],
-    uploads: Annotated[UploadRepository, Depends(get_upload_repository)],
-    states: Annotated[ReadStateRepository, Depends(get_read_state_repository)],
-    reading: Annotated[ReadingQueue | None, Depends(get_reading_queue)],
-    document_type: Annotated[str, Form(description="Vom Nutzer gewählter Typ")] = DEFAULT_DOCUMENT_TYPE,
+    intake: Annotated[Intake, Depends(get_intake)],
+    handover: Annotated[PaperlessHandover, Depends(get_handover)],
+    session: Annotated[Session, Depends(get_session)],
+    document_type: Annotated[str | None, Form(description="Vom Nutzer gewählter Typ, leer = KI entscheidet")] = None,
     title: Annotated[str | None, Form(description="Optionaler Titel, sonst der Dateiname")] = None,
 ) -> UploadOut:
     """Nimmt genau eine Datei an. Mehrere Dateien schickt die Oberfläche einzeln.
 
-    Ablauf: prüfen, Upload speichern, an Paperless weitergeben, Aufgaben-ID merken. Danach wird die Datei im
-    Hintergrund gelesen und durchsuchbar gemacht (``read_status``), wenn ``READ_AFTER_UPLOAD`` an ist.
-    Schlägt die Weitergabe fehl, bleibt der Upload mit Status ``fehler`` gespeichert.
+    Ablauf: prüfen, im Eingang sichern, an Paperless weitergeben. Gelesen wird im Hintergrund (``read_status``), wenn
+    ``READ_AFTER_UPLOAD`` an ist. Ist Paperless aus, bleibt der Upload auf ``hochgeladen`` und wird später von selbst
+    übergeben. Lehnt Paperless ab, bleibt er mit Status ``fehler`` gespeichert. Gibt es die Datei schon, kommt der
+    frühere Upload zurück (200, ``duplicate``).
     """
-    if document_type not in DOCUMENT_TYPES:
+    if document_type and document_type not in DOCUMENT_TYPES:
         raise ValidationError(f"Unbekannter Dokumenttyp: {document_type}")
 
     # Höchstens ein Byte mehr lesen als erlaubt: genug, um „zu groß“ zu erkennen
     content = await file.read(settings.max_upload_bytes + 1)
     checked = validate_file(file.filename, content, settings.max_upload_bytes)
 
-    # Paperless erlaubt höchstens 128 Zeichen im Titel
-    own_title = (title or "").strip()[:128] or None
-    full_title = f"{settings.upload_title_prefix}{own_title or checked.stem}"[:128]
-
-    upload = uploads.create(filename=checked.filename, chosen_type=document_type, chosen_title=own_title)
+    chosen = {"chosen_type": document_type or None, "chosen_title": (title or "").strip()[:128] or None}
+    accepted = await asyncio.to_thread(intake.accept, checked, **chosen)
+    if accepted.duplicate and await handover.forget_deleted(accepted.upload_id):
+        accepted = await asyncio.to_thread(intake.accept, checked, **chosen)
+    if accepted.duplicate:
+        response.status_code = 200
+        return _current(session, accepted.upload_id).model_copy(update={"duplicate": True})
     try:
-        type_id = await registry.id_for(document_type)
-        task_id = await paperless.post_document(
-            filename=checked.filename,
-            content=checked.content,
-            mime_type=checked.mime_type,
-            title=full_title,
-            document_type_id=type_id,
-        )
+        await handover.hand_over(accepted.upload_id)
+    except PaperlessUnreachableError as error:
+        logger.warning("Upload %s wartet auf Paperless: %s", accepted.upload_id, error.detail)
     except PaperlessError as error:
-        upload.status = UploadStatus.FAILED.value
-        upload.error_text = error.detail
-        uploads.save(upload)
         # Die Oberfläche erfährt, unter welcher ID der gescheiterte Upload gespeichert ist
-        error.extra["upload_id"] = upload.id
+        error.extra["upload_id"] = accepted.upload_id
         raise
+    return _current(session, accepted.upload_id)
 
-    upload.paperless_task_id = task_id
-    upload.status = UploadStatus.PROCESSING.value
-    uploads.save(upload)
-    if reading is not None:
-        # Paperless hat die Datei schon. Scheitert das Ablegen im Eingang, bleibt der Upload gültig, nur ohne Suche.
-        try:
-            reading.store(upload.id, checked.filename, checked.content)
-            reading.enqueue(upload.id)
-        except OSError as error:
-            logger.warning("Upload %s nicht im Eingang abgelegt: %s", upload.id, error)
-            states.set(upload.id, ReadStatus.FAILED, error_text="Die Datei ließ sich nicht im Eingang ablegen.")
-    return upload_out(upload, states.get(upload.id))
+
+def _current(session: Session, upload_id: int) -> UploadOut:
+    """Stand eines Uploads, frisch aus der Datenbank: Andere Sitzungen haben ihn gerade geändert."""
+    session.expire_all()
+    upload = UploadRepository(session).get(upload_id)
+    if upload is None:
+        raise NotFoundError(f"Upload {upload_id} gibt es nicht.")
+    return upload_out(upload, ReadStateRepository(session).get(upload_id), ExtractionRepository(session).get(upload_id))
+
+
+@router.post("/uploads/{upload_id}/retry")
+def retry_upload(
+    upload_id: int,
+    intake: Annotated[Intake, Depends(get_intake)],
+    session: Annotated[Session, Depends(get_session)],
+) -> UploadOut:
+    """Wiederholt den Schritt, an dem ein Upload gescheitert ist: Übergabe an Paperless, Lesen oder Auswerten."""
+    intake.retry(upload_id)
+    return _current(session, upload_id)
 
 
 @router.get("/uploads")
@@ -204,7 +219,7 @@ async def read_paperless_document(
         type_name = await registry.name_for(raw.get("document_type"))
         upload = uploads.create_from_paperless(
             filename=raw.get("original_file_name") or f"paperless-{document_id}.pdf",
-            chosen_type=type_name if type_name in DOCUMENT_TYPES else DEFAULT_DOCUMENT_TYPE,
+            chosen_type=type_name if type_name in DOCUMENT_TYPES else None,
             paperless_doc_id=document_id,
         )
     if not reading.has_file(upload.id):

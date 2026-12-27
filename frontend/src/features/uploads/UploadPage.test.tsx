@@ -14,7 +14,8 @@ vi.mock("@/features/documents/api");
 const UPLOAD: Upload = {
   id: 7,
   filename: "brief.pdf",
-  chosen_type: "Sonstiges",
+  chosen_type: null,
+  ai_type: null,
   status: "wird_verarbeitet",
   error_text: null,
   paperless_task_id: "a",

@@ -20,7 +20,7 @@ from app.db.repositories.uploads import UploadRepository
 from app.errors import AppError
 from app.features.calendar.appointments import AppointmentEvents, FoundAppointment
 from app.features.extraction.fields import FIELD_KINDS
-from app.features.extraction.model import JsonModel
+from app.features.extraction.model import ExtractionOfflineError, JsonModel
 from app.features.extraction.result import DEFAULT_MAX_CHARS, ExtractedAppointment, ExtractionResult, extract
 from app.features.extraction.text import pages_from_chunks
 from app.features.records.service import SAFE_CONFIDENCE, Finding, RecordService
@@ -129,8 +129,11 @@ class ExtractionService:
                 session.commit()
             return len(rows)
 
-    def run(self, upload_id: int, *, raise_errors: bool = False) -> Extraction | None:
-        """Extrahiert und speichert. Fehler stehen danach in der Tabelle; mit ``raise_errors`` auch als Ausnahme."""
+    def run(self, upload_id: int, *, raise_errors: bool = False, wait_if_offline: bool = False) -> Extraction | None:
+        """Extrahiert und speichert. Fehler stehen danach in der Tabelle; mit ``raise_errors`` auch als Ausnahme.
+
+        ``wait_if_offline``: Ist LM Studio aus, bleibt der Stand auf „wartet“, der Aufrufer versucht es später erneut.
+        """
         with self._session_factory() as session:
             repo = ExtractionRepository(session)
             chunks = ChunkRepository(session).for_upload(upload_id)
@@ -150,9 +153,10 @@ class ExtractionService:
                 result = extract(pages, model, self._max_chars)
                 rejected = self._apply(session, upload_id, result)
             except AppError as error:
+                waits = wait_if_offline and isinstance(error, ExtractionOfflineError)
                 repo.set(
                     upload_id,
-                    ExtractionStatus.FAILED,
+                    ExtractionStatus.WAITING if waits else ExtractionStatus.FAILED,
                     error_text=error.detail,
                     model_name=model_name,
                     seconds=round(time.perf_counter() - started, 1),

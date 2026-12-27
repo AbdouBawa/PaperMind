@@ -16,11 +16,51 @@ class UploadRepository:
     def __init__(self, session: Session) -> None:
         self._session = session
 
-    def create(self, *, filename: str, chosen_type: str, chosen_title: str | None = None) -> Upload:
+    def create(self, *, filename: str, chosen_type: str | None, chosen_title: str | None = None) -> Upload:
         upload = Upload(filename=filename, chosen_type=chosen_type, chosen_title=chosen_title)
         self._session.add(upload)
         self._session.commit()
         return upload
+
+    def add(
+        self,
+        *,
+        filename: str,
+        checksum: str,
+        chosen_type: str | None = None,
+        chosen_title: str | None = None,
+        scan_file: str | None = None,
+    ) -> Upload:
+        """Wie ``create``, aber ohne Festschreiben: Erst muss die Datei im Eingang liegen."""
+        upload = Upload(
+            filename=filename,
+            checksum=checksum,
+            chosen_type=chosen_type,
+            chosen_title=chosen_title,
+            scan_file=scan_file,
+        )
+        self._session.add(upload)
+        self._session.flush()
+        return upload
+
+    def find_by_checksum(self, checksum: str) -> Upload | None:
+        """Neuester Upload mit demselben Inhalt. Gescheiterte zählen nicht, die darf man neu schicken."""
+        return self._session.scalar(
+            select(Upload)
+            .where(Upload.checksum == checksum, Upload.status != UploadStatus.FAILED.value)
+            .order_by(Upload.id.desc())
+            .limit(1)
+        )
+
+    def with_status(self, status: UploadStatus) -> list[Upload]:
+        return list(self._session.scalars(select(Upload).where(Upload.status == status.value).order_by(Upload.id)))
+
+    def still_in_scan_folder(self) -> list[Upload]:
+        """Angenommen, aber die Datei ist noch nicht verschoben (z. B. weil das Backend dazwischen endete)."""
+        return list(self._session.scalars(select(Upload).where(Upload.scan_file.is_not(None))))
+
+    def knows_task(self, task_id: str) -> bool:
+        return self._session.scalar(select(Upload.id).where(Upload.paperless_task_id == task_id).limit(1)) is not None
 
     def get(self, upload_id: int) -> Upload | None:
         return self._session.get(Upload, upload_id)
@@ -42,7 +82,7 @@ class UploadRepository:
         rows = self._session.scalars(query.order_by(Upload.id))
         return {row.paperless_doc_id: row for row in rows if row.paperless_doc_id is not None}
 
-    def create_from_paperless(self, *, filename: str, chosen_type: str, paperless_doc_id: int) -> Upload:
+    def create_from_paperless(self, *, filename: str, chosen_type: str | None, paperless_doc_id: int) -> Upload:
         """Eintrag für ein Dokument, das schon in Paperless liegt (nicht über PaperMind hochgeladen)."""
         upload = Upload(
             filename=filename,

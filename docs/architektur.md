@@ -38,8 +38,9 @@ Browser (React)  ──/api──▶  PaperMind-Backend (FastAPI)  ──REST + 
 
 | Thema (`features/`) | Inhalt neben Endpunkten und Formaten |
 |---|---|
-| `uploads` | `file_validation.py` (Endung, Dateisignatur, Größe), `status.py` (Stand der Paperless-Aufgabe → eigener Status) |
-| `reading` | `reader.py` (Lesen über LM Studio), `reading_queue.py` (Warteschlange) |
+| `scan_folder` | `watcher.py` (Ordner abfragen, annehmen, verschieben, Meldungen) |
+| `uploads` | `file_validation.py` (Endung, Dateisignatur, Größe), `intake.py` (Annahme, Duplikate, Wiederholen), `handover.py` (Übergabe an Paperless), `status.py` (Stand der Paperless-Aufgabe → eigener Status) |
+| `reading` | `reader.py` (Lesen über LM Studio), `reading_queue.py` (Warteschlange), `inbox.py` (Eingang) |
 | `extraction` | `service.py` (Ablauf), `model.py`, `fields.py`, `text.py`, `values.py`, `result.py`, `deadlines.py` |
 | `search` | `service.py` (Indexieren, Vektor + Stichwort per RRF), `chunking.py` (`DoclingDocument` → Chunks), `embedding.py` (BGE-M3, lädt erst bei der ersten Suche), `reranking.py` |
 | `chat` | `service.py` (Antwort mit Quellen) |
@@ -51,7 +52,7 @@ Browser (React)  ──/api──▶  PaperMind-Backend (FastAPI)  ──REST + 
 | `document_types`, `tasks`, `stats`, `health` | nur Endpunkte und Formate |
 
 Wer wen benutzen darf, prüft `import-linter` (Verträge in `backend/pyproject.toml`): `main` → `features` → `web` →
-`paperless` und `db`. Zwischen den Themen: `uploads` → `reading` → `extraction` und `chat` → `search` → die übrigen.
+`paperless` und `db`. Zwischen den Themen: `scan_folder` → `uploads` → `reading` → `extraction` und `chat` → `search` → die übrigen.
 
 ### Zugriffsschutz (N04)
 
@@ -70,19 +71,29 @@ Ausnahmen stehen nur in der Liste `PUBLIC`. `tests/test_auth.py` ruft jede Route
 ### Ablauf eines Uploads
 
 1. `POST /api/uploads` prüft Typ, Endung, Signatur und Größe. Bei Ablehnung entsteht kein Eintrag.
-2. Der Upload wird mit Status `hochgeladen` gespeichert.
-3. Das Backend übergibt die Datei an `POST /api/documents/post_document/` und merkt sich die
-   Aufgaben-ID. Status: `wird_verarbeitet`.
-   Scheitert die Übergabe, bleibt der Upload mit Status `fehler` und Fehlertext gespeichert,
-   die Antwort ist 502 oder 503.
+2. `Intake.accept` (`features/uploads/intake.py`) vergleicht die Prüfsumme (SHA-256) und legt Eintrag (Status
+   `hochgeladen`), Kopie im Eingang und Lesestand gemeinsam an. Festgeschrieben wird zuletzt: Gibt es den Eintrag, liegt
+   auch die Datei. Gescheiterte und in Paperless gelöschte Dokumente zählen nicht als Duplikat.
+3. `PaperlessHandover` (`handover.py`) übergibt alles mit Status `hochgeladen` an `POST /api/documents/post_document/` und
+   merkt sich die Aufgaben-ID. Status: `wird_verarbeitet`. Der Endpunkt versucht es sofort, ein Hintergrundlauf holt nach.
+   Ist Paperless aus, bleibt der Upload auf `hochgeladen`. Lehnt es ab, steht er auf `fehler`, die Antwort ist 502.
+   Riss die letzte Übergabe ab, sucht der Lauf zuerst deren Importaufgabe, damit nichts doppelt entsteht.
 4. `GET /api/uploads/{id}` fragt `GET /api/tasks/?task_id=…` ab. `success` → `fertig` mit
    Dokument-ID, `failure` → `fehler` mit der Meldung von Paperless.
+
+### Scan-Ordner (F01)
+
+`ScanFolder` (`features/scan_folder/watcher.py`) fragt den Ordner aus `SCAN_FOLDER` alle 2 s ab, nur die oberste Ebene, ohne
+versteckte und temporäre Dateien. Eine Datei ist fertig, wenn Größe und Änderungszeit 4 s gleich bleiben und sie sich öffnen
+lässt (PDF: mit `%%EOF` am Ende). Was sich auch nach 30 s Ruhe nicht öffnen lässt, wandert nach `fehler`, mit Grund in
+`scan_meldungen`. Danach `Intake.accept`, dann verschieben nach `erledigt`. Solange das aussteht, steht der Name in
+`uploads.scan_datei`: Nach einem Abbruch wird nur das Verschieben nachgeholt. Überschrieben oder gelöscht wird nichts.
 
 ### Fehlerbehandlung
 
 | Lage | Antwort |
 |---|---|
-| Paperless nicht erreichbar, Zeitüberschreitung | 503 `paperless_unreachable` |
+| Paperless nicht erreichbar, Zeitüberschreitung | 503 `paperless_unreachable`, ein Upload wird trotzdem angenommen (201) und wartet |
 | Paperless antwortet mit Fehler | 502 `paperless_error` |
 | Paperless lehnt den Token ab | 502 `paperless_auth_failed` |
 | Falsches Format / Inhalt passt nicht zur Endung | 415 `unsupported_file_type` |
@@ -125,9 +136,9 @@ Einen Weg zurück gibt es nicht, dafür ist die Sicherung da. Sicherungen lösch
 | `hooks/` | `useDebouncedValue.ts` |
 | `lib/` | `apiClient.ts` (einzige Stelle mit `fetch`), Formate, `cn.ts`, gemeinsamer Schlüssel der Kennzahlen |
 
-Themen: `auth`, `dashboard`, `uploads`, `documents`, `review`, `tasks`, `chat`, `persons`, `records`, `calendar`. Importiert wird über `@/` (= `src/`), im selben
+Themen: `auth`, `dashboard`, `scans`, `uploads`, `documents`, `review`, `tasks`, `chat`, `persons`, `records`, `calendar`. Importiert wird über `@/` (= `src/`), im selben
 Ordner über `./`. Erlaubt ist `app` → `features` → `components`, `hooks` → `lib`. Zwischen den Themen:
-`dashboard` → `uploads`, `tasks`; `review` → `uploads`, `documents`, `tasks`, `records`, `persons`;
+`dashboard` → `uploads`, `tasks`, `scans`; `review` → `uploads`, `documents`, `tasks`, `records`, `persons`;
 `uploads` → `documents`; `documents` → `tasks`, `records`, `persons`; `records` → `persons`;
 `calendar` → `tasks`.
 oxlint sperrt alles andere (`frontend/.oxlintrc.json`).
@@ -152,11 +163,11 @@ keine CORS-Freigaben.
 
 ### Lesen nach dem Upload und Chat (Meilenstein 2)
 
-- `POST /uploads` gibt die Datei wie bisher an Paperless und legt sie danach in den Eingang
-  (`INBOX_DIR/<upload_id>/<dateiname>`). `ReadingQueue` (`features/reading/reading_queue.py`, ein Hintergrund-Thread) liest sie mit
+- `POST /uploads` und der Scan-Ordner legen die Datei zuerst in den Eingang (`INBOX_DIR/<upload_id>/<dateiname>`). `ReadingQueue` (`features/reading/reading_queue.py`, ein Hintergrund-Thread) liest sie mit
   `LmStudioReader` (`features/reading/reader.py`, Docling-VLM mit LightOnOCR-3 0.8B, Seiten auf 1600 px, 4 parallel) und ruft
   `SearchService.index_document` auf. Der Stand steht in der Tabelle `lesestand`.
-  Beim Start werden Einträge mit `wartet`/`liest` neu eingereiht.
+  Beim Start werden Einträge mit `wartet`/`liest` neu eingereiht, ebenso unterbrochene Auswertungen. Ist LM Studio aus,
+  bleiben Lesen und Auswerten auf `wartet` und kommen alle 30 s erneut dran.
 - `POST /chat` (`features/chat/service.py`): Suche (Top 5, mit Reranker) → nummerierte Abschnitte im Prompt → LM Studio
   (OpenAI-kompatibel, `CHAT_MODEL`, `reasoning_effort: none`) → Antwort mit `[n]`.
 - Tests setzen unechte Modelle ein (`create_app(..., reader=, chat_model=, extraction_model=)`), Lesen nach dem Upload und
@@ -166,8 +177,8 @@ keine CORS-Freigaben.
 - Lehnt Paperless den Import ab, liest die Warteschlange nicht (Prüfung vor dem Lesen und vor dem Indexieren). Wird die
   Ablehnung erst beim Abgleich bekannt (`refresh_uploads` in `features/uploads/status.py`), entfernt `UploadRepository.discard_derived`
   Abschnitte und Auswertung wieder; eine Auswertung, die währenddessen fertig wird, verwirft ihr Ergebnis, und `/review`
-  überspringt abgelehnte Uploads. Eine kleine Lücke bleibt: Lehnt Paperless erst ab, nachdem schon indexiert ist, und
-  fragt niemand den Stand ab, bleibt der Upload durchsuchbar, bis jemand die Upload-Liste öffnet.
+  überspringt abgelehnte Uploads. Laufende Importe verfolgt
+  der Hintergrundlauf alle 10 s, auch wenn niemand die Seite offen hat.
 - Noch nicht: Textschicht-Vergleich, Rückschreiben nach Paperless.
 
 ### KI-Auswertung: Typ, Felder, Fristen (Meilenstein 2)

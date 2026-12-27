@@ -7,6 +7,7 @@ function upload(changes: Partial<Upload> = {}): Upload {
     id: 1,
     filename: "a.pdf",
     chosen_type: "Rechnung",
+    ai_type: null,
     status: "fertig",
     error_text: null,
     paperless_task_id: null,

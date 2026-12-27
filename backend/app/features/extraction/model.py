@@ -18,6 +18,10 @@ class ExtractionUnavailableError(AppError):
     code = "extraction_unavailable"
 
 
+class ExtractionOfflineError(ExtractionUnavailableError):
+    """LM Studio ist aus. Das liegt nicht am Dokument, darum lohnt sich ein späterer Versuch."""
+
+
 class ExtractionInvalidError(AppError):
     """Das Sprachmodell hat eine Antwort geschickt, die nicht zum Schema passt."""
 
@@ -54,6 +58,10 @@ class LmStudioJsonModel:
             response = httpx.post(self._url, json=body, timeout=self._timeout)
             response.raise_for_status()
             text = response.json()["choices"][0]["message"]["content"] or ""
+        except (httpx.NetworkError, httpx.ConnectTimeout, httpx.RemoteProtocolError) as error:
+            raise ExtractionOfflineError(
+                f"LM Studio antwortet nicht. Läuft es mit {self.model_name}? ({type(error).__name__})"
+            ) from error
         except httpx.HTTPError as error:
             raise ExtractionUnavailableError(
                 f"Das Sprachmodell antwortet nicht. Läuft LM Studio mit {self.model_name}? ({type(error).__name__})"

@@ -4,6 +4,8 @@ Weg und Einstellungen sind die gemessenen aus ``backend/tools/suche/ocr_lesen.py
 Seiten auf 1600 px Höhe, 4 Seiten parallel, etwa 13 s je Seite). ``Reader`` ist die Schnittstelle, die die
 Warteschlange kennt. Tests setzen einen unechten Leser ein, damit kein Modell und kein LM Studio nötig ist.
 
+Ist LM Studio aus, meldet der Leser ``ReaderUnavailableError``: Die Warteschlange versucht es dann später erneut.
+
 Einschränkungen: Eine vorhandene Textschicht wird nicht genutzt, jedes Dokument wird ganz neu gelesen.
 """
 
@@ -17,6 +19,11 @@ import time
 from pathlib import Path
 from typing import TYPE_CHECKING, Protocol
 
+import httpx
+from pydantic import AnyUrl
+
+from app.errors import AppError
+
 if TYPE_CHECKING:
     from docling_core.types.doc import DoclingDocument
 
@@ -28,9 +35,42 @@ PARALLEL = 4
 PAGE_HEIGHT = 1600
 
 
+class ReaderUnavailableError(AppError):
+    """LM Studio antwortet nicht. Das liegt nicht am Dokument, darum später noch einmal."""
+
+    status_code = 503
+    code = "reader_unavailable"
+
+
 class Reader(Protocol):
     def read(self, content: bytes, filename: str) -> tuple[DoclingDocument, int]:
         """Liest eine Datei. Gibt das Dokument und die Zahl der Seiten zurück."""
+
+
+def file_problem(content: bytes, filename: str) -> str | None:
+    """Öffnet die Datei zur Probe. Gibt den Grund zurück, wenn sie sich nicht (ganz) lesen lässt."""
+    if filename.lower().endswith(".pdf"):
+        import pypdfium2 as pdfium
+        from docling.utils.locks import pypdfium2_lock
+
+        try:
+            with pypdfium2_lock:
+                pdf = pdfium.PdfDocument(content)
+                pages = len(pdf)
+                pdf.close()
+        except pdfium.PdfiumError as error:
+            locked = "password" in str(error).lower()
+            return "Die PDF ist mit einem Kennwort geschützt." if locked else "Die PDF ist beschädigt."
+        return None if pages else "Die PDF enthält keine Seite."
+    from PIL import Image, ImageSequence
+
+    try:
+        with Image.open(io.BytesIO(content)) as image:
+            for frame in ImageSequence.Iterator(image):
+                frame.load()
+    except (OSError, ValueError, SyntaxError, Image.DecompressionBombError):
+        return "Das Bild ist beschädigt oder unvollständig."
+    return None
 
 
 def render_pages(content: bytes, filename: str, target: Path) -> int:
@@ -41,11 +81,14 @@ def render_pages(content: bytes, filename: str, target: Path) -> int:
     # Einschränkung: alle Seiten liegen gleichzeitig im Speicher (etwa 5 MB je Seite)
     if filename.lower().endswith(".pdf"):
         import pypdfium2 as pdfium
+        from docling.utils.locks import pypdfium2_lock
 
-        pdf = pdfium.PdfDocument(content)
-        for i in range(len(pdf)):
-            page = pdf[i]
-            images.append(page.render(scale=PAGE_HEIGHT / page.get_height()).to_pil().convert("RGB"))
+        # pdfium verträgt keine zwei Threads zugleich, der Scan-Ordner öffnet Dateien nebenher
+        with pypdfium2_lock:
+            pdf = pdfium.PdfDocument(content)
+            for i in range(len(pdf)):
+                page = pdf[i]
+                images.append(page.render(scale=PAGE_HEIGHT / page.get_height()).to_pil().convert("RGB"))
     else:
         # PNG, JPG und auch mehrseitige TIFF
         with Image.open(io.BytesIO(content)) as image:
@@ -72,9 +115,32 @@ def render_pages(content: bytes, filename: str, target: Path) -> int:
 class LmStudioReader:
     """Liest mit dem Vision-Modell ``model`` in LM Studio. Lädt das Modell, falls es nicht geladen ist."""
 
-    def __init__(self, model: str, timeout: float = 900) -> None:
+    def __init__(self, model: str, base_url: str = "http://127.0.0.1:1234", timeout: float = 900) -> None:
         self.model = model
+        self._base_url = base_url.rstrip("/")
         self._timeout = timeout
+        self._start_tried = False
+
+    def _reachable(self) -> bool:
+        try:
+            return httpx.get(f"{self._base_url}/v1/models", timeout=10).is_success
+        except httpx.HTTPError:
+            return False
+
+    def _require_server(self) -> None:
+        """Antwortet LM Studio nicht, einmal den Server starten. Bleibt er aus, wartet das Dokument."""
+        if self._reachable():
+            self._start_tried = False
+            return
+        if not self._start_tried:
+            self._start_tried = True
+            try:
+                subprocess.run([LMS, "server", "start"], capture_output=True, timeout=60)
+            except (OSError, subprocess.SubprocessError) as error:
+                logger.warning("LM Studio ließ sich nicht starten: %s", error)
+            if self._reachable():
+                return
+        raise ReaderUnavailableError("LM Studio antwortet nicht. Das Lesen startet von selbst, sobald es läuft.")
 
     def _ensure_loaded(self) -> None:
         try:
@@ -102,6 +168,7 @@ class LmStudioReader:
         from docling.document_converter import DocumentConverter, PdfFormatOption
         from docling.pipeline.vlm_pipeline import VlmPipeline
 
+        self._require_server()
         self._ensure_loaded()
         with tempfile.TemporaryDirectory(prefix="papermind-lesen-") as folder:
             pdf = Path(folder) / "seiten.pdf"
@@ -113,6 +180,7 @@ class LmStudioReader:
                     PRESET,
                     engine_options=ApiVlmEngineOptions(
                         engine_type=VlmEngineType.API_LMSTUDIO,
+                        url=AnyUrl(f"{self._base_url}/v1/chat/completions"),
                         timeout=self._timeout,
                         concurrency=PARALLEL,
                         params={
@@ -129,7 +197,16 @@ class LmStudioReader:
                 format_options={InputFormat.PDF: PdfFormatOption(pipeline_cls=VlmPipeline, pipeline_options=options)}
             )
             started = time.perf_counter()
-            result = converter.convert(pdf)
+            try:
+                result = converter.convert(pdf)
+            except Exception:
+                if not self._reachable():
+                    self._require_server()
+                raise
+            # Fällt LM Studio mittendrin aus, liefert Docling ein leeres oder lückenhaftes Dokument ohne Ausnahme
+            incomplete = bool(result.errors) or not (result.document.texts or result.document.tables)
+            if incomplete and not self._reachable():
+                raise ReaderUnavailableError("LM Studio ist beim Lesen ausgefallen. Es wird von selbst wiederholt.")
             if result.errors:
                 logger.warning("Lesen mit Warnungen: %s", [str(e) for e in result.errors][:3])
             logger.info("%s gelesen: %d Seiten in %.0f s", filename, pages, time.perf_counter() - started)

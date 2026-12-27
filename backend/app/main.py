@@ -31,10 +31,13 @@ from app.features.llm import routes as models
 from app.features.llm.model_choice import LmStudioModels, ModelManager
 from app.features.llm.model_idle import ModelIdleWatcher
 from app.features.persons import routes as persons
+from app.features.reading.inbox import Inbox
 from app.features.reading.reader import LmStudioReader, Reader
 from app.features.reading.reading_queue import ReadingQueue
 from app.features.records import routes as records
 from app.features.records.paperless_sync import PaperlessSync
+from app.features.scan_folder import routes as scan_folder
+from app.features.scan_folder.watcher import ScanFolder
 from app.features.search import routes as search
 from app.features.search.embedding import BgeM3Embedder, Embedder
 from app.features.search.reranking import CrossEncoderReranker
@@ -42,6 +45,8 @@ from app.features.search.service import SearchService
 from app.features.stats import routes as stats
 from app.features.tasks import routes as tasks
 from app.features.uploads import routes as uploads
+from app.features.uploads.handover import PaperlessHandover
+from app.features.uploads.intake import Intake
 from app.features.uploads.status import refresh_upload
 from app.paperless.client import PaperlessClient
 from app.paperless.stores import PaperlessNames
@@ -59,6 +64,7 @@ FEATURES = (
     health,
     document_types,
     uploads,
+    scan_folder,
     documents,
     tasks,
     calendar,
@@ -70,6 +76,22 @@ FEATURES = (
     records,
     stats,
 )
+
+
+def _start_background(app: FastAPI, settings: Settings) -> list[asyncio.Task[None]]:
+    """Baut Annahme, Übergabe und Scan-Ordner auf und startet die Hintergrundläufe."""
+    state = app.state
+    inbox = Inbox(settings.inbox_dir)
+    state.intake = Intake(state.session_factory, inbox, state.reading_queue)
+    state.handover = PaperlessHandover(
+        state.session_factory, state.paperless, state.type_registry, inbox, settings.upload_title_prefix
+    )
+    state.scan_folder = ScanFolder(
+        settings.scan_folder, state.session_factory, state.intake, state.handover, settings.max_upload_bytes
+    )
+    if not settings.paperless_sync:
+        return []
+    return [asyncio.create_task(part.run()) for part in (state.paperless_sync, state.handover, state.scan_folder)]
 
 
 def create_app(
@@ -122,7 +144,7 @@ def create_app(
         if settings.read_after_upload:
             app.state.reading_queue = ReadingQueue(
                 app.state.session_factory,
-                reader or LmStudioReader(settings.reader_model),
+                reader or LmStudioReader(settings.reader_model, settings.lmstudio_url),
                 app.state.search_service,
                 settings.inbox_dir,
                 app.state.extraction_service if settings.extract_after_read else None,
@@ -157,12 +179,13 @@ def create_app(
             lambda upload, repository: refresh_upload(upload, app.state.paperless, repository),
             settings.upload_title_prefix,
         )
-        sync_task = asyncio.create_task(app.state.paperless_sync.run()) if settings.paperless_sync else None
+        background = _start_background(app, settings)
 
         yield
 
-        if sync_task is not None:
-            sync_task.cancel()
+        for task in background:
+            task.cancel()
+        await asyncio.gather(*background, return_exceptions=True)
         app.state.model_idle.stop()
         if app.state.reading_queue is not None:
             app.state.reading_queue.stop()

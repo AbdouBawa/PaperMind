@@ -23,6 +23,16 @@ class ExtractionRepository:
         rows = self._session.scalars(select(Extraction).where(Extraction.upload_id.in_(upload_ids)))
         return {row.upload_id: row for row in rows}
 
+    def resume_running(self) -> list[int]:
+        """Stellt Unterbrochenes auf „wartet“ und nennt alle wartenden Uploads (nach einem Neustart)."""
+        open_states = [ExtractionStatus.RUNNING.value, ExtractionStatus.WAITING.value]
+        query = select(Extraction).where(Extraction.status.in_(open_states)).order_by(Extraction.upload_id)
+        rows = list(self._session.scalars(query))
+        for row in rows:
+            row.status = ExtractionStatus.WAITING.value
+        self._session.commit()
+        return [row.upload_id for row in rows]
+
     def fail_running(self, error_text: str) -> int:
         """Setzt alle laufenden Auswertungen auf Fehler (nach einem Neustart läuft keine mehr)."""
         rows = list(

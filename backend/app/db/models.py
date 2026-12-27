@@ -65,20 +65,47 @@ class Base(DeclarativeBase):
 class Upload(Base):
     """Ein Upload-Vorgang samt der vom Nutzer gewählten Einordnung.
 
-    ``chosen_type`` ist in Meilenstein 2 die Musterlösung, an der die KI gemessen wird.
+    ``chosen_type`` ist die Wahl des Menschen (Musterlösung beim Messen). ``None``: Den Typ bestimmt die KI.
     """
 
     __tablename__ = "uploads"
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     filename: Mapped[str] = mapped_column("dateiname", String(255))
-    chosen_type: Mapped[str] = mapped_column("gewaehlter_typ", String(100))
+    chosen_type: Mapped[str | None] = mapped_column("gewaehlter_typ", String(100))
     # Beim Hochladen von Hand vergeben. Die KI überschreibt ihn nicht
     chosen_title: Mapped[str | None] = mapped_column("eigener_titel", String(128))
     paperless_task_id: Mapped[str | None] = mapped_column(String(64), index=True)
     paperless_doc_id: Mapped[int | None] = mapped_column(Integer)
     status: Mapped[str] = mapped_column(String(20), default=UploadStatus.UPLOADED.value, index=True)
     error_text: Mapped[str | None] = mapped_column("fehlertext", Text)
+    created_at: Mapped[datetime] = mapped_column("erstellt_am", UtcDateTime, default=utc_now, index=True)
+    # SHA-256 der Datei, erkennt dieselbe Datei wieder. ``None`` bei Uploads von vor F01
+    checksum: Mapped[str | None] = mapped_column("pruefsumme", String(64), index=True)
+    # Name im Scan-Ordner, solange die Datei dort noch liegt. Nach dem Verschieben leer
+    scan_file: Mapped[str | None] = mapped_column("scan_datei", String(255))
+    # Erster Versuch der Übergabe an Paperless. Gesetzt, aber ohne Aufgaben-ID: Ausgang unbekannt
+    handover_since: Mapped[datetime | None] = mapped_column("uebergabe_seit", UtcDateTime)
+
+
+class ScanNoticeKind(StrEnum):
+    KNOWN = "vorhanden"
+    FAILED = "fehler"
+
+
+class ScanNotice(Base):
+    """Eine Datei aus dem Scan-Ordner, aus der kein neuer Upload wurde (F01): kaputt oder schon vorhanden."""
+
+    __tablename__ = "scan_meldungen"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    filename: Mapped[str] = mapped_column("dateiname", String(255))
+    # Name im Unterordner ``erledigt`` oder ``fehler``
+    stored_as: Mapped[str] = mapped_column("abgelegt_als", String(255))
+    kind: Mapped[str] = mapped_column("art", String(10))
+    text: Mapped[str] = mapped_column(Text)
+    # Bei „schon vorhanden“ der frühere Upload
+    upload_id: Mapped[int | None] = mapped_column(Integer)
     created_at: Mapped[datetime] = mapped_column("erstellt_am", UtcDateTime, default=utc_now, index=True)
 
 
@@ -212,6 +239,8 @@ class ReadState(Base):
 
 
 class ExtractionStatus(StrEnum):
+    # LM Studio war aus oder das Backend endete dazwischen, wird von selbst nachgeholt
+    WAITING = "wartet"
     RUNNING = "laeuft"
     DONE = "fertig"
     FAILED = "fehler"

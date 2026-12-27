@@ -12,7 +12,8 @@ class UploadOut(BaseModel):
 
     id: int
     filename: str
-    chosen_type: str
+    # Wahl des Menschen. ``None``: Den Typ bestimmt die KI (``ai_type``)
+    chosen_type: str | None
     status: UploadStatus
     error_text: str | None
     paperless_task_id: str | None
@@ -27,6 +28,9 @@ class UploadOut(BaseModel):
     extract_status: ExtractionStatus | None = None
     extract_error: str | None = None
     extract_seconds: float | None = None
+    ai_type: str | None = None
+    # Nur beim Hochladen: Dieselbe Datei gab es schon, das hier ist der frühere Upload
+    duplicate: bool = False
 
 
 class UploadConfig(BaseModel):
@@ -47,4 +51,5 @@ def upload_out(upload: Upload, state: ReadState | None, extraction: Extraction |
         out.extract_status = ExtractionStatus(extraction.status)
         out.extract_error = extraction.error_text
         out.extract_seconds = extraction.seconds
+        out.ai_type = extraction.doc_type
     return out

@@ -103,3 +103,9 @@ Kurze Begründungen für Stellen, an denen es mehrere Wege gab.
     sich auf den Startbefehl zu verlassen. Im Heimnetz liefert es die gebaute Oberfläche aus, der Entwicklungsserver bleibt
     lokal. Die Sperre zählt alle Geräte zusammen: Wer im WLAN stört, kann neue Anmeldungen aufhalten, aber nicht durch
     Adresswechsel weiterraten. Angemeldete Geräte betrifft das nicht.
+35. **Scan-Ordner durch eigenes Abfragen, Eingang vor Paperless (F01, 2026-12-27).** Alle 2 s nachsehen genügt, geht auch bei
+    Netzwerkfreigaben und braucht kein Paket. Die Datei liegt zuerst sicher im Eingang, die Übergabe an Paperless ist ein
+    eigener, wiederholbarer Schritt. Darum ist Paperless aus kein Fehler mehr, sondern Warten. Dasselbe gilt für LM Studio.
+36. **Typwahl beim Hochladen ist freiwillig (F01, 2026-12-27).** Ohne Wahl gilt der Typ der KI sofort in PaperMind, nach
+    Paperless geht er wie jede KI-Angabe nur mit `PAPERLESS_AUTO_WRITE` oder nach Bestätigung. Liste und
+    Filter nehmen den Typ aus PaperMind (Nr. 33).

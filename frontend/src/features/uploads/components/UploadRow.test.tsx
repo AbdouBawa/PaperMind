@@ -31,23 +31,23 @@ function setup(item: UploadItem) {
 }
 
 describe("Upload-Zeile", () => {
-  it("zeigt Dateiname, Größe und den vorgewählten Typ „Sonstiges“", () => {
-    setup(makeItem());
+  it("zeigt Dateiname und Größe, den Typ bestimmt ohne Wahl die KI", async () => {
+    const { user, onTypeChange } = setup(makeItem({ documentType: null }));
 
     expect(screen.getByText("rechnung.pdf")).toBeInTheDocument();
     expect(screen.getByText("2,0 KB")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Typ für rechnung.pdf: Sonstiges" })).toBeEnabled();
-    expect(screen.queryByText("Bitte einen Typ wählen.")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Typ für rechnung.pdf: KI entscheidet" })).toBeEnabled();
+    expect(onTypeChange).not.toHaveBeenCalled();
+    await user.click(screen.getByRole("button", { name: /Typ für rechnung.pdf/ }));
+    await user.click(screen.getByRole("option", { name: "KI entscheidet" }));
+    expect(onTypeChange).toHaveBeenCalledWith("rechnung.pdf|2048|1", null);
   });
 
-  it("verlangt einen Typ: Ohne Auswahl erscheint ein Hinweis und das Feld ist als fehlerhaft markiert", () => {
-    setup(makeItem({ documentType: null }));
+  it("sagt, wenn es die Datei schon gibt oder Paperless aus ist", () => {
+    setup(makeItem({ phase: "verarbeitung", duplicate: true, waitingReason: "Paperless ist nicht erreichbar." }));
 
-    expect(screen.getByText("Bitte einen Typ wählen.")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Typ für rechnung.pdf: nicht gewählt" })).toHaveAttribute(
-      "aria-invalid",
-      "true",
-    );
+    expect(screen.getByText(/Schon vorhanden/)).toBeInTheDocument();
+    expect(screen.getByText(/Paperless ist nicht erreichbar. Die Datei ist gesichert/)).toBeInTheDocument();
   });
 
   it("meldet die Typ-Auswahl mit dem Schlüssel der Datei", async () => {

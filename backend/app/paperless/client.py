@@ -11,6 +11,7 @@ from __future__ import annotations
 import logging
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
+from datetime import datetime
 from typing import Any
 
 import httpx
@@ -90,6 +91,8 @@ class PaperlessClient:
             raise PaperlessAuthError("Paperless lehnt die Anmeldung ab. Bitte den API-Token im Backend prüfen.")
         if status == 404:
             raise NotFoundError("In Paperless nicht gefunden.")
+        if status in (502, 503, 504):
+            raise PaperlessUnreachableError(f"Paperless ist noch nicht bereit (HTTP {status}).")
         raise PaperlessError(f"Paperless meldet einen Fehler (HTTP {status}): {_short_error_text(response)}")
 
     async def _list_all(
@@ -172,6 +175,12 @@ class PaperlessClient:
         # API-Version 10 liefert eine paginierte Liste, ältere Versionen eine reine Liste
         results = data.get("results", []) if isinstance(data, dict) else data
         return results[0] if results else None
+
+    async def import_tasks_since(self, since: datetime) -> list[dict[str, Any]]:
+        """Importaufgaben ab einem Zeitpunkt, um eine Übergabe mit unbekanntem Ausgang wiederzufinden."""
+        params = {"task_type": "consume_file", "date_created_after": since.isoformat(), "page_size": PAGE_SIZE}
+        results = _json_object(await self._request("GET", "/api/tasks/", params=params)).get("results")
+        return results if isinstance(results, list) else []
 
     # ---------------------------------------------------------------- Dokumente
 

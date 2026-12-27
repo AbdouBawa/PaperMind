@@ -1,8 +1,8 @@
 /** Serverdaten über TanStack Query: Schlüssel, Abrufe und Änderungen. */
 
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef } from "react";
-import { getUploadConfig, getUploads } from "./api";
+import { getUploadConfig, getUploads, retryUpload } from "./api";
 import { isRecentlyBusy } from "./polling";
 
 const queryKeys = {
@@ -19,6 +19,8 @@ export function useUploads(limit = 5) {
   const uploads = useQuery({
     queryKey: queryKeys.uploads(limit),
     queryFn: () => getUploads(limit),
+    // Aus dem Scan-Ordner kommt Neues ohne Zutun dieser Seite
+    refetchOnWindowFocus: true,
     refetchInterval: (query) =>
       // Höchstens wenige Fehlversuche in Folge, und hängende alte Uploads lösen kein Nachfragen aus
       query.state.fetchFailureCount < 3 && query.state.data?.some((upload) => isRecentlyBusy(upload, Date.now()))
@@ -39,4 +41,12 @@ export function useUploads(limit = 5) {
     before.current = done;
   }, [client, done]);
   return uploads;
+}
+
+export function useRetryUpload() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: retryUpload,
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["uploads"] }),
+  });
 }

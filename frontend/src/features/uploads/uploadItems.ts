@@ -12,7 +12,7 @@ export type UploadPhase = "bereit" | "laedt" | "verarbeitung" | "fertig" | "fehl
 export interface UploadItem {
   key: string;
   file: File;
-  /** Gewählter Dokumenttyp. Pflicht: Ohne Typ wird nicht hochgeladen. */
+  /** Gewählter Dokumenttyp. null: Den Typ bestimmt die KI. */
   documentType: string | null;
   phase: UploadPhase;
   /** Fortschritt der Übertragung, 0 bis 1 */
@@ -20,6 +20,10 @@ export interface UploadItem {
   uploadId?: number;
   documentId?: number | null;
   error?: string;
+  /** Dieselbe Datei gab es schon, es entsteht kein zweites Dokument */
+  duplicate?: boolean;
+  /** Paperless ist aus: Die Datei liegt sicher im Eingang und wird später übergeben */
+  waitingReason?: string | null;
   /** Lesen für Suche und Chat, läuft nach dem Upload im Backend */
   readStatus?: ReadStatus | null;
   readError?: string | null;
@@ -32,9 +36,9 @@ export interface UploadItem {
 }
 
 type Action =
-  | { type: "add"; files: File[]; defaultType: string | null }
+  | { type: "add"; files: File[] }
   | { type: "remove"; key: string }
-  | { type: "set-type"; key: string; documentType: string }
+  | { type: "set-type"; key: string; documentType: string | null }
   | { type: "patch"; key: string; changes: Partial<UploadItem> }
   | { type: "clear-finished" };
 
@@ -46,7 +50,7 @@ export function reducer(items: UploadItem[], action: Action): UploadItem[] {
         ...action.files.map((file) => ({
           key: fileKey(file),
           file,
-          documentType: action.defaultType,
+          documentType: null,
           phase: "bereit" as const,
           progress: 0,
         })),
@@ -75,7 +79,8 @@ export function changesFromUpload(upload: Upload): Partial<UploadItem> {
   if (upload.status === "fehler") {
     return { phase: "fehler", error: upload.error_text ?? "Der Import ist fehlgeschlagen." };
   }
-  return { phase: "verarbeitung", ...read };
+  const waitingReason = upload.status === "hochgeladen" ? upload.error_text : null;
+  return { phase: "verarbeitung", waitingReason, ...read };
 }
 
 /** Solange Paperless importiert oder das Backend noch liest oder auswertet, wird nachgefragt. */
@@ -84,6 +89,9 @@ export function needsPolling(item: UploadItem): boolean {
   if (item.phase === "verarbeitung") return true;
   return (
     item.phase === "fertig" &&
-    (item.readStatus === "wartet" || item.readStatus === "liest" || item.extractStatus === "laeuft")
+    (item.readStatus === "wartet" ||
+      item.readStatus === "liest" ||
+      item.extractStatus === "wartet" ||
+      item.extractStatus === "laeuft")
   );
 }

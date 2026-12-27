@@ -1,6 +1,7 @@
 """Uploads: Annahme, Ablehnung, Weitergabe an Paperless und Statusverfolgung."""
 
 import httpx
+import pytest
 
 from tests.conftest import TEST_TOKEN, TYPE_IDS, paginated
 
@@ -49,12 +50,13 @@ def test_upload_wird_an_paperless_weitergegeben_und_gespeichert(client, paperles
     assert b'name="title"\r\n\r\nrechnung' in payload
 
 
-def test_upload_ohne_typ_nutzt_sonstiges(client, paperless_mock):
-    mock_post_document(paperless_mock)
+def test_upload_ohne_typ_ueberlaesst_ihn_der_ki(client, paperless_mock):
+    route = mock_post_document(paperless_mock)
 
     body = post_upload(client, document_type=None).json()
 
-    assert body["chosen_type"] == "Sonstiges"
+    assert body["chosen_type"] is None
+    assert b'name="document_type"' not in route.calls.last.request.content
 
 
 def test_upload_mit_titel_und_praefix(settings, paperless_mock):
@@ -137,29 +139,20 @@ def test_fehlende_datei_ergibt_422(client):
 # --------------------------------------------- Paperless nicht erreichbar
 
 
-def test_paperless_nicht_erreichbar_ergibt_503_und_upload_bleibt_als_fehler(client, paperless_mock):
-    paperless_mock.post("/api/documents/post_document/").mock(side_effect=httpx.ConnectError("aus"))
+@pytest.mark.parametrize(
+    ("error", "reason"),
+    [(httpx.ConnectError("aus"), "nicht erreichbar"), (httpx.ReadTimeout("zu langsam"), "nicht rechtzeitig")],
+)
+def test_paperless_nicht_erreichbar_upload_bleibt_im_eingang_und_wartet(client, paperless_mock, error, reason):
+    paperless_mock.post("/api/documents/post_document/").mock(side_effect=error)
 
     response = post_upload(client)
 
-    assert response.status_code == 503
+    assert response.status_code == 201
     body = response.json()
-    assert body["code"] == "paperless_unreachable"
-    assert "nicht erreichbar" in body["detail"]
-
-    stored = client.get(f"/api/uploads/{body['upload_id']}").json()
-    assert stored["status"] == "fehler"
-    assert "nicht erreichbar" in stored["error_text"]
-    assert stored["paperless_task_id"] is None
-
-
-def test_zeitueberschreitung_ergibt_503(client, paperless_mock):
-    paperless_mock.post("/api/documents/post_document/").mock(side_effect=httpx.ReadTimeout("zu langsam"))
-
-    response = post_upload(client)
-
-    assert response.status_code == 503
-    assert "nicht rechtzeitig" in response.json()["detail"]
+    assert body["status"] == "hochgeladen"
+    assert reason in body["error_text"]
+    assert body["paperless_task_id"] is None
 
 
 def test_fehler_von_paperless_ergibt_502_und_upload_bleibt_als_fehler(client, paperless_mock):
@@ -244,7 +237,7 @@ def test_statusabfrage_uebersteht_ausfall_von_paperless(client, paperless_mock):
 def test_liste_zeigt_neueste_zuerst_und_gleicht_status_ab(client, paperless_mock):
     mock_post_document(paperless_mock)
     post_upload(client, name="erste.pdf")
-    post_upload(client, name="zweite.pdf")
+    post_upload(client, name="zweite.pdf", content=PDF_BYTES + b"2")
     mock_task(paperless_mock, status="success", related_document_ids=[7], result_data=None)
 
     items = client.get("/api/uploads").json()

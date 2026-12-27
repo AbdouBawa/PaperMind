@@ -43,7 +43,7 @@ def local_test_client(monkeypatch):
 
 
 @pytest.fixture
-def settings() -> Settings:
+def settings(tmp_path) -> Settings:
     return Settings(
         _env_file=None,
         paperless_url=PAPERLESS_URL,
@@ -53,6 +53,7 @@ def settings() -> Settings:
         # Keine echten Modelle in Tests: kein Reranker, kein Lesen nach dem Upload
         reranker_model="",
         read_after_upload=False,
+        inbox_dir=tmp_path / "eingang",
         # Tests rufen den Durchgang selbst auf
         paperless_sync=False,
     )

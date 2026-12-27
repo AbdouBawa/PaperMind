@@ -20,7 +20,7 @@ jede Funktion neue Felder anlegt und die vorhandenen Daten bleiben sollen. Das p
 | 3 | [F06 Angaben speichern](F06-angaben-speichern.md) | F06, W01 | **Muss** | fertig, Eintragen ohne Klick noch aus |
 | 4 | [F07 Aufgaben aus Fristen](F07-aufgaben.md) | F07, F09 | **Muss** | fertig |
 | 5 | [W02 Kalender](W02-kalender.md) | W02 | Wunsch | fertig, im Browser noch nicht angesehen |
-| 6 | [F01 Scan-Ordner](F01-scan-ordner.md) | F01, W03 | **Muss** | fehlt |
+| 6 | [F01 Scan-Ordner](F01-scan-ordner.md) | F01, W03 | **Muss** | gebaut, Messung mit echtem Paperless offen |
 | 7 | [F04 Stapel trennen](F04-stapel-trennen.md) | F04, F05 | **Muss** | fehlt |
 | 8 | [F02 Kiste und Blatt](F02-kisten.md) | F02, F11 | **Muss** | fehlt |
 | 9 | [F10 Chat mit Werkzeugen](F10-chat.md) | F10, F11, N02 | **Muss** | Fragen mit Quellen fertig (schwach bei Tabellen), Ablageort und Aufgaben fehlen |

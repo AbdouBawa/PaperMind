@@ -107,6 +107,7 @@ Instanz steht in [docs/tests.md](docs/tests.md).
 | `PAPERLESS_API_TOKEN` | API-Token, bleibt im Backend | leer |
 | `MAX_UPLOAD_MB` | Höchstgröße je Datei | `50` |
 | `UPLOAD_TITLE_PREFIX` | Präfix für Titel neuer Uploads, z. B. `"[PaperMind-Test] "` | leer |
+| `SCAN_FOLDER` | Ordner, aus dem PaperMind neue Scans von selbst annimmt (vollständiger Pfad, siehe „Scan-Ordner einrichten“). Leer = aus | leer |
 | `DATABASE_URL` | Eigene Datenbank | SQLite in `backend/data/` |
 | `PAPERLESS_AUTO_WRITE` | Sichere Angaben der KI ohne Klick in Paperless eintragen. Vorher [die Fehlerquote](docs/messungen.md) lesen | `false` |
 | `RERANKER_MODEL` | Reranker für die Suche, leer = aus (siehe `docs/messungen.md`) | `BAAI/bge-reranker-v2-m3` |
@@ -122,6 +123,23 @@ Instanz steht in [docs/tests.md](docs/tests.md).
 | `FRONTEND_DIST` | Gebaute Oberfläche, die das Backend selbst ausliefert | `frontend/dist` |
 
 `backend/.env` steht in `.gitignore` und wird nie eingecheckt.
+
+## Scan-Ordner einrichten
+
+Was in diesem Ordner landet, liest, benennt und sortiert PaperMind ohne Klick. Fertige Dateien wandern in den Unterordner
+`erledigt`, unbrauchbare nach `fehler`. Gelöscht wird nichts. Unterordner beachtet PaperMind nicht.
+
+1. Einen eigenen Ordner anlegen, z. B. `/Users/name/Scans`, und als `SCAN_FOLDER` in `backend/.env` eintragen. **Nicht den
+   `consume`-Ordner von Paperless**, sonst greifen beide nach derselben Datei. Backend neu starten.
+2. Ordner freigeben: Systemeinstellungen → Allgemein → Teilen → Dateifreigabe → Info-Knopf. Ordner hinzufügen, dem Benutzer für
+   den Scanner „Lesen & Schreiben“ geben und unter „Optionen“ SMB für ihn einschalten.
+3. **Scanner:** Im Menü „Scan an Netzwerkordner“ (SMB) den Pfad `smb://<name-des-macs>.local/Scans` und den Benutzer
+   eintragen, Format PDF.
+   **iPhone:** „Dateien“ → ••• → „Mit Server verbinden“ → `smb://<name-des-macs>.local`, dort „Dokumente scannen“.
+   **Android:** eine Scan-App, die in SMB-Ordner speichert.
+
+Der Mac muss an und im selben Netz sein. **Paperless-AI ausgeschaltet lassen**, sonst ändern zwei KIs dieselben Titel und
+Schlagwörter (`npm start` startet es nicht mit). Die Anleitung ist nicht mit einem echten Scanner geprüft.
 
 ## Aufbau
 
@@ -144,9 +162,11 @@ Paperless-Token und reicht auch Vorschau und Download durch. Mehr dazu:
 
 ## Was funktioniert
 
-- **Hochladen:** Drag-and-drop oder Dateiauswahl, mehrere Dateien, Typ je Datei mit Suchfeld
-  (Standard „Sonstiges“), Fortschritt, Importstatus, „Erneut versuchen“. Ablehnung bei
+- **Hochladen:** Drag-and-drop oder Dateiauswahl, mehrere Dateien, Typ je Datei wählbar
+  (sonst entscheidet die KI), Fortschritt, Importstatus, „Erneut versuchen“. Ablehnung bei
   falschem Format, zu großer Datei und doppelter Auswahl.
+- **Scan-Ordner:** Neue PDFs und Bilder kommen ohne Klick in die App. Dieselbe Datei zweimal ergibt ein Dokument. Ist
+  Paperless oder LM Studio aus, wartet die Datei und wird später von selbst verarbeitet. Die Übersicht zeigt den Stand.
 - **Dokumente:** Liste mit Thumbnail, Suche in Titel und Text, Filter nach Person, Absender (auch
   „ohne Angabe“), Typ und Zeitraum, Sortierung, Gruppen nach Typ, Person oder Monat, Blättern. Am Handy liegen die Filter
   hinter einem Knopf.
@@ -204,7 +224,9 @@ Paperless-Token und reicht auch Vorschau und Download durch. Mehr dazu:
 - **Viele Beträge oder Fristen:** Die Antwort des Modells ist auf 1.500 Tokens begrenzt. Wird sie abgeschnitten, meldet
   die Auswertung 502 und lässt sich nachholen.
 - **Lange Dokumente werden gekürzt:** Über 36.000 Zeichen sieht die KI nur den Anfang (die Seite sagt das).
-- **Keine Wiederholen-Taste:** Eine gescheiterte Auswertung lässt sich nur per `POST /api/uploads/{id}/extract` nachholen.
+- **Duplikate erkennt PaperMind nur bei gleichem Inhalt** (Prüfsumme) und erst ab Dateien, die seit F01 ankamen. Derselbe
+  Brief zweimal gescannt ergibt zwei Dokumente.
+- **Typ der KI:** Der Typfilter der Dokumentliste kennt ihn erst, wenn er in Paperless steht (bestätigt oder `PAPERLESS_AUTO_WRITE`).
 - **Chat bei Tabellen schwach:** Steht die Antwort in einer Tabelle (z. B. Vertragskonditionen) und lenken andere Stellen
   ab, antwortet der Chat oft „nichts gefunden“ (Stichprobe in `docs/messungen.md`, Abschnitt 7).
 - **Kopien im Eingang bleiben liegen:** `backend/data/eingang/` behält jede hochgeladene Datei (nicht eingecheckt,
@@ -213,8 +235,7 @@ Paperless-Token und reicht auch Vorschau und Download durch. Mehr dazu:
   aus Paperless, ändert dort nichts). Es gibt dafür noch keinen Knopf. Dokumente, die nur in Paperless liegen, bleiben
   unsichtbar. Eine vorhandene Textschicht im PDF wird nicht genutzt, jede Seite wird neu gelesen.
 - **LM Studio muss laufen** (Port 1234) mit `lightonocr-3-0.8b` und `google/gemma-4-26b-a4b` (in LM Studio mit
-  16.384 Tokens Kontext laden, etwa 16 GB). Sonst meldet der Upload „Nicht durchsuchbar“ bzw. „Nicht ausgewertet“ und der
-  Chat eine Fehlermeldung.
+  16.384 Tokens Kontext laden, etwa 16 GB). Ist es aus, warten neue Dokumente, und der Chat meldet einen Fehler.
 - **Chat:** kein Verlauf (jede Frage für sich), keine Garantie gegen falsche Antworten. Fragen ohne Antwort
   erkennt die Suche nicht sicher, das entscheidet allein das Sprachmodell. Gemessen ist die Suche
   ([docs/messungen.md](docs/messungen.md)), die Antworten des Chats sind noch nicht systematisch geprüft.
@@ -229,7 +250,7 @@ Paperless-Token und reicht auch Vorschau und Download durch. Mehr dazu:
 - Die Typliste ist fest im Code (`backend/app/document_types.py`). Typen, die es nur in
   Paperless gibt (z. B. „Bescheid“), werden angezeigt, stehen aber nicht im Filter.
 - Der Zeitraumfilter bezieht sich auf das Dokumentdatum aus Paperless, nicht auf den Upload.
-- „Erneut versuchen“ schickt die Datei neu. Der gescheiterte Upload bleibt als eigener
+- „Erneut versuchen“ auf der Seite „Hochladen“ schickt die Datei neu. Der gescheiterte Upload bleibt als eigener
   Eintrag mit Status `fehler` stehen.
 - Paperless-AI oder andere Dienste können Titel und Typ nach dem Import ändern.
   PaperMind zeigt immer den Stand aus Paperless.

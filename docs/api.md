@@ -36,13 +36,26 @@ Schreibende Anfragen mit fremdem `Origin` bekommen immer 403 `foreign_origin`.
 | Methode | Pfad | Beschreibung |
 |---|---|---|
 | GET | `/uploads/config` | `{max_upload_mb, allowed_extensions}` für die Prüfung im Browser |
-| POST | `/uploads` | multipart: `file` (Pflicht), `document_type` (Standard „Sonstiges“), `title` (optional). Antwort 201 mit dem Upload |
+| POST | `/uploads` | multipart: `file` (Pflicht), `document_type` (optional, ohne entscheidet die KI), `title` (optional). Antwort 201 mit dem Upload. Gibt es dieselbe Datei schon: 200 mit dem früheren Upload und `duplicate: true` |
 | GET | `/uploads?limit=20` | Neueste zuerst, laufende Importe werden abgeglichen |
 | GET | `/uploads/{id}` | Ein Upload, Status wird abgeglichen |
+| POST | `/uploads/{id}/retry` | Wiederholt den gescheiterten Schritt: Übergabe, Lesen oder Auswerten. 422, wenn die Datei fehlt oder inzwischen schon vorhanden ist |
 
-Upload: `{id, filename, chosen_type, status, error_text, paperless_task_id, paperless_doc_id, created_at}`.
+Upload: `{id, filename, chosen_type, ai_type, status, error_text, paperless_task_id, paperless_doc_id, created_at, duplicate}`.
+`chosen_type` ist `null`, wenn der Mensch nichts gewählt hat. `hochgeladen` heißt: sicher im Eingang, wartet auf die Übergabe
+an Paperless. Ist Paperless aus, steht der Grund in `error_text`, und die Übergabe wird von selbst nachgeholt.
 Status: `hochgeladen`, `wird_verarbeitet`, `fertig`, `fehler`.
 Mehrere Dateien: ein Aufruf je Datei.
+
+## Scan-Ordner (F01)
+
+| Methode | Pfad | Beschreibung |
+|---|---|---|
+| GET | `/scans` | `{enabled, problem, pending, notices}`. `pending`: Dateien, die noch kopiert oder geprüft werden |
+| POST | `/scans/{id}/retry` | Legt eine Datei aus `fehler` zurück in den Scan-Ordner. 404, wenn sie dort nicht mehr liegt |
+
+Meldung: `{id, filename, kind (vorhanden | fehler), text, paperless_doc_id, created_at}`. Fehler stehen da, solange die Datei
+in `fehler` liegt, „vorhanden“ 24 Stunden. Angenommene Dateien erscheinen als normale Uploads.
 
 ## Dokumente
 
@@ -134,9 +147,10 @@ Fehlt die Datei im Eingang, holt das Backend das Original aus Paperless (`downlo
 `GET /uploads`, `GET /uploads/{id}` und `POST /uploads` liefern zusätzlich `read_status` (`wartet`, `liest`, `fertig`,
 `fehler` oder `null` für nie eingereihte Uploads), `read_error`, `read_pages`, `read_seconds`.
 `GET /uploads`, `GET /uploads/{id}` und `POST /uploads/{id}/read` liefern außerdem den Stand der KI-Auswertung:
-`extract_status` (`laeuft`, `fertig`, `fehler` oder `null`, wenn nie gestartet), `extract_error`, `extract_seconds`.
+`extract_status` (`wartet`, `laeuft`, `fertig`, `fehler` oder `null`, wenn nie gestartet), `extract_error`, `extract_seconds`.
 `laeuft` wird gesetzt, bevor das Lesen als fertig gilt, damit die Oberfläche lückenlos nachfragt. Läuft beim Neustart des
-Backends noch eine Auswertung, steht sie danach auf `fehler` („Unterbrochen …“) und lässt sich mit `POST /extract` nachholen.
+Backends noch eine Auswertung, wird sie wiederholt. Ist LM Studio aus, stehen Lesen und Auswerten auf `wartet` mit Grund in
+`read_error` oder `extract_error` und laufen von selbst weiter, sobald es wieder da ist.
 
 Lehnt Paperless den Import ab (z. B. Duplikat), wird nicht gelesen. War das Lesen schneller, werden Abschnitte und
 Auswertung beim Abgleich wieder entfernt, damit das Dokument nicht in Suche, Chat und Prüfen auftaucht.

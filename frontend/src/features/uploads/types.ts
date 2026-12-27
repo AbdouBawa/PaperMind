@@ -5,7 +5,9 @@ export type UploadStatus = "hochgeladen" | "wird_verarbeitet" | "fertig" | "fehl
 export interface Upload {
   id: number;
   filename: string;
-  chosen_type: string;
+  /** Wahl des Menschen. null: Den Typ bestimmt die KI (`ai_type`). */
+  chosen_type: string | null;
+  ai_type: string | null;
   status: UploadStatus;
   error_text: string | null;
   paperless_task_id: string | null;
@@ -20,17 +22,21 @@ export interface Upload {
   extract_status: ExtractStatus | null;
   extract_error: string | null;
   extract_seconds: number | null;
+  /** Nur beim Hochladen: Dieselbe Datei gab es schon, das hier ist der frühere Upload. */
+  duplicate?: boolean;
 }
 
 export type ReadStatus = "wartet" | "liest" | "fertig" | "fehler";
 
-export type ExtractStatus = "laeuft" | "fertig" | "fehler";
+export type ExtractStatus = "wartet" | "laeuft" | "fertig" | "fehler";
 
 /** Noch in Arbeit: Import, Lesen oder Auswerten läuft. */
 export const isUploadBusy = (upload: Upload) =>
+  upload.status === "hochgeladen" ||
   upload.status === "wird_verarbeitet" ||
   upload.read_status === "wartet" ||
   upload.read_status === "liest" ||
+  upload.extract_status === "wartet" ||
   upload.extract_status === "laeuft";
 
 export interface UploadConfig {

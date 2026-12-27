@@ -13,10 +13,12 @@ import { cn } from "@/lib/cn";
 import { formatBytes } from "@/lib/format";
 import { StatusBadge } from "./StatusBadge";
 
+const AI_DECIDES = "KI entscheidet";
+
 interface UploadRowProps {
   item: UploadItem;
   typeOptions: string[];
-  onTypeChange: (key: string, documentType: string) => void;
+  onTypeChange: (key: string, documentType: string | null) => void;
   onRemove: (key: string) => void;
   onRetry: (key: string) => void;
 }
@@ -26,7 +28,6 @@ export function UploadRow({ item, typeOptions, onTypeChange, onRemove, onRetry }
   const isImage = fileExtension(file.name) !== ".pdf";
   const Icon = isImage ? ImageIcon : FileText;
   const editable = phase === "bereit" || phase === "fehler";
-  const typeMissing = editable && !item.documentType;
   const percent = Math.round(item.progress * 100);
 
   return (
@@ -44,13 +45,11 @@ export function UploadRow({ item, typeOptions, onTypeChange, onRemove, onRetry }
       <div className="col-span-2 row-start-2 sm:col-span-1 sm:row-start-auto">
         <TypeSelect
           label={`Typ für ${file.name}`}
-          value={item.documentType}
-          options={typeOptions}
+          value={item.documentType ?? AI_DECIDES}
+          options={[AI_DECIDES, ...typeOptions]}
           disabled={!editable}
-          invalid={typeMissing}
-          onChange={(documentType) => onTypeChange(item.key, documentType)}
+          onChange={(documentType) => onTypeChange(item.key, documentType === AI_DECIDES ? null : documentType)}
         />
-        {typeMissing && <p className="mt-1 text-[0.8rem] text-danger">Bitte einen Typ wählen.</p>}
       </div>
 
       <div className="col-start-2 row-start-1 flex items-center justify-end sm:col-start-auto sm:row-start-auto">
@@ -68,10 +67,16 @@ export function UploadRow({ item, typeOptions, onTypeChange, onRemove, onRetry }
             </div>
           )}
 
+          {item.duplicate && (
+            <p className="mb-1 text-[0.867rem] text-muted">Schon vorhanden. Es entsteht kein zweites Dokument.</p>
+          )}
+
           {phase === "verarbeitung" && (
             <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[0.867rem] text-muted">
               <StatusBadge status="wird_verarbeitet" />
-              Paperless liest die Datei ein. Das dauert meist einige Sekunden.
+              {item.waitingReason
+                ? `${item.waitingReason} Die Datei ist gesichert und wird später von selbst übergeben.`
+                : "Paperless liest die Datei ein. Das dauert meist einige Sekunden."}
             </p>
           )}
 
@@ -115,7 +120,7 @@ export function UploadRow({ item, typeOptions, onTypeChange, onRemove, onRetry }
                 <StatusBadge status="fehler" className="mr-2" />
                 {item.error ?? "Unbekannter Fehler."}
               </p>
-              <Button variant="outline" size="sm" onClick={() => onRetry(item.key)} disabled={!item.documentType}>
+              <Button variant="outline" size="sm" onClick={() => onRetry(item.key)}>
                 <RotateCw className="h-3.5 w-3.5" aria-hidden="true" />
                 Erneut versuchen
               </Button>
@@ -151,7 +156,7 @@ function ExtractLine({ status, error }: { status: ExtractStatus; error?: string 
   return (
     <p className="mt-1 flex items-center gap-1.5 text-[0.867rem] text-warn">
       <LoaderCircle className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
-      Wird ausgewertet (Typ, Beträge, Fristen), kann 1 bis 2 Minuten dauern
+      {status === "wartet" && error ? error : "Wird ausgewertet (Typ, Beträge, Fristen), kann 1 bis 2 Minuten dauern"}
     </p>
   );
 }
@@ -178,7 +183,7 @@ function ReadLine({ status, error, seconds }: { status: ReadStatus; error?: stri
     <p className="mt-2 flex items-center gap-1.5 text-[0.867rem] text-warn">
       <LoaderCircle className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
       {status === "wartet"
-        ? "Wartet aufs Lesen für Suche und Chat"
+        ? (error ?? "Wartet aufs Lesen für Suche und Chat")
         : "Wird gelesen für Suche und Chat (etwa 15 s je Seite)"}
     </p>
   );

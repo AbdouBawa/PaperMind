@@ -4,7 +4,7 @@ from datetime import date, timedelta
 
 import httpx
 
-from tests.test_uploads import mock_post_document, post_upload
+from tests.test_uploads import PDF_BYTES, mock_post_document, post_upload
 
 TODAY = date.today()
 
@@ -39,7 +39,7 @@ def test_kennzahlen_aus_echten_daten(client, paperless_mock):
     mock_document_count(paperless_mock, 4)
     mock_post_document(paperless_mock)
     post_upload(client, name="a.pdf")
-    post_upload(client, name="b.pdf")
+    post_upload(client, name="b.pdf", content=PDF_BYTES + b"2")
 
     add_task(client, days_from_today=-3)  # überfällig
     add_task(client, days_from_today=-1)  # überfällig

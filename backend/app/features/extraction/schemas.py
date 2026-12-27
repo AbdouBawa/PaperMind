@@ -39,9 +39,9 @@ class ExtractedAmountOut(BaseModel):
 class ExtractionOut(BaseModel):
     upload_id: int
     status: ExtractionStatus
-    chosen_type: str
+    chosen_type: str | None
     ai_type: str | None
-    # Stimmt der KI-Typ mit der Wahl beim Upload überein? ``None``, solange es keinen KI-Typ gibt
+    # Stimmt der KI-Typ mit der Wahl beim Upload überein? ``None`` ohne KI-Typ oder ohne Wahl
     type_matches: bool | None
     fields: list[ExtractedFieldOut] = []
     deadlines: list[ExtractedDeadlineOut] = []
@@ -59,7 +59,7 @@ def extraction_out(upload: Upload, row: Extraction) -> ExtractionOut:
         status=ExtractionStatus(row.status),
         chosen_type=upload.chosen_type,
         ai_type=row.doc_type,
-        type_matches=(row.doc_type == upload.chosen_type) if row.doc_type else None,
+        type_matches=(row.doc_type == upload.chosen_type) if row.doc_type and upload.chosen_type else None,
         fields=result.get("fields", []),
         deadlines=result.get("deadlines", []),
         amounts=result.get("amounts", []),

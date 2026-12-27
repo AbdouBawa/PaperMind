@@ -39,7 +39,6 @@ export function UploadPage() {
   const types = useDocumentTypes();
   const config = useUploadConfig();
   const typeOptions = useMemo(() => types.data?.types.map((entry) => entry.name) ?? [], [types.data]);
-  const defaultType = types.data?.default_type ?? null;
   const limits = useMemo(
     () => ({
       allowedExtensions: config.data?.allowed_extensions ?? DEFAULT_ALLOWED_EXTENSIONS,
@@ -47,16 +46,6 @@ export function UploadPage() {
     }),
     [config.data],
   );
-
-  // Dateien, die vor dem Laden der Typen hinzukamen, bekommen nachträglich den Standardtyp
-  useEffect(() => {
-    if (!defaultType) return;
-    for (const item of items) {
-      if (item.phase === "bereit" && item.documentType === null) {
-        dispatch({ type: "set-type", key: item.key, documentType: defaultType });
-      }
-    }
-  }, [defaultType, items]);
 
   // Stand regelmäßig abfragen, solange Paperless importiert oder das Backend liest
   const processing = items.filter(needsPolling);
@@ -78,7 +67,8 @@ export function UploadPage() {
     meta.failures = 0;
     const changes = changesFromUpload(upload);
     const imported = changes.phase !== "verarbeitung" && item.phase === "verarbeitung";
-    if (imported || changes.readStatus !== item.readStatus || changes.extractStatus !== item.extractStatus) {
+    const waiting = imported || changes.waitingReason !== item.waitingReason;
+    if (waiting || changes.readStatus !== item.readStatus || changes.extractStatus !== item.extractStatus) {
       dispatch({ type: "patch", key: item.key, changes });
     }
     // Fertig ausgewertet: Prüfliste und Aufgaben sind jetzt veraltet
@@ -119,18 +109,21 @@ export function UploadPage() {
   function addFiles(fileList: FileList | File[]) {
     const existing = new Set(items.map((item) => item.key));
     const result = checkFiles(Array.from(fileList), existing, limits);
-    if (result.accepted.length > 0) dispatch({ type: "add", files: result.accepted, defaultType });
+    if (result.accepted.length > 0) dispatch({ type: "add", files: result.accepted });
     setRejected(result.rejected.map((entry, id) => ({ ...entry, id })));
   }
 
   async function startUpload(item: UploadItem) {
-    if (!item.documentType) return;
     dispatch({ type: "patch", key: item.key, changes: { phase: "laedt", progress: 0, error: undefined } });
     try {
       const upload = await uploadFile(item.file, item.documentType, (progress) =>
         dispatch({ type: "patch", key: item.key, changes: { progress } }),
       );
-      dispatch({ type: "patch", key: item.key, changes: { uploadId: upload.id, ...changesFromUpload(upload) } });
+      dispatch({
+        type: "patch",
+        key: item.key,
+        changes: { uploadId: upload.id, duplicate: upload.duplicate, ...changesFromUpload(upload) },
+      });
     } catch (error) {
       dispatch({ type: "patch", key: item.key, changes: { phase: "fehler", error: errorMessage(error) } });
     }
@@ -138,7 +131,6 @@ export function UploadPage() {
   }
 
   const ready = items.filter((item) => item.phase === "bereit");
-  const typeMissing = ready.some((item) => !item.documentType);
   const finishedCount = items.filter((item) => item.phase === "fertig").length;
   const busy = items.some((item) => item.phase === "laedt");
 
@@ -152,7 +144,7 @@ export function UploadPage() {
     <>
       <PageHeader
         title="Hochladen"
-        description="Dateien auswählen, Typ festlegen, an Paperless übergeben. Der gewählte Typ wird zusätzlich lokal gespeichert."
+        description="Dateien auswählen und hochladen. Den Typ erkennt die KI, du kannst ihn auch selbst wählen."
       />
 
       {types.isError && (
@@ -223,7 +215,7 @@ export function UploadPage() {
                 </Button>
               )}
               <Button
-                disabled={ready.length === 0 || typeMissing || busy}
+                disabled={ready.length === 0 || busy}
                 onClick={() => ready.forEach((item) => void startUpload(item))}
               >
                 <UploadIcon className="h-4 w-4" aria-hidden="true" />
@@ -246,17 +238,12 @@ export function UploadPage() {
               />
             ))}
           </ul>
-          {typeMissing && (
-            <p className="mt-3 text-[0.867rem] text-danger">
-              Mindestens eine Datei hat noch keinen Typ. Ohne Typ wird nicht hochgeladen.
-            </p>
-          )}
         </section>
       )}
 
       {items.length === 0 && rejected.length === 0 && (
         <p className="mt-6 text-[0.933rem] text-muted">
-          Noch keine Datei ausgewählt. Mehrere Dateien auf einmal sind möglich, jede bekommt ihren eigenen Typ.
+          Noch keine Datei ausgewählt. Mehrere Dateien auf einmal sind möglich, jede wird ein eigenes Dokument.
         </p>
       )}
     </>
