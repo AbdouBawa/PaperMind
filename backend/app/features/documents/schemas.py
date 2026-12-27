@@ -1,29 +1,21 @@
 """Formate für Dokumente. Die Liste ist bewusst schlank (kein Volltext)."""
 
 from datetime import date, datetime
-from enum import StrEnum
 
-from pydantic import BaseModel, Field, field_validator
-
-
-class DocumentSort(StrEnum):
-    """Erlaubte Sortierungen. Ein Minus bedeutet absteigend."""
-
-    CREATED_DESC = "-created"
-    CREATED_ASC = "created"
-    ADDED_DESC = "-added"
-    ADDED_ASC = "added"
-    TITLE_ASC = "title"
-    TITLE_DESC = "-title"
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 
 class DocumentOut(BaseModel):
+    """Typ, Absender und Datum gelten so, wie sie in PaperMind stehen, sonst wie in Paperless (``catalog.py``)."""
+
+    model_config = ConfigDict(from_attributes=True)
+
     id: int
     title: str
     document_type: str | None
     document_type_id: int | None
     correspondent: str | None
-    # Datum des Dokuments (von Paperless erkannt) und Zeitpunkt der Aufnahme ins Archiv
+    # Datum des Dokuments und Zeitpunkt der Aufnahme ins Archiv
     created: date | None
     added: datetime | None
     mime_type: str | None
@@ -34,11 +26,33 @@ class DocumentOut(BaseModel):
     person: str | None = None
 
 
+class DocumentGroupOut(BaseModel):
+    """Gruppe auf dieser Seite, in der Reihenfolge von ``results``. ``count`` zählt über alle Seiten."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    # Typ, Name der Person oder Monat („2026-03“). ``None``: ohne Angabe
+    value: str | None
+    count: int
+    on_page: int
+    # Hat schon auf einer Seite davor begonnen
+    continued: bool
+
+
 class DocumentPage(BaseModel):
     count: int
     page: int
     page_size: int
     results: list[DocumentOut]
+    # Leer, wenn nicht gruppiert wird
+    groups: list[DocumentGroupOut]
+
+
+class SenderOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    name: str
+    documents: int
 
 
 class DocumentUpdate(BaseModel):

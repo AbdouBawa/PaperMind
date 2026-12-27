@@ -35,7 +35,8 @@ Mehrere Dateien: ein Aufruf je Datei.
 
 | Methode | Pfad | Beschreibung |
 |---|---|---|
-| GET | `/documents` | Parameter `q`, `type`, `date_from`, `date_to`, `sort`, `page`, `page_size` (höchstens 100) |
+| GET | `/documents` | Parameter `q`, `type`, `person_id`, `without_person`, `sender`, `without_sender`, `date_from`, `date_to`, `sort`, `group`, `page`, `page_size` (höchstens 100). Alle Filter gelten zusammen |
+| GET | `/documents/senders` | Absender, zu denen es Dokumente gibt: `[{name, documents}]` |
 | GET | `/documents/{id}` | Metadaten |
 | PATCH | `/documents/{id}` | `{title?, document_type?}`, schreibt nach Paperless zurück |
 | GET | `/documents/{id}/file` | Vorschau. Mit `?download=true` das Original als Download |
@@ -43,7 +44,12 @@ Mehrere Dateien: ein Aufruf je Datei.
 
 `sort`: `-created` (Standard), `created`, `-added`, `added`, `title`, `-title`.
 `q` sucht in Titel und erkanntem Text (Paperless-Parameter `title_content`).
-Liste: `{count, page, page_size, results}`. Dokument: `{id, title, document_type,
+`group`: `type`, `person` oder `month`. Gleiche Dokumente stehen dann zusammen, `sort` gilt innerhalb der Gruppe, „ohne
+Angabe“ steht am Ende. `groups` nennt die Gruppen der Seite in der Reihenfolge von `results`:
+`{value, count, on_page, continued}` (`value` leer: ohne Angabe, `count` über alle Seiten, `continued`: begann davor).
+Typ, Absender und Datum gelten wie in PaperMind, sonst wie in Paperless (`docs/entscheidungen.md`, Nr. 33). Danach wird
+auch gefiltert.
+Liste: `{count, page, page_size, results, groups}`. Dokument: `{id, title, document_type,
 document_type_id, correspondent, created, added, mime_type, page_count, original_file_name}`.
 
 ## Aufgaben
@@ -173,6 +179,6 @@ und `upload_id`.
 
 Geprüft am Schema der laufenden Instanz (Paperless-ngx 3.4.2, API-Version 10):
 `POST /api/documents/post_document/`, `GET /api/tasks/?task_id=`, `GET /api/documents/`
-(`title_content`, `document_type__id`, `created__date__gte/lte`, `ordering`, `fields`),
+(`title_content`, `ordering=id`, `fields`, `page`, `page_size`),
 `GET/PATCH /api/documents/{id}/`, `…/preview/`, `…/thumb/`, `…/download/?original=true`,
 `GET/POST /api/document_types/`, `GET /api/correspondents/`.

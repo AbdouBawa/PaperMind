@@ -405,10 +405,6 @@
       "rules": { "complexity": "off" }
     },
     {
-      "files": ["src/features/documents/DocumentsPage.tsx"],
-      "rules": { "max-lines": "off", "max-lines-per-function": "off", "complexity": "off" }
-    },
-    {
       "files": ["src/features/uploads/UploadPage.tsx"],
       "rules": { "max-lines-per-function": "off", "complexity": "off" }
     }

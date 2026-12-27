@@ -90,3 +90,11 @@ Kurze Begründungen für Stellen, an denen es mehrere Wege gab.
     Einträge auf einmal statt je Monat: Für einen Haushalt ist das wenig, und beim Blättern verschwindet nichts. Die
     Bausteine für FullCalendar stammen aus der shadcn-Vorlage (MIT), Aufbau und Export-Dialog sind an die Lernplattform
     angelehnt. Der Abo-Link steht im Klartext in der Datenbank, weil die Oberfläche ihn wieder anzeigen muss.
+33. **Die Dokumentliste rechnet mit den Angaben aus PaperMind (F12, 2026-12-27).** Eine Regel für Typ, Absender und Datum: Hat
+    PaperMind einen Wert, gilt er, sonst der aus Paperless. Die Person kennt nur PaperMind. Angezeigt, gefiltert, sortiert und
+    gruppiert wird immer derselbe Wert, auch auf der Detailseite. Der Titel kommt weiter aus Paperless, dort sucht auch die Textsuche.
+    Paperless kann danach nicht filtern: Es kennt die Werte noch nicht und hat keinen Filter „nicht diese IDs“, und lange
+    ID-Listen sprengten die Adresse. Darum holt das Backend je Aufruf alle Treffer der Textsuche (nur schlanke Felder, 1000 je
+    Anfrage) und filtert selbst. Mit 5000 erfundenen Dokumenten kostet das im Backend unter 0,1 s. Wie lange das echte
+    Paperless für die Liste braucht, ist nicht gemessen.
+    Nachteil: Wer eine Angabe direkt in Paperless ändert, sieht das in PaperMind nicht, sobald PaperMind einen eigenen Wert hat.

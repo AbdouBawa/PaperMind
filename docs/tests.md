@@ -215,8 +215,9 @@ Checkliste für den Durchgang (Ergebnis bitte hier eintragen):
 - [ ] **Hochladen, Fehler:** Paperless stoppen (`docker compose stop paperless` im Ordner
       `LokaleKI/paperless`), Datei hochladen → Fehlertext und „Erneut versuchen“. Paperless
       wieder starten, „Erneut versuchen“ → läuft durch.
-- [ ] **Dokumente:** Liste zeigt Thumbnails, Titel, Typ, Absender, Datum. Suche, Typfilter,
-      Zeitraum, Sortierung, Blättern. Klick öffnet die Detailansicht.
+- [ ] **Dokumente:** Liste zeigt Thumbnails, Titel, Typ, Absender, Person, Datum. Suche, Filter nach Person,
+      Absender, Typ und Zeitraum (auch „ohne Angabe“), Sortierung, Gruppierung, Blättern. Klick öffnet die Detailansicht,
+      „Zurück zur Liste“ zeigt dieselben Filter. Bei 375 px: Knopf „Filter“, Marken einzeln entfernen.
 - [ ] **Detail:** PDF-Vorschau links, Metadaten rechts. Titel ändern (Stift), Typ ändern,
       „Original herunterladen“. Nur an Testdokumenten ändern, nicht an den vier Musterbescheiden.
 - [ ] **Detail, Aufgaben:** Aufgabe zum Dokument anlegen, abhaken, löschen.

@@ -121,8 +121,9 @@ Paperless-Token und reicht auch Vorschau und Download durch. Mehr dazu:
 - **Hochladen:** Drag-and-drop oder Dateiauswahl, mehrere Dateien, Typ je Datei mit Suchfeld
   (Standard „Sonstiges“), Fortschritt, Importstatus, „Erneut versuchen“. Ablehnung bei
   falschem Format, zu großer Datei und doppelter Auswahl.
-- **Dokumente:** Liste mit Thumbnail, Suche in Titel und Text, Filter nach Typ und Zeitraum,
-  Sortierung, Blättern.
+- **Dokumente:** Liste mit Thumbnail, Suche in Titel und Text, Filter nach Person, Absender (auch
+  „ohne Angabe“), Typ und Zeitraum, Sortierung, Gruppen nach Typ, Person oder Monat, Blättern. Am Handy liegen die Filter
+  hinter einem Knopf.
 - **Detail:** Vorschau, Metadaten, Titel und Typ ändern (schreibt nach Paperless),
   Original herunterladen, Aufgaben zum Dokument.
 - **Übersicht:** Aufgaben nach Fälligkeit mit Farben, was gerade gelesen wird, neu angekommene Dateien, Kennzahlen.
@@ -162,7 +163,9 @@ Paperless-Token und reicht auch Vorschau und Download durch. Mehr dazu:
 
 - **Modellwahl nur bis zum Neustart.** Das in den Einstellungen gewählte Modell wird nicht gespeichert. Auswerfen (Knopf, `npm stop`, Leerlauf) entlädt auch das Lese-Modell; LM Studio lädt es beim nächsten Upload von selbst wieder (nur wenn dort „Just-in-Time-Laden“ an ist). Sind `CHAT_MODEL` und `EXTRACTION_MODEL` verschieden eingestellt, zeigt die Auswahl bis zur ersten Wahl nur das Chat-Modell.
 - **Auswertung nur für neue Uploads.** Dokumente, die nur in Paperless liegen (z. B. die Musterbescheide), haben keine
-  Auswertung. Der Absender in der Dokumentliste stammt weiter aus Paperless.
+  Auswertung. Typ, Absender und Datum stammen dort aus Paperless, eine Person haben sie nicht.
+- **Paperless nachträglich geändert:** Hat PaperMind eine eigene Angabe (Typ, Absender, Datum), zeigt die Dokumentliste
+  diese. Eine Änderung direkt in Paperless sieht man dann in PaperMind nicht.
 - **Fristen ohne Feiertage.** Wochenenden werden berücksichtigt, Feiertage nicht. Regeln mit anderem Bezug
   („3 Monate vor Vertragsende“, „zum Quartalsende“) rechnet der Code nicht aus, sie bleiben ohne Datum.
 - **„Sicher“ kann täuschen:** Sehr kurze Werte oder Beträge, die zufällig als Zahl im Text stehen (z. B. eine Jahreszahl),

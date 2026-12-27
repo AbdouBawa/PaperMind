@@ -34,15 +34,12 @@ class UploadRepository:
             .limit(1)
         )
 
-    def by_paperless_ids(self, document_ids: list[int]) -> dict[int, Upload]:
-        """Wie ``find_by_paperless_id`` für mehrere Dokumente auf einmal, der neueste Upload zählt."""
-        if not document_ids:
-            return {}
-        rows = self._session.scalars(
-            select(Upload)
-            .where(Upload.paperless_doc_id.in_(document_ids), Upload.status != UploadStatus.FAILED.value)
-            .order_by(Upload.id)
-        )
+    def by_paperless_ids(self, document_ids: list[int] | None) -> dict[int, Upload]:
+        """Wie ``find_by_paperless_id`` für mehrere Dokumente (``None``: alle), der neueste Upload zählt."""
+        query = select(Upload).where(Upload.paperless_doc_id.is_not(None), Upload.status != UploadStatus.FAILED.value)
+        if document_ids is not None:
+            query = query.where(Upload.paperless_doc_id.in_(document_ids))
+        rows = self._session.scalars(query.order_by(Upload.id))
         return {row.paperless_doc_id: row for row in rows if row.paperless_doc_id is not None}
 
     def create_from_paperless(self, *, filename: str, chosen_type: str, paperless_doc_id: int) -> Upload:

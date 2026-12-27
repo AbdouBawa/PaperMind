@@ -83,11 +83,12 @@ class PersonRepository:
     def link(self, upload_id: int) -> DocumentPerson | None:
         return self._session.get(DocumentPerson, upload_id)
 
-    def links(self, upload_ids: list[int]) -> dict[int, DocumentPerson]:
-        if not upload_ids:
-            return {}
-        rows = self._session.scalars(select(DocumentPerson).where(DocumentPerson.upload_id.in_(upload_ids)))
-        return {row.upload_id: row for row in rows}
+    def links(self, upload_ids: list[int] | None) -> dict[int, DocumentPerson]:
+        """Zuordnungen zu diesen Uploads, ``None``: zu allen."""
+        query = select(DocumentPerson)
+        if upload_ids is not None:
+            query = query.where(DocumentPerson.upload_id.in_(upload_ids))
+        return {row.upload_id: row for row in self._session.scalars(query)}
 
     def unclear(self) -> list[DocumentPerson]:
         query = select(DocumentPerson).where(DocumentPerson.status == PersonLinkStatus.UNCLEAR.value)

@@ -24,7 +24,7 @@ jede Funktion neue Felder anlegt und die vorhandenen Daten bleiben sollen. Das p
 | 7 | [F04 Stapel trennen](F04-stapel-trennen.md) | F04, F05 | **Muss** | fehlt |
 | 8 | [F02 Kiste und Blatt](F02-kisten.md) | F02, F11 | **Muss** | fehlt |
 | 9 | [F10 Chat mit Werkzeugen](F10-chat.md) | F10, F11, N02 | **Muss** | Fragen mit Quellen fertig (schwach bei Tabellen), Ablageort und Aufgaben fehlen |
-| 10 | [F12 Dokumente finden](F12-dokumente-finden.md) | F12, W01 | Soll | Typ und Zeitraum fertig, Person und Absender fehlen |
+| 10 | [F12 Dokumente finden](F12-dokumente-finden.md) | F12, W01 | Soll | gebaut, im Browser und mit echtem Paperless noch nicht angesehen |
 | 11 | [N04 Anmeldung](N04-anmeldung.md) | N04, N07 | Konzept | fehlt |
 
 ## Schon fertig

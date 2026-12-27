@@ -43,7 +43,9 @@ def test_liste_ist_schlank_und_loest_namen_auf(client, paperless_mock):
     assert response.status_code == 200
     body = response.json()
     assert body["count"] == 2 and body["page"] == 1 and body["page_size"] == 20
-    assert body["results"][0] == {
+    # Bei gleichem Datum steht die höhere ID vorn
+    unknown, known = body["results"]
+    assert known == {
         "id": 1,
         "title": "Stromrechnung März",
         "document_type": "Rechnung",
@@ -57,43 +59,35 @@ def test_liste_ist_schlank_und_loest_namen_auf(client, paperless_mock):
         "upload_id": None,
         "person": None,
     }
-    assert body["results"][1]["document_type"] is None
-    assert body["results"][1]["correspondent"] is None
-    # Standard: neueste zuerst, nur die nötigen Felder werden angefragt
+    assert unknown["document_type"] is None
+    assert unknown["correspondent"] is None
+    assert body["groups"] == []
+    # Nur die nötigen Felder werden angefragt
     sent = route.calls.last.request.url.params
-    assert sent["ordering"] == "-created"
     assert "content" not in sent["fields"].split(",")
 
 
-def test_suche_filter_sortierung_und_seite_werden_uebersetzt(client, paperless_mock):
-    route = paperless_mock.get("/api/documents/").respond(200, json=paginated([]))
+def test_suche_geht_an_paperless_und_alle_seiten_werden_gelesen(client, paperless_mock):
+    mock_correspondents(paperless_mock)
 
-    response = client.get(
-        "/api/documents",
-        params={
-            "q": " strom ",
-            "type": "Rechnung",
-            "date_from": "2026-01-01",
-            "date_to": "2026-12-31",
-            "sort": "title",
-            "page": 3,
-            "page_size": 10,
-        },
-    )
+    def respond(request: httpx.Request) -> httpx.Response:
+        page = int(request.url.params["page"])
+        body = {"count": 2, "next": "http://x/?page=2" if page == 1 else None, "results": [paperless_document(page)]}
+        return httpx.Response(200, json=body)
 
-    assert response.status_code == 200
+    route = paperless_mock.get("/api/documents/").mock(side_effect=respond)
+
+    body = client.get("/api/documents", params={"q": " strom "}).json()
+
+    assert body["count"] == 2
     sent = dict(route.calls.last.request.url.params)
-    assert sent["title_content"] == "strom"
-    assert sent["document_type__id"] == str(TYPE_IDS["Rechnung"])
-    assert sent["created__date__gte"] == "2026-01-01"
-    assert sent["created__date__lte"] == "2026-12-31"
-    assert sent["ordering"] == "title"
-    assert sent["page"] == "3" and sent["page_size"] == "10"
+    assert sent["title_content"] == "strom" and sent["ordering"] == "id" and sent["page"] == "2"
 
 
 def test_unbekannter_filtertyp_und_unbekannte_sortierung_ergeben_422(client, paperless_mock):
     assert client.get("/api/documents", params={"type": "Quatsch"}).status_code == 422
     assert client.get("/api/documents", params={"sort": "geheim"}).status_code == 422
+    assert client.get("/api/documents", params={"group": "farbe"}).status_code == 422
     assert client.get("/api/documents", params={"page_size": 1000}).status_code == 422
 
 
@@ -105,16 +99,12 @@ def test_umgekehrter_zeitraum_ergibt_422(client, paperless_mock):
 
 
 def test_seite_hinter_dem_ende_ist_leer_statt_fehler(client, paperless_mock):
-    def respond(request: httpx.Request) -> httpx.Response:
-        if request.url.params["page"] != "1":
-            return httpx.Response(404, json={"detail": "Invalid page."})
-        return httpx.Response(200, json={"count": 4, "next": None, "results": [paperless_document()]})
-
-    paperless_mock.get("/api/documents/").mock(side_effect=respond)
+    mock_correspondents(paperless_mock)
+    paperless_mock.get("/api/documents/").respond(200, json=paginated([paperless_document()]))
 
     body = client.get("/api/documents", params={"page": 99}).json()
 
-    assert body == {"count": 4, "page": 99, "page_size": 20, "results": []}
+    assert body == {"count": 1, "page": 99, "page_size": 20, "results": [], "groups": []}
 
 
 def test_liste_meldet_ausfall_von_paperless_als_503(client, paperless_mock):

@@ -28,6 +28,8 @@ logger = logging.getLogger(__name__)
 # Feste API-Version, damit sich Antwortformate bei einem Paperless-Update nicht still ändern
 API_VERSION = "10"
 PAGE_SIZE = 100
+# Für die ganze Dokumentliste: wenige große Seiten statt vieler kleiner Anfragen
+DOCUMENT_PAGE_SIZE = 1000
 # Musterbescheide: nur lesen. Die Sperre sitzt hier, weil jeder Schreibzugriff durch diese Klasse geht
 PROTECTED_DOCUMENT_IDS = frozenset({1, 2, 3, 4})
 
@@ -90,12 +92,14 @@ class PaperlessClient:
             raise NotFoundError("In Paperless nicht gefunden.")
         raise PaperlessError(f"Paperless meldet einen Fehler (HTTP {status}): {_short_error_text(response)}")
 
-    async def _list_all(self, path: str) -> list[dict[str, Any]]:
+    async def _list_all(
+        self, path: str, params: dict[str, Any] | None = None, page_size: int = PAGE_SIZE
+    ) -> list[dict[str, Any]]:
         """Liest alle Seiten einer paginierten Liste."""
         items: list[dict[str, Any]] = []
         page = 1
         while True:
-            response = await self._request("GET", path, params={"page": page, "page_size": PAGE_SIZE})
+            response = await self._request("GET", path, params={**(params or {}), "page": page, "page_size": page_size})
             data = response.json()
             items.extend(data.get("results", []))
             if not data.get("next"):
@@ -173,6 +177,10 @@ class PaperlessClient:
 
     async def list_documents(self, params: dict[str, Any]) -> dict[str, Any]:
         return _json_object(await self._request("GET", "/api/documents/", params=params))
+
+    async def list_all_documents(self, params: dict[str, Any]) -> list[dict[str, Any]]:
+        """Alle passenden Dokumente. Nach ID geordnet, damit beim Blättern keins fehlt oder doppelt kommt."""
+        return await self._list_all("/api/documents/", {**params, "ordering": "id"}, DOCUMENT_PAGE_SIZE)
 
     async def count_documents(self) -> int:
         data = await self.list_documents({"page_size": 1, "fields": "id"})

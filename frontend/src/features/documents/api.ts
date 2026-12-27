@@ -1,11 +1,13 @@
 /** Aufrufe ans Backend. */
 
 import { api, toQuery } from "@/lib/apiClient";
-import type { DocumentItem, DocumentPage, DocumentQuery, DocumentTypeList } from "./types";
+import type { DocumentItem, DocumentPage, DocumentQuery, DocumentTypeList, Sender } from "./types";
 
 export const getDocumentTypes = () => api<DocumentTypeList>("/document-types");
 
 export const getDocuments = (query: DocumentQuery) => api<DocumentPage>(`/documents${toQuery(query)}`);
+
+export const getSenders = () => api<Sender[]>("/documents/senders");
 
 export const getDocument = (id: number) => api<DocumentItem>(`/documents/${id}`);
 

@@ -26,10 +26,11 @@ class RecordRepository:
     def field(self, upload_id: int, key: str) -> RecordField | None:
         return self._session.get(RecordField, (upload_id, key))
 
-    def values(self, upload_ids: list[int], key: str) -> dict[int, str]:
-        query = select(RecordField).where(
-            RecordField.upload_id.in_(upload_ids), RecordField.key == key, RecordField.value.is_not(None)
-        )
+    def values(self, upload_ids: list[int] | None, key: str) -> dict[int, str]:
+        """Geltende Werte einer Angabe zu diesen Uploads, ``None``: zu allen. Ohne Wert kein Eintrag."""
+        query = select(RecordField).where(RecordField.key == key, RecordField.value.is_not(None))
+        if upload_ids is not None:
+            query = query.where(RecordField.upload_id.in_(upload_ids))
         return {row.upload_id: row.value or "" for row in self._session.scalars(query)}
 
     def add(self, field: RecordField) -> None:

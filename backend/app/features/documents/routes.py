@@ -16,13 +16,20 @@ from sqlalchemy.orm import Session
 from app.config import Settings
 from app.db.models import ChangeSource
 from app.db.repositories.changes import ChangeRepository
-from app.db.repositories.persons import PersonRepository
 from app.db.repositories.records import RecordRepository
 from app.db.repositories.uploads import UploadRepository
 from app.document_types import DOCUMENT_TYPES
 from app.errors import NotFoundError, ValidationError
+from app.features.documents.catalog import (
+    DocumentCatalog,
+    DocumentFilter,
+    DocumentGrouping,
+    DocumentSort,
+    arrange,
+    senders_of,
+)
 from app.features.documents.lookups import CorrespondentLookup
-from app.features.documents.schemas import DocumentOut, DocumentPage, DocumentSort, DocumentUpdate
+from app.features.documents.schemas import DocumentGroupOut, DocumentOut, DocumentPage, DocumentUpdate, SenderOut
 from app.paperless.client import PaperlessClient
 from app.paperless.type_registry import DocumentTypeRegistry
 from app.web.deps import get_app_settings, get_paperless, get_session, get_type_registry
@@ -30,104 +37,63 @@ from app.web.deps import get_app_settings, get_paperless, get_session, get_type_
 router = APIRouter(tags=["Dokumente"])
 
 
-def get_correspondent_lookup(request: Request) -> CorrespondentLookup:
-    return cast(CorrespondentLookup, request.app.state.correspondent_lookup)
+def get_catalog(
+    request: Request,
+    paperless: Annotated[PaperlessClient, Depends(get_paperless)],
+    registry: Annotated[DocumentTypeRegistry, Depends(get_type_registry)],
+    session: Annotated[Session, Depends(get_session)],
+) -> DocumentCatalog:
+    lookup = cast(CorrespondentLookup, request.app.state.correspondent_lookup)
+    return DocumentCatalog(paperless, registry, lookup, session)
 
 
-# Nur diese Felder werden für die Liste aus Paperless geholt (kein Volltext)
-LIST_FIELDS = "id,title,document_type,correspondent,created,added,mime_type,page_count,original_file_name"
-
-
-def _own_data(session: Session, documents: list[DocumentOut]) -> list[DocumentOut]:
-    """Ergänzt, was nur PaperMind weiß: den Eintrag im Eingang und die Person."""
-    uploads = UploadRepository(session).by_paperless_ids([document.id for document in documents])
-    persons = PersonRepository(session)
-    links = persons.links([upload.id for upload in uploads.values()])
-    names = {person.id: person.name for person in persons.list_all()}
-    for document in documents:
-        upload = uploads.get(document.id)
-        if upload is not None:
-            document.upload_id = upload.id
-            link = links.get(upload.id)
-            document.person = names.get(link.person_id or 0) if link else None
-    return documents
-
-
-async def _to_out(raw: dict[str, Any], registry: DocumentTypeRegistry, correspondents: dict[int, str]) -> DocumentOut:
-    return DocumentOut(
-        id=raw["id"],
-        title=raw.get("title") or "(ohne Titel)",
-        document_type=await registry.name_for(raw.get("document_type")),
-        document_type_id=raw.get("document_type"),
-        correspondent=correspondents.get(raw.get("correspondent") or 0),
-        created=raw.get("created"),
-        added=raw.get("added"),
-        mime_type=raw.get("mime_type"),
-        page_count=raw.get("page_count"),
-        original_file_name=raw.get("original_file_name"),
-    )
+Catalog = Annotated[DocumentCatalog, Depends(get_catalog)]
 
 
 @router.get("/documents")
 async def list_documents(
-    paperless: Annotated[PaperlessClient, Depends(get_paperless)],
-    registry: Annotated[DocumentTypeRegistry, Depends(get_type_registry)],
-    lookup: Annotated[CorrespondentLookup, Depends(get_correspondent_lookup)],
-    session: Annotated[Session, Depends(get_session)],
+    catalog: Catalog,
     q: Annotated[str | None, Query(description="Suche in Titel und Inhalt")] = None,
     type_name: Annotated[str | None, Query(alias="type", description="Name eines Dokumenttyps")] = None,
+    person_id: Annotated[int | None, Query(description="ID einer Person")] = None,
+    without_person: Annotated[bool, Query(description="Nur Dokumente ohne Person")] = False,
+    sender: Annotated[str | None, Query(description="Name des Absenders, Groß/Klein zählt nicht")] = None,
+    without_sender: Annotated[bool, Query(description="Nur Dokumente ohne Absender")] = False,
     date_from: Annotated[date | None, Query(description="Dokumentdatum ab (einschließlich)")] = None,
     date_to: Annotated[date | None, Query(description="Dokumentdatum bis (einschließlich)")] = None,
     sort: Annotated[DocumentSort, Query()] = DocumentSort.CREATED_DESC,
+    group: Annotated[DocumentGrouping | None, Query(description="Gleiche Dokumente zusammenlegen")] = None,
     page: Annotated[int, Query(ge=1)] = 1,
     page_size: Annotated[int, Query(ge=1, le=100)] = 20,
 ) -> DocumentPage:
-    params: dict[str, Any] = {
-        "page": page,
-        "page_size": page_size,
-        "ordering": sort.value,
-        "fields": LIST_FIELDS,
-    }
-    if q and q.strip():
-        params["title_content"] = q.strip()
-    if type_name:
-        params["document_type__id"] = await registry.id_for(type_name)
-    if date_from:
-        params["created__date__gte"] = date_from.isoformat()
-    if date_to:
-        params["created__date__lte"] = date_to.isoformat()
+    if type_name and type_name not in DOCUMENT_TYPES:
+        raise ValidationError(f"Unbekannter Dokumenttyp: {type_name}")
     if date_from and date_to and date_from > date_to:
         raise ValidationError("Der Zeitraum ist ungültig: „von“ liegt nach „bis“.")
-
-    try:
-        data = await paperless.list_documents(params)
-    except NotFoundError:
-        # Paperless meldet 404 für Seiten hinter dem Ende. Für die Oberfläche ist das eine leere Seite.
-        first_page = await paperless.list_documents({**params, "page": 1, "page_size": 1})
-        return DocumentPage(count=first_page.get("count", 0), page=page, page_size=page_size, results=[])
-
-    rows = data.get("results", [])
-    correspondent_ids = {row["correspondent"] for row in rows if row.get("correspondent")}
-    names = await lookup.names_for(correspondent_ids)
+    wanted = DocumentFilter(type_name, person_id, without_person, sender, without_sender, date_from, date_to)
+    found = [document for document in await catalog.find(q) if wanted.matches(document)]
+    listing = arrange(found, sort=sort, group=group, page=page, page_size=page_size)
     return DocumentPage(
-        count=data.get("count", 0),
+        count=listing.count,
         page=page,
         page_size=page_size,
-        results=_own_data(session, [await _to_out(row, registry, names) for row in rows]),
+        results=[DocumentOut.model_validate(document) for document in listing.results],
+        groups=[DocumentGroupOut.model_validate(entry) for entry in listing.groups],
     )
+
+
+# Muss vor „/documents/{document_id}“ stehen
+@router.get("/documents/senders")
+async def list_senders(catalog: Catalog) -> list[SenderOut]:
+    """Alle Absender, zu denen es Dokumente gibt, alphabetisch."""
+    return [SenderOut.model_validate(sender) for sender in senders_of(await catalog.find())]
 
 
 @router.get("/documents/{document_id}")
 async def get_document(
-    document_id: int,
-    paperless: Annotated[PaperlessClient, Depends(get_paperless)],
-    registry: Annotated[DocumentTypeRegistry, Depends(get_type_registry)],
-    lookup: Annotated[CorrespondentLookup, Depends(get_correspondent_lookup)],
-    session: Annotated[Session, Depends(get_session)],
+    document_id: int, paperless: Annotated[PaperlessClient, Depends(get_paperless)], catalog: Catalog
 ) -> DocumentOut:
-    raw = await _load(paperless, document_id)
-    names = await lookup.names_for({raw["correspondent"]} if raw.get("correspondent") else set())
-    return _own_data(session, [await _to_out(raw, registry, names)])[0]
+    return DocumentOut.model_validate(await catalog.complete(await _load(paperless, document_id)))
 
 
 @router.patch("/documents/{document_id}")
@@ -137,7 +103,7 @@ async def update_document(
     settings: Annotated[Settings, Depends(get_app_settings)],
     paperless: Annotated[PaperlessClient, Depends(get_paperless)],
     registry: Annotated[DocumentTypeRegistry, Depends(get_type_registry)],
-    lookup: Annotated[CorrespondentLookup, Depends(get_correspondent_lookup)],
+    catalog: Catalog,
     session: Annotated[Session, Depends(get_session)],
 ) -> DocumentOut:
     """Ändert Titel und/oder Typ und schreibt die Änderung nach Paperless zurück."""
@@ -166,8 +132,7 @@ async def update_document(
         raise NotFoundError(f"Dokument {document_id} gibt es nicht.") from None
     if upload is not None and known:
         _keep_in_record(session, upload.id, settings.upload_title_prefix, before, update)
-    names = await lookup.names_for({raw["correspondent"]} if raw.get("correspondent") else set())
-    return _own_data(session, [await _to_out(raw, registry, names)])[0]
+    return DocumentOut.model_validate(await catalog.complete(raw))
 
 
 def _keep_in_record(

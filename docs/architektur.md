@@ -46,7 +46,7 @@ Browser (React)  ──/api──▶  PaperMind-Backend (FastAPI)  ──REST + 
 | `persons` | `names.py` (Namen vergleichen, feste Regeln), `service.py` (zuordnen, zusammenführen, löschen) |
 | `records` | `service.py` (geltende Angaben, entscheiden, zurücknehmen), `values.py`, `paperless_sync.py` (trägt im Hintergrund ein) |
 | `llm` | `model_choice.py` (Modellwahl, Laden, Auswerfen), `model_idle.py` (Auswerfen im Leerlauf) |
-| `documents` | `lookups.py` (kurzer Zwischenspeicher für Absendernamen) |
+| `documents` | `catalog.py` (geltende Angaben, filtern, sortieren, gruppieren), `lookups.py` (kurzer Zwischenspeicher für Absendernamen) |
 | `document_types`, `tasks`, `stats`, `health` | nur Endpunkte und Formate |
 
 Wer wen benutzen darf, prüft `import-linter` (Verträge in `backend/pyproject.toml`): `main` → `features` → `web` →

@@ -99,5 +99,8 @@ Ein helles Schema ist als zweiter Variablensatz vorbereitet (`data-theme="light"
 - Knöpfe, Felder, Auswahllisten, Kalenderfeld, Kästchen, Meldungen und Umschalter kommen aus shadcn (Radix), eingefärbt
   mit den Namen aus `index.css`. shadcn-Namen bedeuten bei uns anderes: `muted` ist eine Textfarbe, `accent` das Dunkelgrün
   der Hauptknöpfe. Neue Bausteine deshalb mit `npx shadcn view <name>` ansehen und die Klassen umschreiben, kein `shadcn init`.
+- Dokumente (F12): Am Handy liegen Filter, Sortierung und Gruppierung in einem Dialog hinter „Filter“, gesetzte Filter
+  stehen als Marken zum Entfernen darunter. Gruppen haben eine Überschrift mit Anzahl, auf der nächsten Seite mit
+  „(Fortsetzung)“. Noch nicht im Browser angesehen.
 - Im Browser angesehen bei 1280 und 375 px, ohne seitliches Scrollen. Dokumente, Detailseite und Modellwahl nur ohne
   echte Daten.

@@ -26,21 +26,46 @@ export interface DocumentItem {
   person: string | null;
 }
 
+/** Gruppe auf der gezeigten Seite, in der Reihenfolge von `results`. */
+export interface DocumentGroup {
+  /** Typ, Name der Person oder Monat („2026-03“). `null`: ohne Angabe */
+  value: string | null;
+  /** Über alle Seiten */
+  count: number;
+  on_page: number;
+  /** Hat schon auf einer Seite davor begonnen */
+  continued: boolean;
+}
+
+export interface Sender {
+  name: string;
+  documents: number;
+}
+
 export interface DocumentPage {
   count: number;
   page: number;
   page_size: number;
   results: DocumentItem[];
+  /** Leer, wenn nicht gruppiert wird */
+  groups: DocumentGroup[];
 }
 
 export type DocumentSort = "-created" | "created" | "-added" | "added" | "title" | "-title";
 
+export type DocumentGrouping = "type" | "person" | "month";
+
 export interface DocumentQuery {
   q?: string;
   type?: string;
+  person_id?: number;
+  without_person?: true;
+  sender?: string;
+  without_sender?: true;
   date_from?: string;
   date_to?: string;
   sort?: DocumentSort;
+  group?: DocumentGrouping;
   page?: number;
   page_size?: number;
 }

@@ -34,12 +34,14 @@ export function useRecord(uploadId: number) {
   return record;
 }
 
-/** Jede Antwort enthält den neuen Stand. Prüfliste und Person hängen davon ab. */
+/** Jede Antwort enthält den neuen Stand. Prüfliste, Person und Dokumentliste hängen davon ab. */
 function useRecordSaved() {
   const client = useQueryClient();
   return (record: DocumentRecord) => {
     client.setQueryData(recordKey(record.upload_id), record);
-    return Promise.all([["review"], ["persons"]].map((queryKey) => client.invalidateQueries({ queryKey })));
+    return Promise.all(
+      [["review"], ["persons"], ["documents"]].map((queryKey) => client.invalidateQueries({ queryKey })),
+    );
   };
 }
 

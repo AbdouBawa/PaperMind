@@ -1,21 +1,26 @@
 /** Detailansicht: links die Vorschau, rechts die Metadaten, darunter die Aufgaben zum Dokument. */
 
 import { ArrowLeft } from "lucide-react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useLocation, useParams } from "react-router-dom";
 import { EmptyState, ErrorState, LoadingState } from "@/components/ui/states";
 import { DocumentView } from "@/features/documents/components/DocumentView";
 import { ApiError } from "@/lib/apiClient";
+import { listAddress } from "./listState";
 import { useDocument } from "./queries";
 
 export function DocumentDetailPage() {
   const id = Number(useParams().id);
   const valid = Number.isInteger(id) && id > 0;
   const document = useDocument(valid ? id : 0);
+  const list = listAddress(useLocation().state);
 
   const backLink = (
-    <Link to="/dokumente" className="mb-5 inline-flex items-center gap-1.5 text-[0.933rem] text-muted hover:text-ink">
+    <Link
+      to={list ?? "/dokumente"}
+      className="mb-5 inline-flex items-center gap-1.5 text-[0.933rem] text-muted hover:text-ink"
+    >
       <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-      Alle Dokumente
+      {list ? "Zurück zur Liste" : "Alle Dokumente"}
     </Link>
   );
 
