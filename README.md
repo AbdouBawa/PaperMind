@@ -15,7 +15,8 @@ Quellen). Alles lokal über LM Studio, kein Cloud-Dienst. Messergebnisse: [docs/
 
 - Eine laufende Paperless-ngx-Instanz mit API-Token (entwickelt gegen Version 3.4.2)
 - Python 3.12 (nur damit getestet, siehe „Bekannte Einschränkungen“)
-- Node.js ab Version 20 mit npm
+- Node.js ab Version 24.15 mit npm (entwickelt und auf GitHub geprüft mit Version 26)
+- [uv](https://docs.astral.sh/uv/) für die Python-Pakete
 
 ## Start
 
@@ -69,7 +70,7 @@ npm run check
 ```
 
 Prüft in etwa 10 Sekunden alles: Regeln (oxlint, Ruff), Formatierung, Typen (tsc, mypy), Schichten des Backends
-(import-linter), 192 Backend-Tests, 58 Frontend-Tests und den Build. Die Tests nutzen unechte Modelle und ein simuliertes
+(import-linter), 192 Backend-Tests, 61 Frontend-Tests und den Build. Die Tests nutzen unechte Modelle und ein simuliertes
 Paperless. Dasselbe Skript läuft vor jedem Commit (ohne Tests) und Push und danach auf GitHub. Der Lauf gegen die echte
 Instanz steht in [docs/tests.md](docs/tests.md).
 

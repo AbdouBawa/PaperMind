@@ -2,6 +2,7 @@
 
 import json
 import subprocess
+import tempfile
 from pathlib import Path
 
 import pytest
@@ -59,13 +60,11 @@ def test_saubere_datei_geht_durch():
 
 
 def test_fehlerhafte_datei_wird_sofort_gemeldet():
-    # Liegt kurz im Projekt, weil der Hook nur Dateien des Projekts prüft
-    probe = ROOT / "backend/tests/zz_hook_probe.py"
-    probe.write_text("import os\n", encoding="utf-8")
-    try:
+    # Der Hook prüft nur Dateien des Projekts. backend/data überspringt der Ruff-Lauf, der gleichzeitig läuft.
+    with tempfile.TemporaryDirectory(dir=ROOT / "backend/data") as folder:
+        probe = Path(folder) / "probe.py"
+        probe.write_text("import os\n", encoding="utf-8")
         result = _run_hook("datei-pruefen.sh", {"file_path": str(probe)})
-    finally:
-        probe.unlink()
     assert result.returncode == 2
     assert "F401" in result.stderr
 
